@@ -1,4 +1,4 @@
-/* WINTER ISLAND — 独立安利站 app.js v2（地图探索版） */
+/* WINTER · 入坑手帐 — 独立安利站 app.js v3（雪球 + 入口目录 + 手帐） */
 (() => {
   'use strict';
 
@@ -59,7 +59,7 @@
     }
   ];
   const TOTAL = PLACES.length;
-  const STORAGE_KEY = 'winter-island-visited-v1';
+  const STORAGE_KEY = 'winter-island-visited-v2';
 
   let visited = new Set();
   try {
@@ -77,15 +77,14 @@
 
   /* ---------- 元素 ---------- */
   const pins = $$('.pin');
+  const hubCards = $$('.hub-card[data-open-place]');
   const previewNo = $('#previewNo');
   const previewState = $('#previewState');
   const previewImg = $('#previewImg');
   const previewTitle = $('#previewTitle');
   const previewDesc = $('#previewDesc');
-  const preview = $('#placePreview');
   const enterBtn = $('#enterPlace');
   const progressNum = $('#progressNum');
-  const dirStates = $$('[data-dir-state]');
 
   const placeLayer = $('#placeLayer');
   const sheetCount = $('#sheetCount');
@@ -93,21 +92,21 @@
   const sheetBack = $('.sheet__back');
   const contents = $$('.place-content');
 
-  const directoryModal = $('#directoryModal');
   const randomBtn = $('#randomPlace');
+  const globeVisual = $('#globeVisual');
+  const shakeBtn = $('#shakeGlobe');
 
   let currentPlace = 0;
   let lastFocus = null;
+  let shakeTimer = 0;
 
   /* ---------- 状态显示 ---------- */
   function updateVisitedUI() {
     pins.forEach((pin) => {
       pin.classList.toggle('is-visited', visited.has(Number(pin.dataset.place)));
     });
-    dirStates.forEach((el) => {
-      const on = visited.has(Number(el.dataset.dirState));
-      el.classList.toggle('is-visited', on);
-      el.textContent = on ? '已探索' : '未探索';
+    hubCards.forEach((card) => {
+      card.classList.toggle('is-visited', visited.has(Number(card.dataset.openPlace)));
     });
     if (progressNum) progressNum.textContent = String(visited.size);
     if (previewState) {
@@ -211,34 +210,16 @@
 
   if (enterBtn) enterBtn.addEventListener('click', () => openPlace(currentPlace));
 
+  $$('[data-open-place]').forEach((btn) => {
+    btn.addEventListener('click', () => openPlace(Number(btn.dataset.openPlace)));
+  });
+
   $$('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = Number(btn.dataset.goto);
       if (Number.isInteger(next)) openPlace(next);
     });
   });
-
-  /* ---------- 地点目录 ---------- */
-  function openDirectory() {
-    if (!directoryModal || directoryModal.open) return;
-    directoryModal.showModal();
-    syncLock();
-  }
-  $$('[data-open-directory]').forEach((btn) => btn.addEventListener('click', openDirectory));
-
-  if (directoryModal) {
-    directoryModal.addEventListener('click', (event) => {
-      if (event.target === directoryModal) directoryModal.close();
-    });
-    directoryModal.addEventListener('close', syncLock);
-    $$('[data-dir-place]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const index = Number(btn.dataset.dirPlace);
-        directoryModal.close();
-        window.requestAnimationFrame(() => openPlace(index));
-      });
-    });
-  }
 
   if (randomBtn) {
     randomBtn.addEventListener('click', () => {
@@ -249,6 +230,17 @@
       openPlace(next);
     });
   }
+
+  /* ---------- 摇一摇雪球 ---------- */
+  function shakeGlobe() {
+    if (!globeVisual) return;
+    globeVisual.classList.remove('is-shaking');
+    void globeVisual.offsetWidth;
+    globeVisual.classList.add('is-shaking');
+    window.clearTimeout(shakeTimer);
+    shakeTimer = window.setTimeout(() => globeVisual.classList.remove('is-shaking'), 900);
+  }
+  if (shakeBtn) shakeBtn.addEventListener('click', shakeGlobe);
 
   /* ---------- 原生弹窗：关闭按钮 / 点遮罩关闭 ---------- */
   $$('[data-close]').forEach((btn) => {
@@ -261,6 +253,9 @@
     dialog.addEventListener('click', (event) => {
       if (event.target === dialog) dialog.close();
     });
+  });
+  $$('dialog.modal').forEach((dialog) => {
+    dialog.addEventListener('close', syncLock);
   });
 
   /* ---------- 视频弹窗 ---------- */
@@ -301,7 +296,7 @@
   const photoBig = $('#photoBig');
   const photoCap = $('#photoCap');
 
-  $$('.shot').forEach((btn) => {
+  $$('.shot, .jp').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!photoModal || !photoBig) return;
       photoBig.src = btn.dataset.photo;

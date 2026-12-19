@@ -3,67 +3,76 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>WINTER ISLAND · 金旼炡入坑指南</title>
-  <meta name="description" content="一座关于 WINTER 金旼炡的小岛：点开地图上的图钉，看她的舞台、照片、solo、时间线，也可以去生日站和 3D 展厅。">
-  <meta name="theme-color" content="#2D677C">
-  <meta property="og:title" content="WINTER ISLAND · 金旼炡入坑指南">
-  <meta property="og:description" content="一座小岛，关于金旼炡的故事。点一枚图钉，想去哪里就去哪里。">
+  <title>WINTER · 入坑手帐 — 金旼炡安利站</title>
+  <meta name="description" content="给刚认识 WINTER 的人：一座装着雪岛的水晶球，加上舞台、solo、照片和时间线。点开就能看。">
+  <meta name="theme-color" content="#F6F2E9">
+  <meta property="og:title" content="WINTER · 入坑手帐">
+  <meta property="og:description" content="先看一个舞台，听一首歌，剩下的慢慢来。">
   <meta property="og:url" content="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:site_name" content="WINTER ISLAND">
+  <meta property="og:site_name" content="WINTER · 入坑手帐">
   <meta property="og:image" content="assets/img/intro-og.webp">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=2">
-  <script src="app.js?v=2" defer></script>
+  <link rel="stylesheet" href="style.css?v=3">
+  <script src="app.js?v=3" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#map">跳到地图</a>
+  <a class="skip-link" href="#globe">跳到主要内容</a>
 
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <symbol id="i-snow" viewBox="0 0 24 24">
       <path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17"/>
       <path d="M9.8 3.2 12 5.4l2.2-2.2M9.8 20.8 12 18.6l2.2 2.2M4.9 5.9 8 7.2l.5-3.6M19.1 18.1 16 16.8l-.5 3.6M19.1 5.9 16 7.2l-.5-3.6M4.9 18.1 8 16.8l.5 3.6"/>
     </symbol>
-    <symbol id="i-list" viewBox="0 0 24 24">
-      <path d="M8.5 6h11M8.5 12h11M8.5 18h11M3.6 6h.01M3.6 12h.01M3.6 18h.01"/>
-    </symbol>
-    <symbol id="i-shuffle" viewBox="0 0 24 24">
-      <path d="M3.5 7h3.2l9.8 10h3.8M15.8 7h4.5M3.5 17h3.2l2.6-2.7M17.5 4l2.8 3-2.8 3M17.5 14l2.8 3-2.8 3"/>
-    </symbol>
-    <symbol id="i-arrow" viewBox="0 0 24 24">
-      <path d="M5 12h13M12 6l6 6-6 6"/>
-    </symbol>
   </svg>
 
-  <!-- 顶部导航 -->
-  <header class="topbar">
-    <a class="brand" href="#map" aria-label="WINTER ISLAND 首页">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg>
-      <span class="brand__text">WINTER <em>ISLAND</em></span>
-    </a>
-    <nav class="topnav" aria-label="主导航">
-      <a href="#map" class="is-active">岛屿探索</a>
-      <button type="button" data-open-directory>地点目录</button>
-      <a class="topnav__out" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站 <span aria-hidden="true">↗</span></a>
-    </nav>
+  <header class="site-header">
+    <div class="wrap site-header__inner">
+      <a class="brand" href="#globe" aria-label="WINTER 入坑手帐 首页">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg>
+        <span class="brand__text">WINTER<small>入坑手帐</small></span>
+      </a>
+      <nav class="nav" aria-label="主导航">
+        <a class="nav__home" href="#globe">雪球</a>
+        <a href="#hub">入口目录</a>
+        <a href="#journal">手帐</a>
+        <a class="nav__pill" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站 <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
   </header>
 
   <main id="main">
-    <!-- 地图 -->
-    <section class="map-hero" id="map" aria-labelledby="islandTitle">
-      <div class="hero-copy">
-        <p class="hero-kicker">A LITTLE ISLAND · A LITTLE STORY</p>
-        <h1 class="island-title" id="islandTitle"><span>WINTER</span><em>ISLAND</em></h1>
-        <p class="hero-sub">一座小岛，关于金旼炡的故事。<br>点一枚图钉，想去哪里就去哪里。</p>
-      </div>
+    <!-- 首屏：文字 + 水晶雪球 -->
+    <section class="hero" id="globe" aria-labelledby="heroTitle">
+      <div class="wrap hero__grid">
+        <div class="hero__copy">
+          <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>FOR NEW MY · 入坑手帐</p>
+          <h1 class="hero__title" id="heroTitle"><span>WINTER</span><em>winter is here.</em></h1>
+          <p class="hero__cn">金旼炡 <span aria-hidden="true">·</span> aespa</p>
+          <p class="hero__lead">如果你刚认识她，不用一次补完所有物料。<br>先看一个舞台，听一首歌，剩下的慢慢来。</p>
+          <div class="hero__actions">
+            <button class="btn btn--ink" type="button" data-open-place="1">先看一个舞台</button>
+            <button class="btn btn--line" type="button" id="shakeGlobe">摇一摇雪球</button>
+          </div>
+          <dl class="hero__facts">
+            <div><dt>BIRTHDAY</dt><dd>2001.01.01</dd></div>
+            <div><dt>DEBUT</dt><dd>2020.11.17</dd></div>
+            <div><dt>HOMETOWN</dt><dd>釜山</dd></div>
+          </dl>
+        </div>
 
-      <div class="map-canvas" id="mapCanvas">
-        <svg class="island-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一张手绘风格的小岛地图：地图上有码头、舞台、唱片店、相片馆、雪道、小屋和天文台">
+        <div class="globe-wrap">
+          <div class="globe" id="globeVisual">
+            <span class="tape tape--globe" aria-hidden="true"></span>
+            <span class="stamp" aria-hidden="true">0101</span>
+            <div class="globe__ball">
+              <div class="globe__scene" id="mapCanvas">
+                <svg class="island-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一张手绘风格的小岛地图：地图上有码头、舞台、唱片店、相片馆、雪道、小屋和天文台">
           <defs>
             <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#FDFAF1"/>
@@ -278,8 +287,6 @@
             <path d="M-25 0 L0 -6 L25 0 L0 6 Z" fill="#F7F3E8" opacity=".55"/>
           </g>
         </svg>
-
-        <!-- 图钉 -->
         <button class="pin is-active" type="button" data-place="0" style="--x:17.5%;--y:54%" aria-pressed="true">
           <span class="pin__dot">01</span><span class="pin__label">初见码头</span>
         </button>
@@ -301,49 +308,115 @@
         <button class="pin" type="button" data-place="6" style="--x:83.1%;--y:40%" aria-pressed="false">
           <span class="pin__dot">07</span><span class="pin__label">天文台</span>
         </button>
-      </div>
+              </div>
+              <div class="globe__glass" aria-hidden="true"></div>
+              <div class="globe__snow" aria-hidden="true"></div>
+            </div>
+            <div class="globe__base" aria-hidden="true">WINTER ISLAND</div>
+          </div>
+          <p class="handnote globe-note">点一枚图钉，进岛看看。</p>
 
-      <!-- 地点预览卡 -->
-      <aside class="preview" id="placePreview" aria-live="polite">
-        <div class="preview__head">
-          <span class="preview__no" id="previewNo">PLACE 01 / 07</span>
-          <span class="preview__state" id="previewState">未探索</span>
-        </div>
-        <div class="preview__main">
-          <img class="preview__img" id="previewImg" src="assets/img/about-winter.webp" width="900" height="1125" alt="WINTER 拿着红色麦克风，怀里抱着白色玩偶" decoding="async">
-          <div class="preview__text">
-            <h2 id="previewTitle">初见码头</h2>
-            <p id="previewDesc">先认识 WINTER：金旼炡，2001 年 1 月 1 日出生在釜山，2020 年随 aespa 出道。</p>
-            <button class="preview__go" id="enterPlace" type="button">进入这里 <span aria-hidden="true">→</span></button>
+          <aside class="globe-preview" id="placePreview" aria-live="polite">
+            <div class="preview__head">
+              <span class="preview__no" id="previewNo">PLACE 01 / 07</span>
+              <span class="preview__state" id="previewState">未探索</span>
+            </div>
+            <div class="preview__main">
+              <img class="preview__img" id="previewImg" src="assets/img/about-winter.webp" width="900" height="1125" alt="WINTER 拿着红色麦克风，怀里抱着白色玩偶" decoding="async">
+              <div class="preview__text">
+                <h2 id="previewTitle">初见码头</h2>
+                <p id="previewDesc">先认识 WINTER：金旼炡，2001 年 1 月 1 日出生在釜山，2020 年随 aespa 出道。</p>
+                <button class="preview__go" id="enterPlace" type="button">进入这里 <span aria-hidden="true">→</span></button>
+              </div>
+            </div>
+          </aside>
+          <div class="globe-foot">
+            <span>已逛过 <strong id="progressNum">0</strong> / 7</span>
+            <button class="text-btn" type="button" id="randomPlace">帮我选一个 →</button>
           </div>
         </div>
-      </aside>
-
-      <!-- 右侧工具 -->
-      <div class="map-tools">
-        <button class="tool" type="button" data-open-directory aria-label="打开地点目录">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg><span class="tool__text">地点目录</span>
-        </button>
-        <button class="tool" type="button" id="randomPlace" aria-label="随机去一个地方">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shuffle"/></svg><span class="tool__text">随机逛逛</span>
-        </button>
-        <div class="map-progress" aria-live="polite"><span class="map-progress__label">已探索</span> <strong id="progressNum">0</strong><span>/ 7</span></div>
       </div>
     </section>
 
-    <!-- 地图下方说明，也作为无脚本时的落地内容 -->
-    <section class="island-note" id="about-island" aria-labelledby="noteTitle">
+    <!-- 入口目录 -->
+    <section class="hub" id="hub" aria-labelledby="hubTitle">
       <div class="wrap">
-        <p class="note-kicker">WINTER ISLAND · FAN-MADE</p>
-        <h2 id="noteTitle">这是一座给 WINTER 的小岛。</h2>
-        <p class="note-lead">舞台、照片、solo 和几条时间线，都放在岛上。想去生日站的话，小屋里有门；想看 3D 的话，去天文台。</p>
-        <div class="note-actions">
-          <button class="btn btn--ink" type="button" data-open-directory>打开地点目录</button>
-          <a class="btn btn--line" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">去生日站 <span aria-hidden="true">↗</span></a>
+        <header class="sec-head">
+          <p class="sec-kicker">TAKE YOUR PICK</p>
+          <h2 id="hubTitle">今天想看什么？</h2>
+          <p class="sec-lead">不想在雪球里找图钉的话，从这里直接进。</p>
+        </header>
+        <div class="hub-grid">
+          <button class="hub-card hub-card--ice" type="button" data-open-place="0">
+            <span class="hub-card__top"><span class="hub-card__no">01</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
+            <span class="hub-card__title">关于她</span>
+            <span class="hub-card__desc">名字、生日、出生地，先认识金旼炡。</span>
+          </button>
+          <button class="hub-card hub-card--cream" type="button" data-open-place="1">
+            <span class="hub-card__top"><span class="hub-card__no">02</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
+            <span class="hub-card__title">初舞台</span>
+            <span class="hub-card__desc">三个现场，点开才加载视频。</span>
+          </button>
+          <button class="hub-card hub-card--sage" type="button" data-open-place="2">
+            <span class="hub-card__top"><span class="hub-card__no">03</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
+            <span class="hub-card__title">唱片店</span>
+            <span class="hub-card__desc">Spark / BLUE / Saddle Up，三首都能听。</span>
+          </button>
+          <button class="hub-card hub-card--rose" type="button" data-open-place="3">
+            <span class="hub-card__top"><span class="hub-card__no">04</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
+            <span class="hub-card__title">相片馆</span>
+            <span class="hub-card__desc">六张可以点开的照片。</span>
+          </button>
+          <button class="hub-card hub-card--cream" type="button" data-open-place="4">
+            <span class="hub-card__top"><span class="hub-card__no">05</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
+            <span class="hub-card__title">雪道 · 时间线</span>
+            <span class="hub-card__desc">从 2001 到 2026，几条值得记住的日子。</span>
+          </button>
+          <button class="hub-card hub-card--ice" type="button" data-open-place="5">
+            <span class="hub-card__top"><span class="hub-card__no">06</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
+            <span class="hub-card__title">冬天小屋</span>
+            <span class="hub-card__desc">1 月 1 日。生日站有倒计时、祝福墙和应援素材。</span>
+          </button>
+          <button class="hub-card hub-card--sage" type="button" data-open-place="6">
+            <span class="hub-card__top"><span class="hub-card__no">07</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
+            <span class="hub-card__title">天文台 · 3D</span>
+            <span class="hub-card__desc">3D 时间线、虚拟展馆和 GOLDEN 房间。</span>
+          </button>
+          <a class="hub-card hub-card--ink" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/index.html#wishes">
+            <span class="hub-card__top"><span class="hub-card__no">08</span><span class="hub-card__arrow" aria-hidden="true">↗</span></span>
+            <span class="hub-card__title">去写一句祝福</span>
+            <span class="hub-card__desc">生日快乐，WINTER。直接去生日站的许愿墙。</span>
+          </a>
         </div>
-        <noscript>
-          <p class="note-noscript">地图探索需要开启 JavaScript。也可以直接去 <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">WINTER 生日站</a>。</p>
-        </noscript>
+      </div>
+    </section>
+
+    <!-- 手帐段落 -->
+    <section class="journal" id="journal" aria-labelledby="journalTitle">
+      <div class="wrap journal__grid">
+        <div class="journal__text">
+          <p class="sec-kicker">WHY THIS SITE · 为什么做这座岛</p>
+          <h2 id="journalTitle">给刚认识她的人，<br>一个不用翻遍平台的入口。</h2>
+          <p>想做这个页面很久了。舞台上她很亮，物料却散在各个平台；新来的朋友想多了解一点，常常不知道从哪里开始。</p>
+          <p>所以这里只留了最重要的几样：三个舞台、三首 solo、几帧照片和几条时间线。不用一口气看完，也不用先成为一个“合格的粉丝”。</p>
+          <p>如果看完想去生日站写句祝福，或者去 3D 时间线走一圈，门都在下面。</p>
+          <p class="handnote journal__note">慢慢看，不着急。</p>
+          <div class="journal__actions">
+            <button class="btn btn--ink" type="button" data-open-place="1">从舞台开始</button>
+            <a class="btn btn--line" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">去生日站 <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+        <div class="journal__photos">
+          <button class="jp jp--1" type="button" data-photo="assets/img/gallery-first-snow.webp" data-cap="初雪 · FIRST SNOW" aria-label="查看大图：初雪">
+            <img src="assets/img/gallery-first-snow.webp" width="900" height="1125" alt="WINTER 初雪主题照片" loading="lazy" decoding="async"><span>初雪</span>
+          </button>
+          <button class="jp jp--2" type="button" data-photo="assets/img/gallery-the-wish.webp" data-cap="烛光 · THE WISH" aria-label="查看大图：烛光">
+            <img src="assets/img/gallery-the-wish.webp" width="900" height="1125" alt="WINTER 生日烛光照片" loading="lazy" decoding="async"><span>烛光</span>
+          </button>
+          <button class="jp jp--3" type="button" data-photo="assets/img/gallery-daylight.webp" data-cap="日光之下 · DAYLIGHT" aria-label="查看大图：日光之下">
+            <img src="assets/img/gallery-daylight.webp" width="900" height="1125" alt="WINTER 日光下的照片" loading="lazy" decoding="async"><span>日光之下</span>
+          </button>
+        </div>
       </div>
     </section>
   </main>
@@ -353,15 +426,16 @@
       <div class="foot__brand">
         <p class="brand brand--foot">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg>
-          <span class="brand__text">WINTER <em>ISLAND</em></span>
+          <span class="brand__text">WINTER<small>入坑手帐</small></span>
         </p>
         <p>一个非官方个人粉丝站，和 aespa、SM Entertainment 没有关联。</p>
       </div>
       <nav class="foot__nav" aria-label="页脚导航">
-        <a href="#map">地图</a>
+        <a href="#globe">雪球</a>
+        <a href="#hub">入口目录</a>
+        <a href="#journal">手帐</a>
         <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站</a>
         <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/journey.html">3D 时间线</a>
-        <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/museum.html">展馆</a>
       </nav>
       <p class="foot__note">视频来源：KBS K-Choreo 8K、SBS 人气歌谣。音乐版权归 SM Entertainment 所有。素材仅用于非商业应援展示。</p>
     </div>
@@ -661,74 +735,6 @@
       </div>
     </div>
   </div>
-
-  <!-- 地点目录 -->
-  <dialog class="modal" id="directoryModal" aria-labelledby="dirTitle">
-    <div class="sheet sheet--dialog">
-      <header class="sheet__bar">
-        <span class="sheet__count">ISLAND DIRECTORY</span>
-        <button class="sheet__x" type="button" data-close aria-label="关闭地点目录">×</button>
-      </header>
-      <div class="sheet__scroll">
-        <header class="detail-head">
-          <p class="detail-kicker">地点目录</p>
-          <h2 id="dirTitle">岛上的七个地方</h2>
-          <p class="detail-lead">按顺序逛，或者挑一个感兴趣的地方。点开就会开始探索。</p>
-        </header>
-        <ol class="dir-list" id="dirList">
-          <li><button class="dir-item" type="button" data-dir-place="0">
-            <img src="assets/img/about-winter.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
-            <span class="dir-item__no">01</span>
-            <span class="dir-item__main"><strong>初见码头</strong><small>关于她 · 先认识 WINTER</small></span>
-            <span class="dir-item__state" data-dir-state="0">未探索</span>
-            <span class="dir-item__arrow" aria-hidden="true">→</span>
-          </button></li>
-          <li><button class="dir-item" type="button" data-dir-place="1">
-            <img src="assets/img/gallery-stage-blue.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
-            <span class="dir-item__no">02</span>
-            <span class="dir-item__main"><strong>初舞台</strong><small>舞台 · 三个现场，点开再加载</small></span>
-            <span class="dir-item__state" data-dir-state="1">未探索</span>
-            <span class="dir-item__arrow" aria-hidden="true">→</span>
-          </button></li>
-          <li><button class="dir-item" type="button" data-dir-place="2">
-            <img src="assets/img/solo-blue.webp" width="1280" height="720" alt="" loading="lazy" decoding="async">
-            <span class="dir-item__no">03</span>
-            <span class="dir-item__main"><strong>唱片店</strong><small>solo · Spark / BLUE / Saddle Up</small></span>
-            <span class="dir-item__state" data-dir-state="2">未探索</span>
-            <span class="dir-item__arrow" aria-hidden="true">→</span>
-          </button></li>
-          <li><button class="dir-item" type="button" data-dir-place="3">
-            <img src="assets/img/gallery-first-snow.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
-            <span class="dir-item__no">04</span>
-            <span class="dir-item__main"><strong>相片馆</strong><small>照片 · 六张可以点开的照片</small></span>
-            <span class="dir-item__state" data-dir-state="3">未探索</span>
-            <span class="dir-item__arrow" aria-hidden="true">→</span>
-          </button></li>
-          <li><button class="dir-item" type="button" data-dir-place="4">
-            <img src="assets/img/archive/era-2020-a.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
-            <span class="dir-item__no">05</span>
-            <span class="dir-item__main"><strong>雪道</strong><small>时间线 · 2001 → 2026</small></span>
-            <span class="dir-item__state" data-dir-state="4">未探索</span>
-            <span class="dir-item__arrow" aria-hidden="true">→</span>
-          </button></li>
-          <li><button class="dir-item" type="button" data-dir-place="5">
-            <img src="assets/img/gallery-the-wish.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
-            <span class="dir-item__no">06</span>
-            <span class="dir-item__main"><strong>冬天小屋</strong><small>生日站 · 1 月 1 日</small></span>
-            <span class="dir-item__state" data-dir-state="5">未探索</span>
-            <span class="dir-item__arrow" aria-hidden="true">→</span>
-          </button></li>
-          <li><button class="dir-item" type="button" data-dir-place="6">
-            <img src="assets/img/museum-preview.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async">
-            <span class="dir-item__no">07</span>
-            <span class="dir-item__main"><strong>天文台</strong><small>3D 展厅 · 时间线 / 展馆 / GOLDEN 房间</small></span>
-            <span class="dir-item__state" data-dir-state="6">未探索</span>
-            <span class="dir-item__arrow" aria-hidden="true">→</span>
-          </button></li>
-        </ol>
-      </div>
-    </div>
-  </dialog>
 
   <!-- 视频弹窗 -->
   <dialog class="modal" id="videoModal" aria-labelledby="videoTitle">
