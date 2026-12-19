@@ -1,4 +1,4 @@
-/* WINTER · 入坑手帐 — 独立安利站 app.js v3（雪球 + 入口目录 + 手帐） */
+/* WINTERLAND · 雪国来信 — 独立安利站 app.js v4 */
 (() => {
   'use strict';
 
@@ -8,68 +8,23 @@
 
   /* ---------- 地点数据 ---------- */
   const PLACES = [
-    {
-      name: '初见码头',
-      tag: '关于她',
-      desc: '先认识 WINTER：金旼炡，2001 年 1 月 1 日出生在釜山，2020 年随 aespa 出道。',
-      img: 'assets/img/about-winter.webp',
-      alt: 'WINTER 拿着红色麦克风，怀里抱着白色玩偶'
-    },
-    {
-      name: '初舞台',
-      tag: '舞台',
-      desc: '三个现场：出道前的影像、《Black Mamba》和《Next Level》直拍。点开才加载。',
-      img: 'assets/img/gallery-stage-blue.webp',
-      alt: 'WINTER 舞台照片'
-    },
-    {
-      name: '唱片店',
-      tag: 'solo',
-      desc: '三首 solo：《Spark》《BLUE》《Saddle Up》。点播放，音频才开始加载。',
-      img: 'assets/img/solo-blue.webp',
-      alt: 'WINTER solo 曲 BLUE 封面'
-    },
-    {
-      name: '相片馆',
-      tag: '照片',
-      desc: '舞台和日常里的几帧，点开可以看大图。',
-      img: 'assets/img/gallery-first-snow.webp',
-      alt: 'WINTER 初雪主题照片'
-    },
-    {
-      name: '雪道',
-      tag: '时间线',
-      desc: '从 2001 年的釜山，到 2020 年出道，再到 2026 年的《Saddle Up》。',
-      img: 'assets/img/archive/era-2020-a.webp',
-      alt: 'WINTER 2020 年的照片'
-    },
-    {
-      name: '冬天小屋',
-      tag: '生日站',
-      desc: '1 月 1 日是她的生日。去生日站写祝福、许愿、下载应援素材。',
-      img: 'assets/img/gallery-the-wish.webp',
-      alt: 'WINTER 生日烛光照片'
-    },
-    {
-      name: '天文台',
-      tag: '3D 展厅',
-      desc: '3D 时间线、虚拟展馆和 GOLDEN 房间，都在更远一点的岛上。',
-      img: 'assets/img/museum-preview.webp',
-      alt: 'WINTER 虚拟展馆预览'
-    }
+    { name: '初见码头', tag: '关于她', desc: '先认识 WINTER：金旼炡，2001 年 1 月 1 日出生在釜山，2020 年随 aespa 出道。', img: 'assets/img/about-winter.webp', alt: 'WINTER 拿着红色麦克风，怀里抱着白色玩偶' },
+    { name: '雪国剧场', tag: '舞台放映室', desc: '八段影像，从童年到舞台。按类型筛一下，点开才加载视频。', img: 'assets/img/gallery-stage-blue.webp', alt: 'WINTER 舞台照片' },
+    { name: '唱片店', tag: 'SOLO', desc: '三首 solo：《Spark》《BLUE》《Saddle Up》。点播放，音频才开始加载。', img: 'assets/img/solo-blue.webp', alt: 'WINTER solo 曲 BLUE 封面' },
+    { name: '相片馆', tag: '相册', desc: '从童年到现在，按年份翻。二十多张照片，点开可以看大图。', img: 'assets/img/gallery-first-snow.webp', alt: 'WINTER 初雪主题照片' },
+    { name: '雪道', tag: '时间线', desc: '从 2001 年的釜山，到 2020 年出道，再到 2026 年的《Saddle Up》。', img: 'assets/img/archive/era-2020-a.webp', alt: 'WINTER 2020 年的照片' },
+    { name: '冬天小屋', tag: '生日站', desc: '1 月 1 日是她的生日。去生日站写祝福、许愿、下载应援素材。', img: 'assets/img/gallery-the-wish.webp', alt: 'WINTER 生日烛光照片' },
+    { name: '天文台', tag: '3D 展厅', desc: '3D 时间线、虚拟展馆和 GOLDEN 房间，都在更远一点的雪国边缘。', img: 'assets/img/museum-preview.webp', alt: 'WINTER 虚拟展馆预览' },
+    { name: '手帐屋', tag: '探索手帐', desc: '去过的地方会在这里盖一枚章。还有关于这座雪国的说明。', img: 'assets/img/gallery-letter.webp', alt: 'WINTER 与信笺的照片' }
   ];
   const TOTAL = PLACES.length;
-  const STORAGE_KEY = 'winter-island-visited-v2';
+  const STORAGE_KEY = 'winterland-visited-v1';
 
   let visited = new Set();
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      JSON.parse(raw).forEach((n) => {
-        if (Number.isInteger(n) && n >= 0 && n < TOTAL) visited.add(n);
-      });
-    }
-  } catch (e) { /* 隐私模式或禁用存储时忽略 */ }
+    if (raw) JSON.parse(raw).forEach((n) => { if (Number.isInteger(n) && n >= 0 && n < TOTAL) visited.add(n); });
+  } catch (e) { /* 忽略 */ }
 
   function saveVisited() {
     try { window.localStorage.setItem(STORAGE_KEY, JSON.stringify([...visited])); } catch (e) { /* ignore */ }
@@ -78,6 +33,8 @@
   /* ---------- 元素 ---------- */
   const pins = $$('.pin');
   const hubCards = $$('.hub-card[data-open-place]');
+  const stamps = $$('[data-stamp]');
+  const dirStates = $$('[data-dir-state]');
   const previewNo = $('#previewNo');
   const previewState = $('#previewState');
   const previewImg = $('#previewImg');
@@ -85,6 +42,8 @@
   const previewDesc = $('#previewDesc');
   const enterBtn = $('#enterPlace');
   const progressNum = $('#progressNum');
+  const stampCount = $('#stampCount');
+  const stampFill = $('#stampFill');
 
   const placeLayer = $('#placeLayer');
   const sheetCount = $('#sheetCount');
@@ -92,23 +51,27 @@
   const sheetBack = $('.sheet__back');
   const contents = $$('.place-content');
 
+  const directoryModal = $('#directoryModal');
   const randomBtn = $('#randomPlace');
-  const globeVisual = $('#globeVisual');
-  const shakeBtn = $('#shakeGlobe');
+  const fullscreenBtn = $('#fullscreenBtn');
+  const dockPlay = $('#dockPlay');
 
   let currentPlace = 0;
   let lastFocus = null;
-  let shakeTimer = 0;
 
-  /* ---------- 状态显示 ---------- */
+  /* ---------- 状态 ---------- */
   function updateVisitedUI() {
-    pins.forEach((pin) => {
-      pin.classList.toggle('is-visited', visited.has(Number(pin.dataset.place)));
-    });
-    hubCards.forEach((card) => {
-      card.classList.toggle('is-visited', visited.has(Number(card.dataset.openPlace)));
+    pins.forEach((pin) => pin.classList.toggle('is-visited', visited.has(Number(pin.dataset.place))));
+    hubCards.forEach((card) => card.classList.toggle('is-visited', visited.has(Number(card.dataset.openPlace))));
+    stamps.forEach((stamp) => stamp.classList.toggle('is-stamped', visited.has(Number(stamp.dataset.stamp))));
+    dirStates.forEach((el) => {
+      const on = visited.has(Number(el.dataset.dirState));
+      el.classList.toggle('is-visited', on);
+      el.textContent = on ? '已探索' : '未探索';
     });
     if (progressNum) progressNum.textContent = String(visited.size);
+    if (stampCount) stampCount.textContent = String(visited.size);
+    if (stampFill) stampFill.style.width = `${(visited.size / TOTAL) * 100}%`;
     if (previewState) {
       const on = visited.has(currentPlace);
       previewState.classList.toggle('is-visited', on);
@@ -117,14 +80,10 @@
   }
 
   function markVisited(index) {
-    if (!visited.has(index)) {
-      visited.add(index);
-      saveVisited();
-    }
+    if (!visited.has(index)) { visited.add(index); saveVisited(); }
     updateVisitedUI();
   }
 
-  /* ---------- 选择图钉 / 预览卡 ---------- */
   function selectPlace(index) {
     const data = PLACES[index];
     if (!data) return;
@@ -137,25 +96,20 @@
     if (previewNo) previewNo.textContent = `PLACE ${pad2(index + 1)} / ${pad2(TOTAL)}`;
     if (previewTitle) previewTitle.textContent = data.name;
     if (previewDesc) previewDesc.textContent = data.desc;
-    if (previewImg) {
-      previewImg.src = data.img;
-      previewImg.alt = data.alt;
-    }
+    if (previewImg) { previewImg.src = data.img; previewImg.alt = data.alt; }
     updateVisitedUI();
   }
 
-  pins.forEach((pin) => {
-    pin.addEventListener('click', () => selectPlace(Number(pin.dataset.place)));
-  });
+  pins.forEach((pin) => pin.addEventListener('click', () => selectPlace(Number(pin.dataset.place))));
+  if (enterBtn) enterBtn.addEventListener('click', () => openPlace(currentPlace));
 
-  /* ---------- 锁滚动 ---------- */
   function syncLock() {
     const layerOpen = placeLayer && !placeLayer.hidden;
     const dialogOpen = !!document.querySelector('dialog[open]');
     document.body.classList.toggle('is-locked', !!layerOpen || dialogOpen);
   }
 
-  /* ---------- 地点详情层 ---------- */
+  /* ---------- 地点内容层 ---------- */
   function openPlace(index) {
     const data = PLACES[index];
     if (!data || !placeLayer) return;
@@ -174,22 +128,15 @@
     if (!placeLayer || placeLayer.hidden) return;
     placeLayer.hidden = true;
     syncLock();
-    if (lastFocus && typeof lastFocus.focus === 'function') {
-      lastFocus.focus({ preventScroll: true });
-    }
+    if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
   }
 
   if (placeLayer) {
     $$('[data-close-sheet]').forEach((btn) => btn.addEventListener('click', closeLayer));
-    placeLayer.addEventListener('click', (event) => {
-      if (event.target === placeLayer) closeLayer();
-    });
+    placeLayer.addEventListener('click', (event) => { if (event.target === placeLayer) closeLayer(); });
     placeLayer.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') {
-        if (!document.querySelector('dialog[open]')) {
-          event.preventDefault();
-          closeLayer();
-        }
+        if (!document.querySelector('dialog[open]')) { event.preventDefault(); closeLayer(); }
         return;
       }
       if (event.key !== 'Tab') return;
@@ -198,22 +145,14 @@
       if (!focusables.length) return;
       const first = focusables[0];
       const last = focusables[focusables.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault();
-        last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault();
-        first.focus();
-      }
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     });
   }
-
-  if (enterBtn) enterBtn.addEventListener('click', () => openPlace(currentPlace));
 
   $$('[data-open-place]').forEach((btn) => {
     btn.addEventListener('click', () => openPlace(Number(btn.dataset.openPlace)));
   });
-
   $$('[data-goto]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const next = Number(btn.dataset.goto);
@@ -221,28 +160,76 @@
     });
   });
 
-  if (randomBtn) {
-    randomBtn.addEventListener('click', () => {
-      let next = currentPlace;
-      if (TOTAL > 1) {
-        do { next = Math.floor(Math.random() * TOTAL); } while (next === currentPlace);
-      }
-      openPlace(next);
+  /* ---------- 地点志 ---------- */
+  function openDirectory() {
+    if (!directoryModal || directoryModal.open) return;
+    directoryModal.showModal();
+    syncLock();
+  }
+  $$('[data-open-directory]').forEach((btn) => btn.addEventListener('click', openDirectory));
+  if (directoryModal) {
+    directoryModal.addEventListener('click', (event) => { if (event.target === directoryModal) directoryModal.close(); });
+    $$('[data-dir-place]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const index = Number(btn.dataset.dirPlace);
+        directoryModal.close();
+        window.requestAnimationFrame(() => openPlace(index));
+      });
     });
   }
 
-  /* ---------- 摇一摇雪球 ---------- */
-  function shakeGlobe() {
-    if (!globeVisual) return;
-    globeVisual.classList.remove('is-shaking');
-    void globeVisual.offsetWidth;
-    globeVisual.classList.add('is-shaking');
-    window.clearTimeout(shakeTimer);
-    shakeTimer = window.setTimeout(() => globeVisual.classList.remove('is-shaking'), 900);
+  /* ---------- 随机 / 全屏 ---------- */
+  if (randomBtn) {
+    randomBtn.addEventListener('click', () => {
+      let next = currentPlace;
+      if (TOTAL > 1) { do { next = Math.floor(Math.random() * TOTAL); } while (next === currentPlace); }
+      openPlace(next);
+    });
   }
-  if (shakeBtn) shakeBtn.addEventListener('click', shakeGlobe);
+  if (fullscreenBtn) {
+    if (!document.fullscreenEnabled) fullscreenBtn.hidden = true;
+    fullscreenBtn.addEventListener('click', () => {
+      if (document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      } else if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    });
+  }
 
-  /* ---------- 原生弹窗：关闭按钮 / 点遮罩关闭 ---------- */
+  /* ---------- 筛选（舞台 / 照片） ---------- */
+  $$('.filter-bar').forEach((bar) => {
+    bar.addEventListener('click', (event) => {
+      const chip = event.target.closest('.filter-chip');
+      if (!chip) return;
+      const group = bar.dataset.filterGroup;
+      const filter = chip.dataset.filter;
+      $$('.filter-chip', bar).forEach((c) => c.classList.toggle('is-active', c === chip));
+      $$(`[data-filter-item="${group}"]`).forEach((item) => {
+        const match = filter === 'all' || item.dataset.cat === filter || item.dataset.year === filter;
+        item.hidden = !match;
+      });
+    });
+  });
+
+  /* ---------- 生日倒计时 ---------- */
+  const cdEls = {
+    d: $('#cdDays'), h: $('#cdHours'), m: $('#cdMinutes'), s: $('#cdSeconds')
+  };
+  const birthdayTarget = new Date('2027-01-01T00:00:00+09:00').getTime();
+  function updateCountdown() {
+    if (!cdEls.d) return;
+    const diff = Math.max(0, birthdayTarget - Date.now());
+    const sec = Math.floor(diff / 1000);
+    cdEls.d.textContent = pad2(Math.floor(sec / 86400));
+    cdEls.h.textContent = pad2(Math.floor((sec % 86400) / 3600));
+    cdEls.m.textContent = pad2(Math.floor((sec % 3600) / 60));
+    cdEls.s.textContent = pad2(sec % 60);
+  }
+  updateCountdown();
+  window.setInterval(updateCountdown, 1000);
+
+  /* ---------- 原生弹窗：关闭 ---------- */
   $$('[data-close]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const dialog = btn.closest('dialog');
@@ -250,11 +237,7 @@
     });
   });
   $$('dialog.modal').forEach((dialog) => {
-    dialog.addEventListener('click', (event) => {
-      if (event.target === dialog) dialog.close();
-    });
-  });
-  $$('dialog.modal').forEach((dialog) => {
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
     dialog.addEventListener('close', syncLock);
   });
 
@@ -280,7 +263,6 @@
       if (p && typeof p.catch === 'function') p.catch(() => {});
     });
   });
-
   if (videoModal && videoEl) {
     videoModal.addEventListener('close', () => {
       videoEl.pause();
@@ -295,7 +277,6 @@
   const photoModal = $('#photoModal');
   const photoBig = $('#photoBig');
   const photoCap = $('#photoCap');
-
   $$('.shot, .jp').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (!photoModal || !photoBig) return;
@@ -306,7 +287,6 @@
       syncLock();
     });
   });
-
   if (photoModal && photoBig) {
     photoModal.addEventListener('close', () => {
       photoBig.removeAttribute('src');
@@ -326,7 +306,6 @@
   const miniDur = $('#miniDur');
   const miniToggle = $('#miniToggle');
   const miniClose = $('#miniClose');
-
   let currentTrack = -1;
 
   function fmt(seconds) {
@@ -370,18 +349,13 @@
         if (audio.paused) {
           const p = audio.play();
           if (p && typeof p.catch === 'function') p.catch(() => {});
-        } else {
-          audio.pause();
-        }
+        } else audio.pause();
         return;
       }
       currentTrack = index;
       audio.src = btn.dataset.src;
       if (miniTitle) miniTitle.textContent = btn.dataset.title || '';
-      if (miniCover) {
-        miniCover.src = btn.dataset.cover || '';
-        miniCover.alt = `${btn.dataset.title || ''} 封面`;
-      }
+      if (miniCover) { miniCover.src = btn.dataset.cover || ''; miniCover.alt = `${btn.dataset.title || ''} 封面`; }
       if (miniPlayer) miniPlayer.hidden = false;
       document.body.classList.add('has-player');
       if (miniFill) miniFill.style.width = '0%';
@@ -397,28 +371,21 @@
   if (audio) {
     audio.addEventListener('play', syncTrackState);
     audio.addEventListener('pause', syncTrackState);
-    audio.addEventListener('ended', () => {
-      syncTrackState();
-      updateProgress();
-    });
+    audio.addEventListener('ended', () => { syncTrackState(); updateProgress(); });
     audio.addEventListener('loadedmetadata', updateProgress);
     audio.addEventListener('durationchange', updateProgress);
     audio.addEventListener('timeupdate', updateProgress);
     audio.addEventListener('error', syncTrackState);
   }
-
   if (miniToggle) {
     miniToggle.addEventListener('click', () => {
       if (!audio.src) return;
       if (audio.paused) {
         const p = audio.play();
         if (p && typeof p.catch === 'function') p.catch(() => {});
-      } else {
-        audio.pause();
-      }
+      } else audio.pause();
     });
   }
-
   if (miniClose) {
     miniClose.addEventListener('click', () => {
       audio.pause();
@@ -431,7 +398,6 @@
       syncTrackState();
     });
   }
-
   if (miniBar) {
     miniBar.addEventListener('click', (event) => {
       if (!Number.isFinite(audio.duration) || audio.duration <= 0) return;
@@ -441,13 +407,15 @@
     });
     miniBar.addEventListener('keydown', (event) => {
       if (!Number.isFinite(audio.duration)) return;
-      if (event.key === 'ArrowRight') {
-        event.preventDefault();
-        audio.currentTime = Math.min(audio.duration, audio.currentTime + 5);
-      } else if (event.key === 'ArrowLeft') {
-        event.preventDefault();
-        audio.currentTime = Math.max(0, audio.currentTime - 5);
-      }
+      if (event.key === 'ArrowRight') { event.preventDefault(); audio.currentTime = Math.min(audio.duration, audio.currentTime + 5); }
+      else if (event.key === 'ArrowLeft') { event.preventDefault(); audio.currentTime = Math.max(0, audio.currentTime - 5); }
+    });
+  }
+
+  if (dockPlay) {
+    dockPlay.addEventListener('click', () => {
+      const spark = $('.track__play[data-track="0"]');
+      if (spark) spark.click();
     });
   }
 
