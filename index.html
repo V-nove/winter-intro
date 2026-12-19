@@ -58,7 +58,7 @@
     <section class="world" id="world" aria-labelledby="worldTitle">
       <div class="aurora" aria-hidden="true"></div>
       <div class="moon" aria-hidden="true"></div>
-      <div class="world__scene" id="mapCanvas">
+      <div class="world__scene" id="mapCanvasFallback">
 <svg class="island-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一座夜晚的雪国小岛：有码头、剧场、唱片店、相片馆、雪道、小屋、天文台和手帐屋">
   <defs>
     <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
@@ -302,6 +302,9 @@
     <path d="M-25 0 L0 -6 L25 0 L0 6 Z" fill="#EFF7FB" opacity=".55"/>
   </g>
 </svg>
+      </div>
+      <canvas class="island-canvas" id="islandCanvas" aria-hidden="true"></canvas>
+      <div class="pin-layer" id="pinLayer">
         <button class="pin is-active" type="button" data-place="0" style="--x:17.5%;--y:54.5%" aria-pressed="true"><span class="pin__dot">01</span><span class="pin__label">初见码头</span></button>
         <button class="pin" type="button" data-place="1" style="--x:37.5%;--y:72%" aria-pressed="false"><span class="pin__dot">02</span><span class="pin__label">雪国剧场</span></button>
         <button class="pin" type="button" data-place="2" style="--x:47.5%;--y:50%" aria-pressed="false"><span class="pin__dot">03</span><span class="pin__label">唱片店</span></button>
@@ -352,7 +355,12 @@
         <span class="dock__artist">WINTER</span>
         <span class="dock__hint">点击试听</span>
       </div>
-      <p class="world__hint">点击灯标 · 打开地点 · 每个地方都有内容</p>
+      <div class="cam-tools" aria-label="视角控制">
+        <button type="button" id="zoomIn" aria-label="拉近">＋</button>
+        <button type="button" id="zoomOut" aria-label="拉远">－</button>
+        <button type="button" id="resetView" aria-label="复位视角">↺</button>
+      </div>
+      <p class="world__hint">拖动旋转 · 滚轮缩放 · 点击灯标进入地点</p>
     </section>
 
     <!-- 入口目录 -->
@@ -475,11 +483,15 @@
         <span id="sheetDialogLabel" hidden>地点详情</span>
         <!-- 0 初见码头 -->
         <article class="place-content" data-content="0">
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/about-winter.webp" alt="" loading="lazy" decoding="async" style="object-position:center 22%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 01 · 初见码头 / ABOUT HER</p>
             <h2>先认识她</h2>
             <p class="detail-lead">WINTER，本名金旼炡。2001 年 1 月 1 日出生在釜山，2020 年 11 月 17 日随 aespa 出道。</p>
           </header>
+        </div>
           <div class="about-detail">
             <figure class="polaroid">
               <span class="tape" aria-hidden="true"></span>
@@ -510,11 +522,15 @@
         </article>
         <!-- 1 雪国剧场 -->
         <article class="place-content" data-content="1" hidden>
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/gallery-stage-wide.webp" alt="" loading="lazy" decoding="async" style="object-position:center 45%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 02 · 雪国剧场 / STAGE ARCHIVE</p>
             <h2>舞台放映室</h2>
             <p class="detail-lead">八段影像，从童年到舞台。按类型筛一下，点开才加载视频。</p>
           </header>
+        </div>
           <div class="filter-bar" data-filter-group="stage" role="group" aria-label="筛选舞台影像">
             <button class="filter-chip is-active" type="button" data-filter="all">全部 <span>8</span></button>
             <button class="filter-chip" type="button" data-filter="stage">舞台直拍 <span>2</span></button>
@@ -631,11 +647,15 @@
         </article>
         <!-- 2 唱片店 -->
         <article class="place-content" data-content="2" hidden>
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/spark-cover.webp" alt="" loading="lazy" decoding="async" style="object-position:center 45%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 03 · 唱片店 / SOLO</p>
             <h2>三首 solo，三种颜色</h2>
             <p class="detail-lead">点播放才会开始加载音频。三首都是完整版，可以切歌。</p>
           </header>
+        </div>
           <div class="music-block">
             <div class="tracks">
               <article class="track" data-track-card="0">
@@ -678,11 +698,15 @@
         </article>
         <!-- 3 相片馆 -->
         <article class="place-content" data-content="3" hidden>
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/gallery-stage-blue.webp" alt="" loading="lazy" decoding="async" style="object-position:center 22%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 04 · 相片馆 / ARCHIVE</p>
             <h2>照片档案</h2>
             <p class="detail-lead">从童年到现在，按年份翻。点开可以看大图。</p>
           </header>
+        </div>
           <div class="filter-bar" data-filter-group="photo" role="group" aria-label="按年份筛选照片">
             <button class="filter-chip is-active" type="button" data-filter="all">全部 <span>23</span></button>
             <button class="filter-chip" type="button" data-filter="child">童年 <span>12</span></button>
@@ -813,11 +837,15 @@
         </article>
         <!-- 4 雪道 -->
         <article class="place-content" data-content="4" hidden>
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/gallery-first-snow.webp" alt="" loading="lazy" decoding="async" style="object-position:center 22%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 05 · 雪道 / TIMELINE</p>
             <h2>一些值得记住的日子</h2>
             <p class="detail-lead">从 2001 到 2026，八条时间线。先挑几个点记住就好。</p>
           </header>
+        </div>
           <ol class="timeline">
             <li class="tl">
               <span class="tl__year">2001</span>
@@ -863,11 +891,15 @@
         </article>
         <!-- 5 冬天小屋 -->
         <article class="place-content" data-content="5" hidden>
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/gallery-the-wish.webp" alt="" loading="lazy" decoding="async" style="object-position:center 22%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 06 · 冬天小屋 / BIRTHDAY</p>
             <h2>1 月 1 日，是她的生日。</h2>
             <p class="detail-lead">冬天小屋通向生日站。那边有倒计时、祝福墙、应援素材，还有一封写给 WINTER 的信。</p>
           </header>
+        </div>
           <div class="countcard">
             <div class="countcard__copy">
               <p class="detail-kicker">COUNTDOWN · 0101</p>
@@ -899,11 +931,15 @@
         </article>
         <!-- 6 天文台 -->
         <article class="place-content" data-content="6" hidden>
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/museum-preview.webp" alt="" loading="lazy" decoding="async" style="object-position:center 55%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 07 · 天文台 / 3D &amp; MORE</p>
             <h2>去看看更远的地方</h2>
             <p class="detail-lead">从天文台可以看到雪国之外的三个空间。进入后才会加载模型和贴图，3D 时间线建议横屏。</p>
           </header>
+        </div>
           <div class="portal-grid">
             <a class="portal portal--img portal--ice" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/journey.html">
               <span class="portal__media"><img src="assets/img/house-exterior.webp" width="1200" height="800" alt="3D 时间线里的房子外观" loading="lazy" decoding="async"></span>
@@ -933,11 +969,15 @@
         </article>
         <!-- 7 手帐屋 -->
         <article class="place-content" data-content="7" hidden>
+          <div class="page-banner">
+          <img class="page-banner__img" src="assets/img/gallery-letter.webp" alt="" loading="lazy" decoding="async" style="object-position:center 22%">
+          <div class="page-banner__shade" aria-hidden="true"></div>
           <header class="detail-head">
             <p class="detail-kicker">PLACE 08 · 手帐屋 / NOTEBOOK</p>
             <h2>探索手帐</h2>
             <p class="detail-lead">去过的地方会在这里盖一枚章。慢慢来，不用一次逛完。</p>
           </header>
+        </div>
           <div class="stamp-card">
             <div class="stamp-card__head"><span>我的印章</span><strong><span id="stampCount">0</span> / 8</strong></div>
             <div class="stamp-bar"><span id="stampFill"></span></div>

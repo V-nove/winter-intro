@@ -1035,3 +1035,66 @@ body.has-player .dock { opacity: 0; pointer-events: none; }
   .map-progress { display: none; }
 }
 
+
+/* ================= v5：3D 小岛 + 页面头图 ================= */
+.island-canvas {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; display: block;
+  opacity: 0; pointer-events: none; transition: opacity 1s ease;
+}
+.world.has-3d .island-canvas { opacity: 1; pointer-events: auto; touch-action: pan-y; cursor: grab; }
+.world.has-3d .island-canvas:active { cursor: grabbing; }
+.pin-layer {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: min(100vw, 160svh); aspect-ratio: 16 / 10; z-index: 6; pointer-events: none;
+}
+.pin-layer .pin { pointer-events: auto; }
+.world.has-3d .pin-layer { left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; transform: none; }
+.world.has-3d .world__scene { opacity: 0; visibility: hidden; pointer-events: none; }
+.world__scene { transition: opacity .7s ease; }
+.world.has-3d .world__tools { pointer-events: none; }
+.world.has-3d .world__tools > * { pointer-events: auto; }
+.cam-tools {
+  position: absolute; right: clamp(14px, 2.8vw, 36px); bottom: clamp(64px, 11vh, 96px); z-index: 20;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.cam-tools button {
+  width: 34px; height: 34px; padding: 0; display: grid; place-items: center; border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .22); background: rgba(8, 26, 37, .58); color: #EAF3F9;
+  font-size: 16px; line-height: 1; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  transition: background .2s;
+}
+.cam-tools button:hover { background: rgba(20, 52, 68, .86); }
+.sheet-layer .sheet { width: min(1120px, 100%); height: min(94vh, 990px); }
+
+.page-banner {
+  position: relative; overflow: hidden; display: flex; align-items: flex-end; isolation: isolate;
+  min-height: clamp(210px, 26vw, 330px);
+  margin: calc(-1 * clamp(20px, 3.2vw, 38px)) calc(-1 * clamp(18px, 4vw, 52px)) clamp(22px, 3vw, 34px);
+  padding: clamp(24px, 3.6vw, 42px) clamp(18px, 4vw, 52px);
+  color: #F7F3EA; background: #142A37;
+}
+.page-banner__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 28%; z-index: -2; }
+.page-banner__shade {
+  position: absolute; inset: 0; z-index: -1;
+  background:
+    linear-gradient(to top, rgba(5, 18, 27, .9) 0%, rgba(5, 18, 27, .45) 48%, rgba(5, 18, 27, .12) 100%),
+    linear-gradient(100deg, rgba(5, 18, 27, .62) 0%, rgba(5, 18, 27, .15) 62%, transparent 100%);
+}
+.page-banner .detail-head { position: relative; margin: 0; max-width: 760px; }
+.page-banner .detail-kicker { color: #F1C7B6; }
+.page-banner h2 { color: #F8F4EA; text-shadow: 0 3px 24px rgba(0, 0, 0, .45); }
+.page-banner .detail-lead { color: rgba(244, 240, 230, .88); margin-top: 10px; text-shadow: 0 2px 14px rgba(0, 0, 0, .3); }
+
+@media (max-width: 700px) {
+  .cam-tools { display: none; }
+  .page-banner { min-height: 190px; padding: 22px 16px; }
+  .page-banner .detail-head h2 { font-size: clamp(26px, 7.8vw, 38px); }
+  .page-banner .detail-lead { font-size: 12.5px; }
+}
+
+
+/* v5 补充 */
+@media (max-width: 700px) {
+  .moon { right: 6%; top: 9%; width: 48px; height: 48px; }
+  .world.has-3d .world__hint { display: none; }
+}

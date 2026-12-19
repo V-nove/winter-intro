@@ -419,6 +419,26 @@
     });
   }
 
+  /* ---------- 3D 雪国小岛 ---------- */
+  const islandCanvas = $('#islandCanvas');
+  const worldEl = $('.world');
+  if (islandCanvas && worldEl) {
+    import('./assets/world3d.js').then((mod) => {
+      const api = mod.initWorld({
+        canvas: islandCanvas,
+        worldEl,
+        pins,
+        onReady() { worldEl.classList.add('has-3d'); }
+      });
+      const bindZoom = (sel, fn) => { const b = $(sel); if (b) b.addEventListener('click', fn); };
+      bindZoom('#zoomIn', () => api.zoomBy(0.9));
+      bindZoom('#zoomOut', () => api.zoomBy(1.1));
+      bindZoom('#resetView', () => api.reset());
+    }).catch((err) => {
+      console.warn('3D island fallback:', err);
+    });
+  }
+
   /* ---------- 初始化 ---------- */
   selectPlace(0);
   updateVisitedUI();
