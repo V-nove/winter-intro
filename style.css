@@ -1098,3 +1098,8 @@ body.has-player .dock { opacity: 0; pointer-events: none; }
   .moon { right: 6%; top: 9%; width: 48px; height: 48px; }
   .world.has-3d .world__hint { display: none; }
 }
+
+/* v5 手机地点层高度修正 */
+@media (max-width: 700px) {
+  .sheet-layer .sheet { height: 100%; max-height: none; border-radius: 0; }
+}
