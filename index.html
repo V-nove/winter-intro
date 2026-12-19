@@ -3,496 +3,347 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>WINTER · 金旼炡 — 入坑指南</title>
-  <meta name="description" content="给刚认识 WINTER 的人：她的舞台、照片、solo 和三两件值得记住的事，都在这一页。">
-  <meta name="theme-color" content="#F6F2E9">
-  <meta property="og:title" content="WINTER · 金旼炡 — 入坑指南">
-  <meta property="og:description" content="从舞台开始认识 WINTER：三个现场、三首 solo，还有一张可以慢慢逛的雪岛地图。">
+  <title>WINTER ISLAND · 金旼炡入坑指南</title>
+  <meta name="description" content="一座关于 WINTER 金旼炡的小岛：点开地图上的图钉，看她的舞台、照片、solo、时间线，也可以去生日站和 3D 展厅。">
+  <meta name="theme-color" content="#2D677C">
+  <meta property="og:title" content="WINTER ISLAND · 金旼炡入坑指南">
+  <meta property="og:description" content="一座小岛，关于金旼炡的故事。点一枚图钉，想去哪里就去哪里。">
   <meta property="og:url" content="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:site_name" content="WINTER · 入坑指南">
+  <meta property="og:site_name" content="WINTER ISLAND">
   <meta property="og:image" content="assets/img/intro-og.webp">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-  <link rel="preload" as="image" href="assets/img/hero-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=1">
-  <script src="app.js?v=1" defer></script>
+  <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
+  <link rel="stylesheet" href="style.css?v=2">
+  <script src="app.js?v=2" defer></script>
 </head>
-<body id="top">
-  <a class="skip-link" href="#main">跳到主要内容</a>
+<body>
+  <a class="skip-link" href="#map">跳到地图</a>
 
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
     <symbol id="i-snow" viewBox="0 0 24 24">
       <path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17"/>
       <path d="M9.8 3.2 12 5.4l2.2-2.2M9.8 20.8 12 18.6l2.2 2.2M4.9 5.9 8 7.2l.5-3.6M19.1 18.1 16 16.8l-.5 3.6M19.1 5.9 16 7.2l-.5-3.6M4.9 18.1 8 16.8l.5 3.6"/>
     </symbol>
+    <symbol id="i-list" viewBox="0 0 24 24">
+      <path d="M8.5 6h11M8.5 12h11M8.5 18h11M3.6 6h.01M3.6 12h.01M3.6 18h.01"/>
+    </symbol>
+    <symbol id="i-shuffle" viewBox="0 0 24 24">
+      <path d="M3.5 7h3.2l9.8 10h3.8M15.8 7h4.5M3.5 17h3.2l2.6-2.7M17.5 4l2.8 3-2.8 3M17.5 14l2.8 3-2.8 3"/>
+    </symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24">
       <path d="M5 12h13M12 6l6 6-6 6"/>
     </symbol>
   </svg>
 
-  <header class="masthead">
-    <div class="wrap masthead__inner">
-      <a class="logo" href="#top" aria-label="WINTER 入坑指南 首页">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"></use></svg>
-        <span class="logo__text">WINTER<small>入坑指南</small></span>
-      </a>
-      <nav class="topnav" aria-label="页内导航">
-        <a href="#about">关于她</a>
-        <a href="#island">雪岛</a>
-        <a href="#stages">舞台</a>
-        <a href="#archive">照片</a>
-        <a href="#solo">solo</a>
-        <a href="#timeline">时间线</a>
-      </nav>
-      <a class="masthead__cta" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/index.html">生日站 <span aria-hidden="true">↗</span></a>
-    </div>
+  <!-- 顶部导航 -->
+  <header class="topbar">
+    <a class="brand" href="#map" aria-label="WINTER ISLAND 首页">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg>
+      <span class="brand__text">WINTER <em>ISLAND</em></span>
+    </a>
+    <nav class="topnav" aria-label="主导航">
+      <a href="#map" class="is-active">岛屿探索</a>
+      <button type="button" data-open-directory>地点目录</button>
+      <a class="topnav__out" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站 <span aria-hidden="true">↗</span></a>
+    </nav>
   </header>
 
   <main id="main">
-    <!-- HERO -->
-    <section class="hero" aria-labelledby="heroTitle">
-      <div class="wrap hero__grid">
-        <div class="hero__copy">
-          <p class="eyebrow"><span class="eyebrow__dot" aria-hidden="true"></span>FAN-MADE GUIDE · SINCE 2020</p>
-          <h1 class="hero__title" id="heroTitle">
-            <span class="hero__title-en">WINTER</span>
-            <em>winter is here.</em>
-          </h1>
-          <p class="hero__cn">金旼炡 <span aria-hidden="true">·</span> aespa</p>
-          <p class="hero__lead">如果你刚认识她，不必一次补完所有物料。<br>先看一个舞台，听一首歌，剩下的慢慢来。</p>
-          <div class="hero__actions">
-            <a class="btn btn--ink" href="#stages">先看一个舞台</a>
-            <a class="btn btn--line" href="#island">逛一逛雪岛</a>
-          </div>
-          <dl class="hero__facts">
-            <div><dt>BIRTHDAY</dt><dd>2001.01.01</dd></div>
-            <div><dt>DEBUT</dt><dd>2020.11.17</dd></div>
-            <div><dt>HOMETOWN</dt><dd>釜山</dd></div>
-          </dl>
-        </div>
+    <!-- 地图 -->
+    <section class="map-hero" id="map" aria-labelledby="islandTitle">
+      <div class="hero-copy">
+        <p class="hero-kicker">A LITTLE ISLAND · A LITTLE STORY</p>
+        <h1 class="island-title" id="islandTitle"><span>WINTER</span><em>ISLAND</em></h1>
+        <p class="hero-sub">一座小岛，关于金旼炡的故事。<br>点一枚图钉，想去哪里就去哪里。</p>
+      </div>
 
-        <div class="hero__art" aria-label="WINTER 的照片拼贴">
-          <div class="hero__card">
-            <span class="tape tape--hero" aria-hidden="true"></span>
-            <figure class="hero__photo">
-              <img src="assets/img/hero-winter.webp" width="900" height="1125" alt="WINTER 的面部特写" fetchpriority="high" decoding="async">
-              <figcaption>WINTER · 0101</figcaption>
-            </figure>
-            <span class="stamp" aria-hidden="true">0101</span>
-            <span class="sticker" aria-hidden="true">KIM MINJEONG</span>
-          </div>
-          <p class="handnote hero__note">first snow,<br>first Winter.</p>
+      <div class="map-canvas" id="mapCanvas">
+        <svg class="island-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一张手绘风格的小岛地图：地图上有码头、舞台、唱片店、相片馆、雪道、小屋和天文台">
+          <defs>
+            <linearGradient id="snowGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#FDFAF1"/>
+              <stop offset="1" stop-color="#EFE4CE"/>
+            </linearGradient>
+            <g id="pine">
+              <rect x="-3" y="-4" width="6" height="16" rx="2" fill="#7B604D"/>
+              <path d="M0 -48 L17 -18 L-17 -18 Z" fill="#3E6F62"/>
+              <path d="M0 -34 L21 -2 L-21 -2 Z" fill="#4A7F71"/>
+              <path d="M0 -48 L10 -27 L3 -31 L-3 -26 L-10 -27 Z" fill="#F8F4EA" opacity=".92"/>
+            </g>
+          </defs>
+
+          <!-- 云和海浪 -->
+          <g fill="#FFFFFF" opacity=".15">
+            <ellipse cx="960" cy="86" rx="112" ry="24"/><ellipse cx="1034" cy="70" rx="70" ry="18"/>
+            <ellipse cx="248" cy="216" rx="92" ry="20"/><ellipse cx="310" cy="200" rx="56" ry="15"/>
+            <ellipse cx="1330" cy="188" rx="76" ry="17"/>
+          </g>
+          <g fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round" opacity=".28">
+            <path d="M46 150q26-12 52 0t52 0 52 0 52 0"/>
+            <path d="M1330 124q26-12 52 0t52 0 52 0"/>
+            <path d="M58 878q26-12 52 0t52 0 52 0"/>
+            <path d="M1378 892q26-12 52 0t52 0 52 0"/>
+            <path d="M1548 520q20-10 40 0t40 0"/>
+          </g>
+          <g fill="none" stroke="#F8F4EA" stroke-width="2" stroke-linecap="round" opacity=".5">
+            <path d="M330 310q8-8 16 0q8-8 16 0"/>
+            <path d="M1210 164q8-8 16 0q8-8 16 0"/>
+            <path d="M700 120q8-8 16 0q8-8 16 0"/>
+          </g>
+
+          <!-- 阴影 -->
+          <ellipse cx="1010" cy="840" rx="520" ry="36" fill="#163F50" opacity=".32"/>
+          <ellipse cx="290" cy="662" rx="182" ry="20" fill="#163F50" opacity=".28"/>
+
+          <!-- 小岛（初见码头） -->
+          <path d="M118 540 C118 468 192 420 282 416 C352 404 422 436 454 494 C482 548 452 614 382 640 C300 670 190 656 142 612 C122 594 114 566 118 540 Z" fill="#E8D7B7"/>
+          <path d="M130 540 C130 476 198 434 282 430 C348 420 410 448 440 498 C464 546 438 602 376 624 C300 652 198 640 154 600 C136 584 127 560 130 542 Z" fill="url(#snowGrad)"/>
+          <!-- 通往主岛的桥 -->
+          <path d="M432 520 C480 502 524 506 574 498" fill="none" stroke="#9B8064" stroke-width="16" stroke-linecap="round"/>
+          <path d="M432 520 C480 502 524 506 574 498" fill="none" stroke="#D8C3A2" stroke-width="10" stroke-linecap="round"/>
+          <g stroke="#8F755C" stroke-width="2" opacity=".65">
+            <path d="M462 512v-10"/><path d="M492 506v-10"/><path d="M522 503v-10"/><path d="M552 500v-10"/>
+          </g>
+
+          <!-- 主岛 -->
+          <path d="M500 640 C500 520 580 420 700 390 C760 300 880 250 1000 270 C1080 220 1200 240 1280 310 C1370 310 1450 370 1490 470 C1530 550 1500 640 1430 700 C1380 780 1260 810 1150 790 C1050 850 900 860 790 810 C680 820 560 770 520 700 C505 680 498 660 500 640 Z" fill="#E8D7B7"/>
+          <path d="M500 640 C500 520 580 420 700 390 C760 300 880 250 1000 270 C1080 220 1200 240 1280 310 C1370 310 1450 370 1490 470 C1530 550 1500 640 1430 700 C1380 780 1260 810 1150 790 C1050 850 900 860 790 810 C680 820 560 770 520 700 C505 680 498 660 500 640 Z" fill="url(#snowGrad)" transform="translate(1005 545) scale(.965) translate(-1005 -545)"/>
+
+          <!-- 岛上的色块和小湖 -->
+          <g fill="#DCE7D9" opacity=".72">
+            <path d="M660 560 C720 500 820 490 900 520 C950 540 940 600 880 620 C800 646 700 630 660 600 Z"/>
+            <path d="M1130 390 C1200 360 1300 370 1350 420 C1380 460 1340 500 1270 500 C1190 502 1130 470 1120 430 Z"/>
+            <path d="M1130 690 C1190 660 1280 670 1320 710 C1340 750 1280 780 1200 774 C1140 770 1100 730 1130 690 Z"/>
+            <path d="M700 720 C760 690 840 700 870 740 C880 780 820 806 750 794 C700 786 680 750 700 720 Z"/>
+          </g>
+          <path d="M1000 560 C1040 540 1090 550 1100 575 C1105 600 1070 616 1030 610 C1000 605 980 580 1000 560 Z" fill="#A9D0DE" opacity=".82"/>
+          <path d="M1004 562 C1040 546 1084 554 1096 574" fill="none" stroke="#FFFFFF" stroke-width="2" opacity=".75"/>
+
+          <!-- 小岛上的紫色花圃 -->
+          <g fill="#C98085" opacity=".55">
+            <circle cx="196" cy="470" r="4"/><circle cx="208" cy="462" r="3"/><circle cx="360" cy="456" r="3.5"/><circle cx="372" cy="464" r="2.5"/>
+          </g>
+
+          <!-- 虚线路线 -->
+          <g fill="none" stroke="#C28F7B" stroke-width="5" stroke-linecap="round" stroke-dasharray="1 15" opacity=".9">
+            <path d="M280 552 C360 548 470 522 574 502"/>
+            <path d="M574 502 C600 560 600 640 610 712"/>
+            <path d="M610 712 C660 660 700 590 760 520"/>
+            <path d="M760 520 C820 470 900 440 1040 334"/>
+            <path d="M760 520 C820 560 880 660 960 712"/>
+            <path d="M1040 334 C1090 400 1110 480 1150 552"/>
+            <path d="M1150 552 C1210 500 1270 450 1330 404"/>
+          </g>
+
+          <!-- 树 -->
+          <g>
+            <use href="#pine" transform="translate(176 482) scale(.82)"/>
+            <use href="#pine" transform="translate(398 472) scale(.72)"/>
+            <use href="#pine" transform="translate(680 432) scale(.82)"/>
+            <use href="#pine" transform="translate(722 414) scale(.64)"/>
+            <use href="#pine" transform="translate(848 362) scale(.72)"/>
+            <use href="#pine" transform="translate(892 344) scale(.55)"/>
+            <use href="#pine" transform="translate(1120 302) scale(.7)"/>
+            <use href="#pine" transform="translate(1182 312) scale(.82)"/>
+            <use href="#pine" transform="translate(1380 430) scale(.72)"/>
+            <use href="#pine" transform="translate(1414 472) scale(.56)"/>
+            <use href="#pine" transform="translate(842 762) scale(.76)"/>
+            <use href="#pine" transform="translate(884 792) scale(.6)"/>
+            <use href="#pine" transform="translate(1242 742) scale(.72)"/>
+            <use href="#pine" transform="translate(1284 764) scale(.56)"/>
+            <use href="#pine" transform="translate(1050 782) scale(.6)"/>
+            <use href="#pine" transform="translate(562 602) scale(.62)"/>
+            <use href="#pine" transform="translate(724 664) scale(.56)"/>
+            <use href="#pine" transform="translate(1234 606) scale(.6)"/>
+            <use href="#pine" transform="translate(704 764) scale(.62)"/>
+            <use href="#pine" transform="translate(922 398) scale(.5)"/>
+            <use href="#pine" transform="translate(1470 560) scale(.6)"/>
+          </g>
+
+          <!-- 码头小木屋 -->
+          <g transform="translate(232 462)">
+            <rect x="0" y="24" width="56" height="40" rx="3" fill="#FFF9EC" stroke="#D8C6AA" stroke-width="2"/>
+            <path d="M-6 26 L28 -6 L62 26 Z" fill="#C98085" stroke="#B06B70" stroke-width="2"/>
+            <rect x="22" y="42" width="14" height="22" rx="2" fill="#8D6B52"/>
+            <rect x="38" y="34" width="10" height="11" rx="1" fill="#F4D896"/>
+            <path d="M28 -6V-22" stroke="#A98B6D" stroke-width="3"/>
+            <path d="M28 -22l15 5-15 5z" fill="#C98085"/>
+          </g>
+          <path d="M86 558h78M98 570h58" stroke="#B79A7C" stroke-width="6" stroke-linecap="round"/>
+          <g transform="translate(128 600)">
+            <path d="M-30 12h64l-14 16h-38z" fill="#D9A16E"/>
+            <path d="M4 12V-34L36 10Z" fill="#FBF8F0" opacity=".96"/>
+            <path d="M4 12V-28" stroke="#A98B6D" stroke-width="2"/>
+          </g>
+
+          <!-- 舞台 -->
+          <g transform="translate(560 612)">
+            <ellipse cx="52" cy="94" rx="60" ry="12" fill="#8E7A64" opacity=".32"/>
+            <rect x="0" y="78" width="104" height="14" rx="4" fill="#8A6B54"/>
+            <path d="M6 78 C10 26 36 2 52 2 C68 2 94 26 98 78 Z" fill="#F4E3C2" stroke="#CDB28D" stroke-width="2.5"/>
+            <path d="M52 4V78M30 16C22 38 20 58 20 78M74 16C82 38 84 58 84 78" fill="none" stroke="#CDB28D" stroke-width="1.6" opacity=".7"/>
+            <rect x="20" y="62" width="64" height="16" rx="2" fill="#C98085" opacity=".85"/>
+            <g fill="#5F7B7F">
+              <circle cx="18" cy="102" r="4"/><circle cx="34" cy="108" r="4"/><circle cx="52" cy="104" r="4"/>
+              <circle cx="70" cy="109" r="4"/><circle cx="88" cy="102" r="4"/>
+            </g>
+          </g>
+
+          <!-- 唱片店 -->
+          <g transform="translate(724 456)">
+            <rect x="0" y="26" width="62" height="40" rx="3" fill="#FFF9EC" stroke="#D8C6AA" stroke-width="2"/>
+            <path d="M-6 28 L31 -4 L68 28 Z" fill="#4F7F73" stroke="#3F6B60" stroke-width="2"/>
+            <circle cx="50" cy="42" r="10" fill="#2A3B42"/><circle cx="50" cy="42" r="2.5" fill="#F4E3C2"/>
+            <rect x="12" y="42" width="14" height="24" rx="2" fill="#8D6B52"/>
+            <rect x="28" y="34" width="12" height="12" rx="1" fill="#F4D896"/>
+            <path d="M50 10v9m0 0a4 4 0 1 0 3 6" fill="none" stroke="#F4E3C2" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+
+          <!-- 相片馆 -->
+          <g transform="translate(996 278)">
+            <rect x="0" y="24" width="66" height="42" rx="3" fill="#FFF9EC" stroke="#D8C6AA" stroke-width="2"/>
+            <path d="M-6 26 L33 -6 L72 26 Z" fill="#C98085"/>
+            <rect x="10" y="36" width="20" height="16" rx="2" fill="#DCEBF3" stroke="#A7C6D5" stroke-width="1.5"/>
+            <path d="M12 48l5-6 4 4 3-3 4 5Z" fill="#5F8C80"/>
+            <rect x="42" y="44" width="14" height="22" rx="2" fill="#8D6B52"/>
+            <g transform="translate(78 44) rotate(8)">
+              <rect x="0" y="0" width="28" height="34" rx="2" fill="#FFF9EC" stroke="#D8C6AA" stroke-width="2"/>
+              <rect x="5" y="5" width="18" height="18" fill="#DCEBF3"/>
+              <path d="M7 20l5-6 4 4 3-3 3 5Z" fill="#5F8C80"/>
+            </g>
+            <g fill="#C98085" opacity=".55"><circle cx="-14" cy="58" r="3.5"/><circle cx="88" cy="28" r="3"/></g>
+          </g>
+
+          <!-- 雪道 -->
+          <g transform="translate(900 646)">
+            <path d="M10 92 C50 72 70 54 100 42 C128 32 142 20 166 8" fill="none" stroke="#D9C9B0" stroke-width="18" stroke-linecap="round" opacity=".7"/>
+            <path d="M10 92 C50 72 70 54 100 42 C128 32 142 20 166 8" fill="none" stroke="#FFFDF8" stroke-width="10" stroke-linecap="round"/>
+            <g stroke="#8D6B52" stroke-width="2.4">
+              <path d="M34 76v-24"/><path d="M72 56v-24"/><path d="M116 36v-24"/><path d="M148 20v-24"/>
+            </g>
+            <g>
+              <path d="M34 52l16 6-16 6z" fill="#C98085"/><path d="M72 32l16 6-16 6z" fill="#4F7F73"/>
+              <path d="M116 12l16 6-16 6z" fill="#C98085"/><path d="M148-4l16 6-16 6z" fill="#4F7F73"/>
+            </g>
+            <g transform="translate(40 92)">
+              <circle cy="-16" r="11" fill="#FFFDF8" stroke="#D9CCB6" stroke-width="1.5"/>
+              <circle cy="0" r="15" fill="#FFFDF8" stroke="#D9CCB6" stroke-width="1.5"/>
+              <circle cx="-3" cy="-18" r="1.4" fill="#3F545C"/><circle cx="3" cy="-18" r="1.4" fill="#3F545C"/>
+              <path d="M-3 -12q3 2 6 0" fill="none" stroke="#C98085" stroke-width="1.6" stroke-linecap="round"/>
+            </g>
+          </g>
+
+          <!-- 冬天小屋 -->
+          <g transform="translate(1104 484)">
+            <rect x="0" y="28" width="82" height="46" rx="3" fill="#8E6E56" stroke="#775843" stroke-width="2"/>
+            <path d="M-8 30 L41 -4 L90 30 Z" fill="#FBF8F0" stroke="#D8C6AA" stroke-width="2.5"/>
+            <rect x="14" y="42" width="16" height="16" rx="2" fill="#F4D896"/>
+            <rect x="48" y="42" width="18" height="32" rx="2" fill="#6C4F3C"/>
+            <rect x="66" y="-18" width="12" height="26" fill="#7A5F4B"/>
+            <g fill="#FFFFFF" opacity=".72"><circle cx="72" cy="-28" r="6"/><circle cx="80" cy="-42" r="8"/><circle cx="88" cy="-58" r="10"/></g>
+          </g>
+
+          <!-- 天文台 -->
+          <g transform="translate(1272 328)">
+            <ellipse cx="60" cy="80" rx="74" ry="22" fill="#DDE8DA" opacity=".92"/>
+            <rect x="34" y="30" width="52" height="48" rx="4" fill="#FFF9EC" stroke="#D8C6AA" stroke-width="2"/>
+            <path d="M30 32 C30 2 46 -14 60 -14 C74 -14 90 2 90 32 Z" fill="#DCEBF3" stroke="#B1CAD8" stroke-width="2.5"/>
+            <path d="M60 -14V32M40 10 C48 2 54 -4 60 -14" fill="none" stroke="#B1CAD8" stroke-width="1.6"/>
+            <rect x="60" y="14" width="46" height="10" rx="5" fill="#4A6E78" transform="rotate(-24 60 14)"/>
+            <circle cx="102" cy="6" r="6" fill="#F4D896" opacity=".9"/>
+            <rect x="52" y="52" width="16" height="26" rx="2" fill="#8D6B52"/>
+            <g fill="#F4E3C2">
+              <path d="M-18 -4l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>
+              <path d="M118 -34l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>
+              <path d="M22 -44l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>
+            </g>
+          </g>
+
+          <!-- 海湾里的小船 -->
+          <g transform="translate(740 126)">
+            <path d="M-30 12h64l-14 16h-38z" fill="#D9A16E"/>
+            <path d="M4 12V-34L36 10Z" fill="#FBF8F0" opacity=".95"/>
+            <path d="M4 12V-28" stroke="#A98B6D" stroke-width="2"/>
+          </g>
+
+          <!-- 罗盘 -->
+          <g transform="translate(1492 872)" opacity=".5">
+            <circle r="32" fill="none" stroke="#F7F3E8" stroke-width="1.5"/>
+            <path d="M0 -25 L6 0 L0 25 L-6 0 Z" fill="#F7F3E8"/>
+            <path d="M-25 0 L0 -6 L25 0 L0 6 Z" fill="#F7F3E8" opacity=".55"/>
+          </g>
+        </svg>
+
+        <!-- 图钉 -->
+        <button class="pin is-active" type="button" data-place="0" style="--x:17.5%;--y:54%" aria-pressed="true">
+          <span class="pin__dot">01</span><span class="pin__label">初见码头</span>
+        </button>
+        <button class="pin" type="button" data-place="1" style="--x:38.1%;--y:72%" aria-pressed="false">
+          <span class="pin__dot">02</span><span class="pin__label">初舞台</span>
+        </button>
+        <button class="pin" type="button" data-place="2" style="--x:47.5%;--y:52%" aria-pressed="false">
+          <span class="pin__dot">03</span><span class="pin__label">唱片店</span>
+        </button>
+        <button class="pin" type="button" data-place="3" style="--x:65%;--y:33%" aria-pressed="false">
+          <span class="pin__dot">04</span><span class="pin__label">相片馆</span>
+        </button>
+        <button class="pin" type="button" data-place="4" style="--x:60%;--y:72%" aria-pressed="false">
+          <span class="pin__dot">05</span><span class="pin__label">雪道</span>
+        </button>
+        <button class="pin" type="button" data-place="5" style="--x:71.9%;--y:56%" aria-pressed="false">
+          <span class="pin__dot">06</span><span class="pin__label">冬天小屋</span>
+        </button>
+        <button class="pin" type="button" data-place="6" style="--x:83.1%;--y:40%" aria-pressed="false">
+          <span class="pin__dot">07</span><span class="pin__label">天文台</span>
+        </button>
+      </div>
+
+      <!-- 地点预览卡 -->
+      <aside class="preview" id="placePreview" aria-live="polite">
+        <div class="preview__head">
+          <span class="preview__no" id="previewNo">PLACE 01 / 07</span>
+          <span class="preview__state" id="previewState">未探索</span>
         </div>
+        <div class="preview__main">
+          <img class="preview__img" id="previewImg" src="assets/img/about-winter.webp" width="900" height="1125" alt="WINTER 拿着红色麦克风，怀里抱着白色玩偶" decoding="async">
+          <div class="preview__text">
+            <h2 id="previewTitle">初见码头</h2>
+            <p id="previewDesc">先认识 WINTER：金旼炡，2001 年 1 月 1 日出生在釜山，2020 年随 aespa 出道。</p>
+            <button class="preview__go" id="enterPlace" type="button">进入这里 <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- 右侧工具 -->
+      <div class="map-tools">
+        <button class="tool" type="button" data-open-directory aria-label="打开地点目录">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg><span class="tool__text">地点目录</span>
+        </button>
+        <button class="tool" type="button" id="randomPlace" aria-label="随机去一个地方">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shuffle"/></svg><span class="tool__text">随机逛逛</span>
+        </button>
+        <div class="map-progress" aria-live="polite"><span class="map-progress__label">已探索</span> <strong id="progressNum">0</strong><span>/ 7</span></div>
       </div>
     </section>
 
-    <!-- ABOUT -->
-    <section class="section" id="about" aria-labelledby="aboutTitle">
+    <!-- 地图下方说明，也作为无脚本时的落地内容 -->
+    <section class="island-note" id="about-island" aria-labelledby="noteTitle">
       <div class="wrap">
-        <header class="sec-head">
-          <p class="sec-kicker">01 / ABOUT HER</p>
-          <h2 id="aboutTitle">先认识她</h2>
-          <p class="sec-lead">六个基本信息，加一张可以慢慢翻的档案照。</p>
-        </header>
-
-        <div class="about">
-          <div class="about__art">
-            <figure class="polaroid">
-              <span class="tape tape--about" aria-hidden="true"></span>
-              <img src="assets/img/about-winter.webp" width="900" height="1125" alt="WINTER 拿着红色麦克风，怀里抱着白色玩偶" loading="lazy" decoding="async">
-              <figcaption>WINTER · aespa</figcaption>
-            </figure>
-            <p class="handnote about__note">从舞台开始认识她。</p>
-          </div>
-
-          <div class="about__text">
-            <p class="about__big">WINTER，本名金旼炡。<br>2001 年 1 月 1 日出生在釜山。</p>
-            <p>2020 年 11 月 17 日，她随 aespa 以《Black Mamba》出道。舞台上，她可以是利落的一个开场，也可以是一个抬眼就被记住的瞬间。</p>
-            <p>如果你不急着补完所有物料，就从一个舞台、一首歌开始。《Spark》《BLUE》《Saddle Up》三首 solo 曲，也能听到她不一样的声音。</p>
-
-            <dl class="profile">
-              <div><dt>STAGE NAME</dt><dd>WINTER</dd></div>
-              <div><dt>NAME</dt><dd>金旼炡 <span>KIM MINJEONG</span></dd></div>
-              <div><dt>BIRTHDAY</dt><dd>2001.01.01</dd></div>
-              <div><dt>HOMETOWN</dt><dd>釜山 <span>BUSAN</span></dd></div>
-              <div><dt>GROUP</dt><dd>aespa</dd></div>
-              <div><dt>DEBUT</dt><dd>2020.11.17</dd></div>
-            </dl>
-          </div>
+        <p class="note-kicker">WINTER ISLAND · FAN-MADE</p>
+        <h2 id="noteTitle">这是一座给 WINTER 的小岛。</h2>
+        <p class="note-lead">舞台、照片、solo 和几条时间线，都放在岛上。想去生日站的话，小屋里有门；想看 3D 的话，去天文台。</p>
+        <div class="note-actions">
+          <button class="btn btn--ink" type="button" data-open-directory>打开地点目录</button>
+          <a class="btn btn--line" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">去生日站 <span aria-hidden="true">↗</span></a>
         </div>
-      </div>
-    </section>
-
-    <!-- WINTER ISLAND -->
-    <section class="section section--island" id="island" aria-labelledby="islandTitle">
-      <div class="wrap">
-        <header class="sec-head sec-head--row">
-          <div>
-            <p class="sec-kicker">02 / WINTER ISLAND</p>
-            <h2 id="islandTitle">雪岛导览</h2>
-          </div>
-          <p class="sec-lead">岛上藏着六个地方。点一个标记，看看那里有什么。</p>
-        </header>
-
-        <div class="island-wrap">
-          <div class="island" id="islandMap">
-            <svg class="island__art" viewBox="0 0 760 500" role="img" aria-label="一张手绘风格的小岛地图">
-              <defs>
-                <linearGradient id="sea" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0" stop-color="#DCEBF3"/>
-                  <stop offset="1" stop-color="#C4DDE9"/>
-                </linearGradient>
-                <linearGradient id="snow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stop-color="#FFFDF7"/>
-                  <stop offset="1" stop-color="#F2EADC"/>
-                </linearGradient>
-              </defs>
-              <rect width="760" height="500" fill="url(#sea)"/>
-              <g fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" opacity=".55">
-                <path d="M38 120q26-12 52 0t52 0 52 0"/>
-                <path d="M560 66q26-12 52 0t52 0 52 0"/>
-                <path d="M30 428q26-12 52 0t52 0 52 0"/>
-                <path d="M604 448q22-10 44 0t44 0"/>
-                <path d="M690 168q18-8 36 0t36 0"/>
-              </g>
-              <ellipse cx="392" cy="444" rx="292" ry="20" fill="#A9CADA" opacity=".45"/>
-              <path d="M152 332C102 282 120 205 198 176c34-68 128-98 210-64 72-42 182-14 202 66 68 12 100 84 65 144 14 68-86 114-196 100-70 36-198 32-264-4-38-10-55-42-63-86Z" fill="url(#snow)" stroke="#E4D7C3" stroke-width="3"/>
-              <path d="M212 262c36-46 98-64 158-50 54-30 128-18 158 32" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity=".8"/>
-              <path d="M250 376c56 20 136 20 198 2" fill="none" stroke="#E6D9C6" stroke-width="3" stroke-linecap="round" opacity=".7"/>
-
-              <!-- pines -->
-              <g>
-                <g fill="#5F8C80">
-                  <path d="M196 238l15-38 15 38z"/><path d="M228 212l11-28 11 28z"/>
-                  <path d="M428 116l13-34 13 34z"/><path d="M606 176l14-36 14 36z"/>
-                  <path d="M636 208l11-28 11 28z"/>
-                </g>
-                <g fill="#8E7360">
-                  <rect x="208" y="238" width="6" height="12" rx="1"/><rect x="236" y="212" width="5" height="10" rx="1"/>
-                  <rect x="438" y="116" width="6" height="12" rx="1"/><rect x="617" y="176" width="6" height="12" rx="1"/>
-                  <rect x="644" y="208" width="5" height="10" rx="1"/>
-                </g>
-              </g>
-
-              <!-- lighthouse -->
-              <g stroke="#D9C9B3" stroke-width="2">
-                <path d="M610 352l6-52h16l6 52z" fill="#FBF7EE"/>
-                <path d="M616 318h16" stroke="#D98A8B" stroke-width="5"/>
-                <rect x="614" y="290" width="20" height="12" rx="2" fill="#354B54" stroke="none"/>
-                <path d="M612 290l12-12 12 12z" fill="#D98A8B" stroke="none"/>
-              </g>
-
-              <!-- houses -->
-              <g stroke="#D3C2AC" stroke-width="2">
-                <rect x="278" y="212" width="26" height="20" fill="#FFFDF8"/>
-                <path d="M274 212l17-14 17 14z" fill="#D98A8B"/>
-                <rect x="512" y="214" width="28" height="22" fill="#FFFDF8"/>
-                <path d="M508 214l18-15 18 15z" fill="#5F8C80"/>
-                <rect x="352" y="344" width="26" height="20" fill="#FFFDF8"/>
-                <path d="M348 344l17-14 17 14z" fill="#D9B07C"/>
-              </g>
-
-              <!-- route -->
-              <g fill="none" stroke="#C98D96" stroke-width="2.4" stroke-linecap="round" stroke-dasharray="3 9">
-                <path d="M182 320C214 292 250 254 296 230S372 176 418 150"/>
-                <path d="M296 230C316 270 338 322 365 360"/>
-                <path d="M418 150C466 172 500 202 532 230s52 66 84 105"/>
-              </g>
-              <!-- dock -->
-              <path d="M118 332h62M126 344h50" stroke="#B79E84" stroke-width="5" stroke-linecap="round"/>
-            </svg>
-
-            <button class="place is-active" type="button" data-place="0" style="--x:24%;--y:64%" aria-pressed="true">
-              <span class="place__pin">1</span><span class="place__label">初舞台</span>
-            </button>
-            <button class="place" type="button" data-place="1" style="--x:39%;--y:46%" aria-pressed="false">
-              <span class="place__pin">2</span><span class="place__label">练歌房</span>
-            </button>
-            <button class="place" type="button" data-place="2" style="--x:55%;--y:30%" aria-pressed="false">
-              <span class="place__pin">3</span><span class="place__label">照相馆</span>
-            </button>
-            <button class="place" type="button" data-place="3" style="--x:48%;--y:72%" aria-pressed="false">
-              <span class="place__pin">4</span><span class="place__label">雪道</span>
-            </button>
-            <button class="place" type="button" data-place="4" style="--x:70%;--y:46%" aria-pressed="false">
-              <span class="place__pin">5</span><span class="place__label">生日小屋</span>
-            </button>
-            <button class="place" type="button" data-place="5" style="--x:81%;--y:67%" aria-pressed="false">
-              <span class="place__pin">6</span><span class="place__label">3D 展厅</span>
-            </button>
-          </div>
-
-          <article class="place-card" id="placeCard" aria-live="polite">
-            <div class="place-card__media">
-              <img id="placeImg" src="assets/img/video-poster/early.webp" width="1280" height="720" alt="WINTER 的舞台画面" loading="lazy" decoding="async">
-            </div>
-            <div class="place-card__body">
-              <p class="place-card__num" id="placeNum">PLACE 01 / 06</p>
-              <h3 id="placeTitle">初舞台</h3>
-              <p id="placeDesc">2020 年 11 月 17 日，aespa 以《Black Mamba》出道。很多人是从这个舞台开始认识 WINTER 的。</p>
-              <a class="textlink" id="placeLink" href="#stages">看 BLACK MAMBA <span aria-hidden="true">→</span></a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- STAGES -->
-    <section class="section" id="stages" aria-labelledby="stagesTitle">
-      <div class="wrap">
-        <header class="sec-head">
-          <p class="sec-kicker">03 / STAGE</p>
-          <h2 id="stagesTitle">从舞台开始看</h2>
-          <p class="sec-lead">三个现场。点开才会加载视频，不占你打开页面的流量。</p>
-        </header>
-
-        <div class="stages">
-          <button class="stage-card" type="button"
-            data-video="assets/video/predebut.mp4?v=1"
-            data-poster="assets/img/video-poster/predebut.webp"
-            data-title="PREDEBUT DANCE FILM"
-            data-meta="出道前影像 · 约 100 秒"
-            data-desc="练功房、书包和还没被很多人认识的 Winter。">
-            <span class="stage-card__media">
-              <img src="assets/img/video-poster/predebut.webp" width="1280" height="720" alt="PREDEBUT DANCE FILM 封面" loading="lazy" decoding="async">
-              <span class="stage-card__play" aria-hidden="true"></span>
-              <span class="stage-card__tag">100s</span>
-            </span>
-            <span class="stage-card__no">01</span>
-            <span class="stage-card__title">出道前的她</span>
-            <span class="stage-card__meta">PREDEBUT DANCE FILM · 出道前影像</span>
-            <span class="stage-card__desc">练功房、书包和还没被很多人认识的 Winter。</span>
-          </button>
-
-          <button class="stage-card" type="button"
-            data-video="assets/video/early.mp4?v=4"
-            data-poster="assets/img/video-poster/early.webp"
-            data-title="BLACK MAMBA"
-            data-meta="KBS K-Choreo 8K · 2020.11.27"
-            data-desc="出道曲舞台，一切开始的地方。">
-            <span class="stage-card__media">
-              <img src="assets/img/video-poster/early.webp" width="1280" height="720" alt="WINTER BLACK MAMBA 舞台封面" loading="lazy" decoding="async">
-              <span class="stage-card__play" aria-hidden="true"></span>
-              <span class="stage-card__tag">25s</span>
-            </span>
-            <span class="stage-card__no">02</span>
-            <span class="stage-card__title">BLACK MAMBA</span>
-            <span class="stage-card__meta">KBS K-Choreo 8K · 2020.11.27</span>
-            <span class="stage-card__desc">出道曲舞台，一切开始的地方。</span>
-          </button>
-
-          <button class="stage-card" type="button"
-            data-video="assets/video/rise.mp4?v=4"
-            data-poster="assets/img/video-poster/rise.webp"
-            data-title="NEXT LEVEL"
-            data-meta="SBS 人气歌谣 · 2021.05.30"
-            data-desc="直拍里的 Winter，动作和表情都很抓人。">
-            <span class="stage-card__media">
-              <img src="assets/img/video-poster/rise.webp" width="1280" height="720" alt="WINTER NEXT LEVEL 舞台封面" loading="lazy" decoding="async">
-              <span class="stage-card__play" aria-hidden="true"></span>
-              <span class="stage-card__tag">25s</span>
-            </span>
-            <span class="stage-card__no">03</span>
-            <span class="stage-card__title">NEXT LEVEL</span>
-            <span class="stage-card__meta">SBS 人气歌谣 · 2021.05.30</span>
-            <span class="stage-card__desc">直拍里的 Winter，动作和表情都很抓人。</span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- ARCHIVE -->
-    <section class="section section--archive" id="archive" aria-labelledby="archiveTitle">
-      <div class="wrap">
-        <header class="sec-head">
-          <p class="sec-kicker">04 / ARCHIVE</p>
-          <h2 id="archiveTitle">照片档案</h2>
-          <p class="sec-lead">舞台和日常里的几帧。点开可以看大图。</p>
-        </header>
-
-        <div class="shots">
-          <button class="shot" type="button" data-photo="assets/img/gallery-first-snow.webp" data-cap="初雪 · FIRST SNOW" aria-label="查看大图：初雪">
-            <span class="shot__frame"><img src="assets/img/gallery-first-snow.webp" width="900" height="1125" alt="WINTER 初雪主题照片" loading="lazy" decoding="async"></span>
-            <span class="shot__cap"><span class="shot__name">初雪</span><span class="shot__en">FIRST SNOW</span></span>
-          </button>
-          <button class="shot" type="button" data-photo="assets/img/gallery-stage-wide.webp" data-cap="舞台上的光 · STAGE LIGHT" aria-label="查看大图：舞台上的光">
-            <span class="shot__frame"><img src="assets/img/gallery-stage-wide.webp" width="1200" height="900" alt="WINTER 舞台灯光照片" loading="lazy" decoding="async"></span>
-            <span class="shot__cap"><span class="shot__name">舞台上的光</span><span class="shot__en">STAGE LIGHT</span></span>
-          </button>
-          <button class="shot" type="button" data-photo="assets/img/gallery-stage-blue.webp" data-cap="蓝色瞬间 · BLUE HOUR" aria-label="查看大图：蓝色瞬间">
-            <span class="shot__frame"><img src="assets/img/gallery-stage-blue.webp" width="900" height="1125" alt="WINTER 蓝色舞台照片" loading="lazy" decoding="async"></span>
-            <span class="shot__cap"><span class="shot__name">蓝色瞬间</span><span class="shot__en">BLUE HOUR</span></span>
-          </button>
-          <button class="shot" type="button" data-photo="assets/img/gallery-the-wish.webp" data-cap="烛光 · THE WISH" aria-label="查看大图：烛光">
-            <span class="shot__frame"><img src="assets/img/gallery-the-wish.webp" width="900" height="1125" alt="WINTER 生日烛光照片" loading="lazy" decoding="async"></span>
-            <span class="shot__cap"><span class="shot__name">烛光</span><span class="shot__en">THE WISH</span></span>
-          </button>
-          <button class="shot" type="button" data-photo="assets/img/gallery-daylight.webp" data-cap="日光之下 · DAYLIGHT" aria-label="查看大图：日光之下">
-            <span class="shot__frame"><img src="assets/img/gallery-daylight.webp" width="900" height="1125" alt="WINTER 日光下的照片" loading="lazy" decoding="async"></span>
-            <span class="shot__cap"><span class="shot__name">日光之下</span><span class="shot__en">DAYLIGHT</span></span>
-          </button>
-          <button class="shot" type="button" data-photo="assets/img/gallery-letter.webp" data-cap="写给 WINTER · A LETTER" aria-label="查看大图：写给 WINTER">
-            <span class="shot__frame"><img src="assets/img/gallery-letter.webp" width="900" height="1125" alt="WINTER 与信笺的照片" loading="lazy" decoding="async"></span>
-            <span class="shot__cap"><span class="shot__name">写给 WINTER</span><span class="shot__en">A LETTER</span></span>
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- SOLO -->
-    <section class="section section--solo" id="solo" aria-labelledby="soloTitle">
-      <div class="wrap">
-        <header class="sec-head sec-head--dark">
-          <p class="sec-kicker">05 / SOLO</p>
-          <h2 id="soloTitle">三首 solo</h2>
-          <p class="sec-lead">点播放才会开始加载音频。三首都是完整版。</p>
-        </header>
-
-        <div class="tracks">
-          <article class="track" data-track-card="0">
-            <div class="track__cover">
-              <img src="assets/img/spark-cover.webp" width="1280" height="720" alt="WINTER SOLO 01 Spark 封面" loading="lazy" decoding="async">
-            </div>
-            <div class="track__body">
-              <p class="track__no">SOLO 01 · 2024.10.09</p>
-              <h3>Spark</h3>
-              <p class="track__note">首支 solo 曲</p>
-              <button class="track__play" type="button" data-track="0"
-                data-src="assets/audio/solo-spark.mp3" data-title="Spark"
-                data-cover="assets/img/spark-cover.webp" aria-pressed="false">
-                <span class="track__icon" aria-hidden="true"></span><span class="track__label">播放</span>
-              </button>
-            </div>
-          </article>
-
-          <article class="track" data-track-card="1">
-            <div class="track__cover">
-              <img src="assets/img/solo-blue.webp" width="1280" height="720" alt="WINTER SOLO 02 BLUE 封面" loading="lazy" decoding="async">
-            </div>
-            <div class="track__body">
-              <p class="track__no">SOLO 02 · 2025.11.17</p>
-              <h3>BLUE</h3>
-              <p class="track__note">收录于《SYNK : aeXIS LINE》</p>
-              <button class="track__play" type="button" data-track="1"
-                data-src="assets/audio/solo-blue.mp3" data-title="BLUE"
-                data-cover="assets/img/solo-blue.webp" aria-pressed="false">
-                <span class="track__icon" aria-hidden="true"></span><span class="track__label">播放</span>
-              </button>
-            </div>
-          </article>
-
-          <article class="track" data-track-card="2">
-            <div class="track__cover">
-              <img src="assets/img/solo-saddle.webp" width="1280" height="720" alt="WINTER SOLO 03 Saddle Up 封面" loading="lazy" decoding="async">
-            </div>
-            <div class="track__body">
-              <p class="track__no">SOLO 03 · 2026.09.14</p>
-              <h3>Saddle Up</h3>
-              <p class="track__note">收录于《SYNK : COMPLæXITY》</p>
-              <button class="track__play" type="button" data-track="2"
-                data-src="assets/audio/solo-saddle-up.mp3" data-title="Saddle Up"
-                data-cover="assets/img/solo-saddle.webp" aria-pressed="false">
-                <span class="track__icon" aria-hidden="true"></span><span class="track__label">播放</span>
-              </button>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- TIMELINE -->
-    <section class="section" id="timeline" aria-labelledby="timelineTitle">
-      <div class="wrap">
-        <header class="sec-head">
-          <p class="sec-kicker">06 / TIMELINE</p>
-          <h2 id="timelineTitle">一些值得记住的日子</h2>
-          <p class="sec-lead">从 2001 到 2026，先挑几个点记住就好。</p>
-        </header>
-
-        <ol class="timeline">
-          <li class="tl">
-            <span class="tl__year">2001</span>
-            <img src="assets/img/archive/child-toddler.webp" width="900" height="1125" alt="WINTER 小时候的照片" loading="lazy" decoding="async">
-            <div><p class="tl__date">01.01</p><h3>新年的第一天</h3><p>金旼炡出生于釜山。</p></div>
-          </li>
-          <li class="tl">
-            <span class="tl__year">2020</span>
-            <img src="assets/img/archive/era-2020-a.webp" width="900" height="1125" alt="WINTER 2020 年的照片" loading="lazy" decoding="async">
-            <div><p class="tl__date">11.17</p><h3>以 aespa 出道</h3><p>首支单曲《Black Mamba》发行。</p></div>
-          </li>
-          <li class="tl">
-            <span class="tl__year">2022</span>
-            <img src="assets/img/archive/era-2022-a.webp" width="900" height="1125" alt="WINTER 2022 年的照片" loading="lazy" decoding="async">
-            <div><p class="tl__date">02.24</p><h3>首支千万直拍</h3><p>GOT the beat《Step Back》M2 直拍上线 25 天播放量破千万。</p></div>
-          </li>
-          <li class="tl">
-            <span class="tl__year">2024</span>
-            <img src="assets/img/spark-cover.webp" width="1280" height="720" alt="Spark 封面" loading="lazy" decoding="async">
-            <div><p class="tl__date">10.09</p><h3>solo《Spark》</h3><p>首支 solo 曲公开。</p></div>
-          </li>
-          <li class="tl">
-            <span class="tl__year">2025</span>
-            <img src="assets/img/gallery-first-snow.webp" width="900" height="1125" alt="初雪主题照片" loading="lazy" decoding="async">
-            <div><p class="tl__date">01.07</p><h3>《初雪》Cover</h3><p>第二支千万直拍；同年 11 月 17 日，第二支 solo《BLUE》发行。</p></div>
-          </li>
-          <li class="tl">
-            <span class="tl__year">2026</span>
-            <img src="assets/img/solo-saddle.webp" width="1280" height="720" alt="Saddle Up 封面" loading="lazy" decoding="async">
-            <div><p class="tl__date">09.14</p><h3>solo《Saddle Up》</h3><p>第三支 solo 曲发行，收录于《SYNK : COMPLæXITY》。</p></div>
-          </li>
-        </ol>
-      </div>
-    </section>
-
-    <!-- MORE -->
-    <section class="section section--more" id="more" aria-labelledby="moreTitle">
-      <div class="wrap">
-        <header class="sec-head sec-head--row">
-          <div>
-            <p class="sec-kicker">07 / KEEP EXPLORING</p>
-            <h2 id="moreTitle">还想继续逛</h2>
-          </div>
-          <p class="sec-lead">生日站、3D 时间线、展馆和 GOLDEN 房间都还开着。</p>
-        </header>
-
-        <div class="more-grid">
-          <a class="more-card more-card--cream" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/index.html">
-            <span class="more-card__no">01</span>
-            <span class="more-card__title">生日应援站</span>
-            <span class="more-card__desc">倒计时、祝福墙、应援素材，还有一封写给她的信。</span>
-            <span class="more-card__go">去生日站 <span aria-hidden="true">→</span></span>
-          </a>
-          <a class="more-card more-card--ice" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/journey.html">
-            <span class="more-card__no">02</span>
-            <span class="more-card__title">3D 时间线</span>
-            <span class="more-card__desc">穿过八扇门，从童年的小房间一直走到今天。</span>
-            <span class="more-card__go">进入 3D 时间线 <span aria-hidden="true">→</span></span>
-          </a>
-          <a class="more-card more-card--sage" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/museum.html">
-            <span class="more-card__no">03</span>
-            <span class="more-card__title">虚拟展馆</span>
-            <span class="more-card__desc">360° 环视，按时期看照片和那些值得记住的瞬间。</span>
-            <span class="more-card__go">去展馆 <span aria-hidden="true">→</span></span>
-          </a>
-          <a class="more-card more-card--rose" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/house.html">
-            <span class="more-card__no">04</span>
-            <span class="more-card__title">GOLDEN 房间</span>
-            <span class="more-card__desc">推门进去，看看她的房间，也点开藏在里面的小东西。</span>
-            <span class="more-card__go">去 GOLDEN 房间 <span aria-hidden="true">→</span></span>
-          </a>
-        </div>
-
-        <div class="wish-banner">
-          <div>
-            <p class="wish-banner__kicker">0101 · HAPPY WINTER DAY</p>
-            <p class="wish-banner__title">今天也来留一句：<em>生日快乐，WINTER。</em></p>
-          </div>
-          <a class="btn btn--ink" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/index.html#wishes">去写祝福</a>
-        </div>
+        <noscript>
+          <p class="note-noscript">地图探索需要开启 JavaScript。也可以直接去 <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">WINTER 生日站</a>。</p>
+        </noscript>
       </div>
     </section>
   </main>
@@ -500,20 +351,384 @@
   <footer class="foot">
     <div class="wrap foot__inner">
       <div class="foot__brand">
-        <p class="logo logo--foot"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"></use></svg><span class="logo__text">WINTER<small>入坑指南</small></span></p>
+        <p class="brand brand--foot">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg>
+          <span class="brand__text">WINTER <em>ISLAND</em></span>
+        </p>
         <p>一个非官方个人粉丝站，和 aespa、SM Entertainment 没有关联。</p>
       </div>
       <nav class="foot__nav" aria-label="页脚导航">
-        <a href="#about">关于她</a>
-        <a href="#stages">舞台</a>
-        <a href="#archive">照片</a>
-        <a href="#solo">solo</a>
+        <a href="#map">地图</a>
+        <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站</a>
         <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/journey.html">3D 时间线</a>
-        <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/index.html">生日站</a>
+        <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/museum.html">展馆</a>
       </nav>
       <p class="foot__note">视频来源：KBS K-Choreo 8K、SBS 人气歌谣。音乐版权归 SM Entertainment 所有。素材仅用于非商业应援展示。</p>
     </div>
   </footer>
+
+  <!-- 地点内容层（非 top-layer，保证迷你播放器始终可用） -->
+  <div class="sheet-layer" id="placeLayer" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetDialogLabel">
+      <header class="sheet__bar">
+        <button class="sheet__back" type="button" data-close-sheet><span aria-hidden="true">←</span> 返回地图</button>
+        <span class="sheet__count" id="sheetCount">PLACE 01 / 07</span>
+        <button class="sheet__x" type="button" data-close-sheet aria-label="关闭地点">×</button>
+      </header>
+      <div class="sheet__scroll" id="sheetScroll">
+        <span id="sheetDialogLabel" hidden>地点详情</span>
+
+        <!-- 0 初见码头 -->
+        <article class="place-content" data-content="0">
+          <header class="detail-head">
+            <p class="detail-kicker">PLACE 01 · 初见码头 / ABOUT HER</p>
+            <h2>先认识她</h2>
+            <p class="detail-lead">WINTER，本名金旼炡。2001 年 1 月 1 日出生在釜山，2020 年 11 月 17 日随 aespa 出道。</p>
+          </header>
+          <div class="about-detail">
+            <figure class="polaroid">
+              <span class="tape" aria-hidden="true"></span>
+              <img src="assets/img/about-winter.webp" width="900" height="1125" alt="WINTER 拿着红色麦克风，怀里抱着白色玩偶" loading="lazy" decoding="async">
+              <figcaption>WINTER · aespa</figcaption>
+            </figure>
+            <div class="about-detail__text">
+              <p class="about-big">金旼炡，<br>2001 年 1 月 1 日，釜山。</p>
+              <p>如果你刚认识她，不必一次补完所有物料。先看一个舞台，听一首歌，再沿着时间线慢慢走。</p>
+              <p>舞台上，她可以是利落的一个开场，也可以是一个抬眼就被记住的瞬间。《Spark》《BLUE》《Saddle Up》三首 solo 曲，也能听到她不一样的声音。</p>
+              <dl class="profile">
+                <div><dt>STAGE NAME</dt><dd>WINTER</dd></div>
+                <div><dt>NAME</dt><dd>金旼炡 <span>KIM MINJEONG</span></dd></div>
+                <div><dt>BIRTHDAY</dt><dd>2001.01.01</dd></div>
+                <div><dt>HOMETOWN</dt><dd>釜山 <span>BUSAN</span></dd></div>
+                <div><dt>GROUP</dt><dd>aespa</dd></div>
+                <div><dt>DEBUT</dt><dd>2020.11.17</dd></div>
+              </dl>
+              <button class="btn btn--ink about-next" type="button" data-goto="1">下一个地方：初舞台 <span aria-hidden="true">→</span></button>
+            </div>
+          </div>
+        </article>
+
+        <!-- 1 初舞台 -->
+        <article class="place-content" data-content="1" hidden>
+          <header class="detail-head">
+            <p class="detail-kicker">PLACE 02 · 初舞台 / STAGE</p>
+            <h2>从舞台开始看</h2>
+            <p class="detail-lead">三个现场。点开才会加载视频，不占你打开页面的流量。</p>
+          </header>
+          <div class="stages">
+            <button class="stage-card" type="button"
+              data-video="assets/video/predebut.mp4?v=1"
+              data-poster="assets/img/video-poster/predebut.webp"
+              data-title="PREDEBUT DANCE FILM"
+              data-meta="出道前影像 · 约 100 秒"
+              data-desc="练功房、书包和还没被很多人认识的 Winter。">
+              <span class="stage-card__media">
+                <img src="assets/img/video-poster/predebut.webp" width="1280" height="720" alt="PREDEBUT DANCE FILM 封面" loading="lazy" decoding="async">
+                <span class="stage-card__play" aria-hidden="true"></span>
+                <span class="stage-card__tag">100s</span>
+              </span>
+              <span class="stage-card__no">01</span>
+              <span class="stage-card__title">出道前的她</span>
+              <span class="stage-card__meta">PREDEBUT DANCE FILM · 出道前影像</span>
+              <span class="stage-card__desc">练功房、书包和还没被很多人认识的 Winter。</span>
+            </button>
+            <button class="stage-card" type="button"
+              data-video="assets/video/early.mp4?v=4"
+              data-poster="assets/img/video-poster/early.webp"
+              data-title="BLACK MAMBA"
+              data-meta="KBS K-Choreo 8K · 2020.11.27"
+              data-desc="出道曲舞台，一切开始的地方。">
+              <span class="stage-card__media">
+                <img src="assets/img/video-poster/early.webp" width="1280" height="720" alt="WINTER BLACK MAMBA 舞台封面" loading="lazy" decoding="async">
+                <span class="stage-card__play" aria-hidden="true"></span>
+                <span class="stage-card__tag">25s</span>
+              </span>
+              <span class="stage-card__no">02</span>
+              <span class="stage-card__title">BLACK MAMBA</span>
+              <span class="stage-card__meta">KBS K-Choreo 8K · 2020.11.27</span>
+              <span class="stage-card__desc">出道曲舞台，一切开始的地方。</span>
+            </button>
+            <button class="stage-card" type="button"
+              data-video="assets/video/rise.mp4?v=4"
+              data-poster="assets/img/video-poster/rise.webp"
+              data-title="NEXT LEVEL"
+              data-meta="SBS 人气歌谣 · 2021.05.30"
+              data-desc="直拍里的 Winter，动作和表情都很抓人。">
+              <span class="stage-card__media">
+                <img src="assets/img/video-poster/rise.webp" width="1280" height="720" alt="WINTER NEXT LEVEL 舞台封面" loading="lazy" decoding="async">
+                <span class="stage-card__play" aria-hidden="true"></span>
+                <span class="stage-card__tag">25s</span>
+              </span>
+              <span class="stage-card__no">03</span>
+              <span class="stage-card__title">NEXT LEVEL</span>
+              <span class="stage-card__meta">SBS 人气歌谣 · 2021.05.30</span>
+              <span class="stage-card__desc">直拍里的 Winter，动作和表情都很抓人。</span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 2 唱片店 -->
+        <article class="place-content" data-content="2" hidden>
+          <header class="detail-head">
+            <p class="detail-kicker">PLACE 03 · 唱片店 / SOLO</p>
+            <h2>三首 solo</h2>
+            <p class="detail-lead">点播放才会开始加载音频。三首都是完整版，可以切歌。</p>
+          </header>
+          <div class="music-block">
+            <div class="tracks">
+              <article class="track" data-track-card="0">
+                <div class="track__cover">
+                  <img src="assets/img/spark-cover.webp" width="1280" height="720" alt="WINTER SOLO 01 Spark 封面" loading="lazy" decoding="async">
+                </div>
+                <div class="track__body">
+                  <p class="track__no">SOLO 01 · 2024.10.09</p>
+                  <h3>Spark</h3>
+                  <p class="track__note">首支 solo 曲</p>
+                  <button class="track__play" type="button" data-track="0"
+                    data-src="assets/audio/solo-spark.mp3" data-title="Spark"
+                    data-cover="assets/img/spark-cover.webp" aria-pressed="false">
+                    <span class="track__icon" aria-hidden="true"></span><span class="track__label">播放</span>
+                  </button>
+                </div>
+              </article>
+              <article class="track" data-track-card="1">
+                <div class="track__cover">
+                  <img src="assets/img/solo-blue.webp" width="1280" height="720" alt="WINTER SOLO 02 BLUE 封面" loading="lazy" decoding="async">
+                </div>
+                <div class="track__body">
+                  <p class="track__no">SOLO 02 · 2025.11.17</p>
+                  <h3>BLUE</h3>
+                  <p class="track__note">收录于《SYNK : aeXIS LINE》</p>
+                  <button class="track__play" type="button" data-track="1"
+                    data-src="assets/audio/solo-blue.mp3" data-title="BLUE"
+                    data-cover="assets/img/solo-blue.webp" aria-pressed="false">
+                    <span class="track__icon" aria-hidden="true"></span><span class="track__label">播放</span>
+                  </button>
+                </div>
+              </article>
+              <article class="track" data-track-card="2">
+                <div class="track__cover">
+                  <img src="assets/img/solo-saddle.webp" width="1280" height="720" alt="WINTER SOLO 03 Saddle Up 封面" loading="lazy" decoding="async">
+                </div>
+                <div class="track__body">
+                  <p class="track__no">SOLO 03 · 2026.09.14</p>
+                  <h3>Saddle Up</h3>
+                  <p class="track__note">收录于《SYNK : COMPLæXITY》</p>
+                  <button class="track__play" type="button" data-track="2"
+                    data-src="assets/audio/solo-saddle-up.mp3" data-title="Saddle Up"
+                    data-cover="assets/img/solo-saddle.webp" aria-pressed="false">
+                    <span class="track__icon" aria-hidden="true"></span><span class="track__label">播放</span>
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+        </article>
+
+        <!-- 3 相片馆 -->
+        <article class="place-content" data-content="3" hidden>
+          <header class="detail-head">
+            <p class="detail-kicker">PLACE 04 · 相片馆 / ARCHIVE</p>
+            <h2>照片档案</h2>
+            <p class="detail-lead">舞台和日常里的几帧。点开可以看大图。</p>
+          </header>
+          <div class="shots">
+            <button class="shot" type="button" data-photo="assets/img/gallery-first-snow.webp" data-cap="初雪 · FIRST SNOW" aria-label="查看大图：初雪">
+              <span class="shot__frame"><img src="assets/img/gallery-first-snow.webp" width="900" height="1125" alt="WINTER 初雪主题照片" loading="lazy" decoding="async"></span>
+              <span class="shot__cap"><span class="shot__name">初雪</span><span class="shot__en">FIRST SNOW</span></span>
+            </button>
+            <button class="shot" type="button" data-photo="assets/img/gallery-stage-wide.webp" data-cap="舞台上的光 · STAGE LIGHT" aria-label="查看大图：舞台上的光">
+              <span class="shot__frame"><img src="assets/img/gallery-stage-wide.webp" width="1200" height="900" alt="WINTER 舞台灯光照片" loading="lazy" decoding="async"></span>
+              <span class="shot__cap"><span class="shot__name">舞台上的光</span><span class="shot__en">STAGE LIGHT</span></span>
+            </button>
+            <button class="shot" type="button" data-photo="assets/img/gallery-stage-blue.webp" data-cap="蓝色瞬间 · BLUE HOUR" aria-label="查看大图：蓝色瞬间">
+              <span class="shot__frame"><img src="assets/img/gallery-stage-blue.webp" width="900" height="1125" alt="WINTER 蓝色舞台照片" loading="lazy" decoding="async"></span>
+              <span class="shot__cap"><span class="shot__name">蓝色瞬间</span><span class="shot__en">BLUE HOUR</span></span>
+            </button>
+            <button class="shot" type="button" data-photo="assets/img/gallery-the-wish.webp" data-cap="烛光 · THE WISH" aria-label="查看大图：烛光">
+              <span class="shot__frame"><img src="assets/img/gallery-the-wish.webp" width="900" height="1125" alt="WINTER 生日烛光照片" loading="lazy" decoding="async"></span>
+              <span class="shot__cap"><span class="shot__name">烛光</span><span class="shot__en">THE WISH</span></span>
+            </button>
+            <button class="shot" type="button" data-photo="assets/img/gallery-daylight.webp" data-cap="日光之下 · DAYLIGHT" aria-label="查看大图：日光之下">
+              <span class="shot__frame"><img src="assets/img/gallery-daylight.webp" width="900" height="1125" alt="WINTER 日光下的照片" loading="lazy" decoding="async"></span>
+              <span class="shot__cap"><span class="shot__name">日光之下</span><span class="shot__en">DAYLIGHT</span></span>
+            </button>
+            <button class="shot" type="button" data-photo="assets/img/gallery-letter.webp" data-cap="写给 WINTER · A LETTER" aria-label="查看大图：写给 WINTER">
+              <span class="shot__frame"><img src="assets/img/gallery-letter.webp" width="900" height="1125" alt="WINTER 与信笺的照片" loading="lazy" decoding="async"></span>
+              <span class="shot__cap"><span class="shot__name">写给 WINTER</span><span class="shot__en">A LETTER</span></span>
+            </button>
+          </div>
+        </article>
+
+        <!-- 4 雪道 -->
+        <article class="place-content" data-content="4" hidden>
+          <header class="detail-head">
+            <p class="detail-kicker">PLACE 05 · 雪道 / TIMELINE</p>
+            <h2>一些值得记住的日子</h2>
+            <p class="detail-lead">从 2001 到 2026，先挑几个点记住就好。</p>
+          </header>
+          <ol class="timeline">
+            <li class="tl">
+              <span class="tl__year">2001</span>
+              <img src="assets/img/archive/child-toddler.webp" width="900" height="1125" alt="WINTER 小时候的照片" loading="lazy" decoding="async">
+              <div><p class="tl__date">01.01</p><h3>新年的第一天</h3><p>金旼炡出生于釜山。</p></div>
+            </li>
+            <li class="tl">
+              <span class="tl__year">2020</span>
+              <img src="assets/img/archive/era-2020-a.webp" width="900" height="1125" alt="WINTER 2020 年的照片" loading="lazy" decoding="async">
+              <div><p class="tl__date">11.17</p><h3>以 aespa 出道</h3><p>首支单曲《Black Mamba》发行。</p></div>
+            </li>
+            <li class="tl">
+              <span class="tl__year">2022</span>
+              <img src="assets/img/archive/era-2022-a.webp" width="900" height="1125" alt="WINTER 2022 年的照片" loading="lazy" decoding="async">
+              <div><p class="tl__date">02.24</p><h3>首支千万直拍</h3><p>GOT the beat《Step Back》M2 直拍上线 25 天播放量破千万。</p></div>
+            </li>
+            <li class="tl">
+              <span class="tl__year">2024</span>
+              <img src="assets/img/spark-cover.webp" width="1280" height="720" alt="Spark 封面" loading="lazy" decoding="async">
+              <div><p class="tl__date">10.09</p><h3>solo《Spark》</h3><p>首支 solo 曲公开。</p></div>
+            </li>
+            <li class="tl">
+              <span class="tl__year">2025</span>
+              <img src="assets/img/gallery-first-snow.webp" width="900" height="1125" alt="初雪主题照片" loading="lazy" decoding="async">
+              <div><p class="tl__date">01.07</p><h3>《初雪》Cover</h3><p>第二支千万直拍；同年 11 月 17 日，第二支 solo《BLUE》发行。</p></div>
+            </li>
+            <li class="tl">
+              <span class="tl__year">2026</span>
+              <img src="assets/img/solo-saddle.webp" width="1280" height="720" alt="Saddle Up 封面" loading="lazy" decoding="async">
+              <div><p class="tl__date">09.14</p><h3>solo《Saddle Up》</h3><p>第三支 solo 曲发行，收录于《SYNK : COMPLæXITY》。</p></div>
+            </li>
+          </ol>
+        </article>
+
+        <!-- 5 冬天小屋 -->
+        <article class="place-content" data-content="5" hidden>
+          <header class="detail-head">
+            <p class="detail-kicker">PLACE 06 · 冬天小屋 / BIRTHDAY</p>
+            <h2>1 月 1 日，是她的生日。</h2>
+            <p class="detail-lead">岛上这间小屋通向生日站。那边有倒计时、祝福墙、应援素材，还有一封写给 WINTER 的信。</p>
+          </header>
+          <div class="cabin-card">
+            <div class="cabin-card__art">
+              <img src="assets/img/gallery-the-wish.webp" width="900" height="1125" alt="WINTER 生日烛光照片" loading="lazy" decoding="async">
+            </div>
+            <div class="cabin-card__body">
+              <p class="cabin-card__kicker">WINTER DAY · 0101</p>
+              <h3>把祝福留在这里。</h3>
+              <p>生日站是另一个独立页面。可以写下生日祝福、许个愿，也可以下载壁纸、小卡和日历。</p>
+              <ul class="cabin-list">
+                <li>生日倒计时</li>
+                <li>许愿墙 &amp; 直播上屏</li>
+                <li>壁纸 / 小卡 / 日历</li>
+                <li>一封信和应援素材</li>
+              </ul>
+              <div class="btn-row">
+                <a class="btn btn--ink" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/index.html">去生日站 <span aria-hidden="true">↗</span></a>
+                <a class="btn btn--line" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/index.html#wishes">直接去写祝福</a>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 6 天文台 -->
+        <article class="place-content" data-content="6" hidden>
+          <header class="detail-head">
+            <p class="detail-kicker">PLACE 07 · 天文台 / 3D &amp; MORE</p>
+            <h2>想去更远的地方看看</h2>
+            <p class="detail-lead">从天文台可以看到更远的地方：3D 时间线、虚拟展馆和 GOLDEN 房间。点开后才会加载模型和贴图。</p>
+          </header>
+          <div class="portal-grid">
+            <a class="portal portal--ice" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/journey.html">
+              <span class="portal__no">01</span>
+              <span class="portal__title">3D 时间线</span>
+              <span class="portal__desc">穿过八扇门，从童年的小房间一直走到今天。建议横屏。</span>
+              <span class="portal__go">进入 3D 时间线 <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="portal portal--cream" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/museum.html">
+              <span class="portal__no">02</span>
+              <span class="portal__title">虚拟展馆</span>
+              <span class="portal__desc">360° 环视，按时期看照片和那些值得记住的瞬间。</span>
+              <span class="portal__go">去展馆 <span aria-hidden="true">→</span></span>
+            </a>
+            <a class="portal portal--sage" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/house.html">
+              <span class="portal__no">03</span>
+              <span class="portal__title">GOLDEN 房间</span>
+              <span class="portal__desc">推门进去，看看她的房间，也点开藏在里面的小东西。</span>
+              <span class="portal__go">去 GOLDEN 房间 <span aria-hidden="true">→</span></span>
+            </a>
+          </div>
+        </article>
+      </div>
+    </div>
+  </div>
+
+  <!-- 地点目录 -->
+  <dialog class="modal" id="directoryModal" aria-labelledby="dirTitle">
+    <div class="sheet sheet--dialog">
+      <header class="sheet__bar">
+        <span class="sheet__count">ISLAND DIRECTORY</span>
+        <button class="sheet__x" type="button" data-close aria-label="关闭地点目录">×</button>
+      </header>
+      <div class="sheet__scroll">
+        <header class="detail-head">
+          <p class="detail-kicker">地点目录</p>
+          <h2 id="dirTitle">岛上的七个地方</h2>
+          <p class="detail-lead">按顺序逛，或者挑一个感兴趣的地方。点开就会开始探索。</p>
+        </header>
+        <ol class="dir-list" id="dirList">
+          <li><button class="dir-item" type="button" data-dir-place="0">
+            <img src="assets/img/about-winter.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
+            <span class="dir-item__no">01</span>
+            <span class="dir-item__main"><strong>初见码头</strong><small>关于她 · 先认识 WINTER</small></span>
+            <span class="dir-item__state" data-dir-state="0">未探索</span>
+            <span class="dir-item__arrow" aria-hidden="true">→</span>
+          </button></li>
+          <li><button class="dir-item" type="button" data-dir-place="1">
+            <img src="assets/img/gallery-stage-blue.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
+            <span class="dir-item__no">02</span>
+            <span class="dir-item__main"><strong>初舞台</strong><small>舞台 · 三个现场，点开再加载</small></span>
+            <span class="dir-item__state" data-dir-state="1">未探索</span>
+            <span class="dir-item__arrow" aria-hidden="true">→</span>
+          </button></li>
+          <li><button class="dir-item" type="button" data-dir-place="2">
+            <img src="assets/img/solo-blue.webp" width="1280" height="720" alt="" loading="lazy" decoding="async">
+            <span class="dir-item__no">03</span>
+            <span class="dir-item__main"><strong>唱片店</strong><small>solo · Spark / BLUE / Saddle Up</small></span>
+            <span class="dir-item__state" data-dir-state="2">未探索</span>
+            <span class="dir-item__arrow" aria-hidden="true">→</span>
+          </button></li>
+          <li><button class="dir-item" type="button" data-dir-place="3">
+            <img src="assets/img/gallery-first-snow.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
+            <span class="dir-item__no">04</span>
+            <span class="dir-item__main"><strong>相片馆</strong><small>照片 · 六张可以点开的照片</small></span>
+            <span class="dir-item__state" data-dir-state="3">未探索</span>
+            <span class="dir-item__arrow" aria-hidden="true">→</span>
+          </button></li>
+          <li><button class="dir-item" type="button" data-dir-place="4">
+            <img src="assets/img/archive/era-2020-a.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
+            <span class="dir-item__no">05</span>
+            <span class="dir-item__main"><strong>雪道</strong><small>时间线 · 2001 → 2026</small></span>
+            <span class="dir-item__state" data-dir-state="4">未探索</span>
+            <span class="dir-item__arrow" aria-hidden="true">→</span>
+          </button></li>
+          <li><button class="dir-item" type="button" data-dir-place="5">
+            <img src="assets/img/gallery-the-wish.webp" width="900" height="1125" alt="" loading="lazy" decoding="async">
+            <span class="dir-item__no">06</span>
+            <span class="dir-item__main"><strong>冬天小屋</strong><small>生日站 · 1 月 1 日</small></span>
+            <span class="dir-item__state" data-dir-state="5">未探索</span>
+            <span class="dir-item__arrow" aria-hidden="true">→</span>
+          </button></li>
+          <li><button class="dir-item" type="button" data-dir-place="6">
+            <img src="assets/img/museum-preview.webp" width="1600" height="1000" alt="" loading="lazy" decoding="async">
+            <span class="dir-item__no">07</span>
+            <span class="dir-item__main"><strong>天文台</strong><small>3D 展厅 · 时间线 / 展馆 / GOLDEN 房间</small></span>
+            <span class="dir-item__state" data-dir-state="6">未探索</span>
+            <span class="dir-item__arrow" aria-hidden="true">→</span>
+          </button></li>
+        </ol>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 视频弹窗 -->
   <dialog class="modal" id="videoModal" aria-labelledby="videoTitle">
