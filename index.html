@@ -6,6 +6,7 @@
   <title>WINTERLAND · 雪国来信 — 金旼炡入坑手帐</title>
   <meta name="description" content="一座关于 WINTER 金旼炡的雪国：八段影像、三首 solo、二十多张照片、时间线，还有生日站和 3D 展厅的入口。">
   <meta name="theme-color" content="#081C2B">
+  <script>try{var m=localStorage.getItem("winterland-mood-v1");if(m&&/^(snow|spark|blue|saddle)$/.test(m))document.documentElement.dataset.mood=m;}catch(e){}</script>
   <meta property="og:title" content="WINTERLAND · 雪国来信">
   <meta property="og:description" content="一座给金旼炡的雪国。点一枚灯，推门进去看看。">
   <meta property="og:url" content="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/">
@@ -18,8 +19,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=5">
-  <script src="app.js?v=5" defer></script>
+  <link rel="stylesheet" href="style.css?v=6">
+  <script src="app.js?v=6" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -37,6 +38,9 @@
     </symbol>
     <symbol id="i-expand" viewBox="0 0 24 24">
       <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/>
+    </symbol>
+    <symbol id="i-gift" viewBox="0 0 24 24">
+      <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13M12 7c-1.5-3-6-3-6 0M12 7c1.5-3 6-3 6 0"/>
     </symbol>
   </svg>
 
@@ -343,10 +347,22 @@
         <button class="tool" type="button" id="randomPlace" aria-label="随机去一个地方">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shuffle"/></svg><span class="tool__text">随机逛</span>
         </button>
+        <button class="tool" type="button" data-open-snowbox aria-label="开一盒 WINTER">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gift"/></svg><span class="tool__text">开一盒</span>
+        </button>
         <button class="tool" type="button" id="fullscreenBtn" aria-label="全屏">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-expand"/></svg><span class="tool__text">全屏</span>
         </button>
         <div class="map-progress" aria-live="polite"><span class="map-progress__label">已收集</span> <strong id="progressNum">0</strong><span>/ 8</span></div>
+      </div>
+
+      <div class="mood-switch" id="moodSwitch" role="group" aria-label="雪国天气：切换页面配色">
+        <span class="mood-switch__label">雪国天气</span>
+        <button class="mood-dot is-active" type="button" data-mood="snow" aria-pressed="true" title="雪夜" aria-label="雪夜"></button>
+        <button class="mood-dot mood-dot--spark" type="button" data-mood="spark" aria-pressed="false" title="Spark · 暖金" aria-label="Spark 暖金"></button>
+        <button class="mood-dot mood-dot--blue" type="button" data-mood="blue" aria-pressed="false" title="BLUE · 冰蓝" aria-label="BLUE 冰蓝"></button>
+        <button class="mood-dot mood-dot--saddle" type="button" data-mood="saddle" aria-pressed="false" title="Saddle Up · 暮粉" aria-label="Saddle Up 暮粉"></button>
+        <span class="mood-switch__name" id="moodName">雪夜</span>
       </div>
 
       <div class="dock">
@@ -1013,11 +1029,60 @@
             <p>这是一个非官方个人粉丝站，和 aespa、SM Entertainment 没有关联。想做这座雪国，是因为舞台上她很亮，但物料散在各个平台——新来的朋友想多了解一点，常常不知道从哪里开始。</p>
             <p>站内的舞台与影像来自公开物料；音乐版权归 SM Entertainment 所有；视频来源包括 KBS K-Choreo 8K、SBS 人气歌谣等。本站只做非商业的应援展示。</p>
             <p>地图、页面和文案为粉丝自制。如果发现信息有误，欢迎指正；想继续逛，生日站、3D 时间线和展馆的门都在其他地点里。</p>
+            <p>「雪国天气」（雪夜 / Spark / BLUE / Saddle Up）和「开一盒 WINTER」是这座站的小机关：换一种颜色看同一个小岛，或者抽一盒三十秒的入坑礼包。</p>
           </div>
         </article>
       </div>
     </div>
   </div>
+
+  <!-- 一盒 WINTER -->
+  <dialog class="modal snowbox-modal" id="snowboxModal" aria-labelledby="snowboxTitle">
+    <div class="snowbox" id="snowbox">
+      <button class="modal__close snowbox__close" type="button" data-close aria-label="关闭一盒 WINTER">×</button>
+      <div class="snowbox__intro" id="snowboxIntro">
+        <p class="snowbox__kicker">A LITTLE GIFT FROM WINTERLAND</p>
+        <h2 id="snowboxTitle">开一盒 WINTER</h2>
+        <p class="snowbox__lead">抽一个舞台、一首歌、一张照片，还有一条关于她的小事。<br>三十秒，刚好够认识她一点。</p>
+        <div class="gift" aria-hidden="true">
+          <span class="gift__lid"></span>
+          <span class="gift__box"></span>
+          <span class="gift__ribbon"></span>
+        </div>
+        <button class="snowbox__open" id="snowboxOpen" type="button">拆开礼物 <span aria-hidden="true">→</span></button>
+        <p class="snowbox__hint">每次都不一样。可以换一盒，也可以把这一盒存成图片。</p>
+      </div>
+      <div class="snowbox__result" id="snowboxResult" hidden>
+        <header class="snowbox__head">
+          <p class="snowbox__kicker">TODAY'S WINTER BOX</p>
+          <h2>这一盒，是今天的 WINTER</h2>
+        </header>
+        <div class="snowbox__grid">
+          <article class="box-item">
+            <div class="box-item__media"><img id="boxStageImg" alt="" decoding="async"></div>
+            <div class="box-item__body"><span class="box-item__tag">一个舞台</span><strong id="boxStageTitle"></strong><small id="boxStageSub"></small></div>
+          </article>
+          <article class="box-item">
+            <div class="box-item__media"><img id="boxSoloImg" alt="" decoding="async"></div>
+            <div class="box-item__body"><span class="box-item__tag">一首歌</span><strong id="boxSoloTitle"></strong><small id="boxSoloSub"></small></div>
+          </article>
+          <article class="box-item">
+            <div class="box-item__media"><img id="boxPhotoImg" alt="" decoding="async"></div>
+            <div class="box-item__body"><span class="box-item__tag">一张照片</span><strong id="boxPhotoCap"></strong><small>WINTER · 0101</small></div>
+          </article>
+          <article class="box-item box-item--fact">
+            <span class="box-item__tag">今天记住这一条</span>
+            <p id="boxFact"></p>
+          </article>
+        </div>
+        <div class="snowbox__actions">
+          <button class="snowbox__btn snowbox__btn--ghost" id="snowboxAgain" type="button">换一盒</button>
+          <button class="snowbox__btn snowbox__btn--gold" id="snowboxSave" type="button">保存入坑卡</button>
+          <button class="snowbox__btn snowbox__btn--ghost" id="snowboxGo" type="button">去雪国逛逛</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 地点志 -->
   <dialog class="modal" id="directoryModal" aria-labelledby="dirTitle">

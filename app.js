@@ -419,17 +419,250 @@
     });
   }
 
+  /* ---------- 三色雪国天气（原创） ---------- */
+  const MOOD_NAMES = { snow: '雪夜', spark: 'Spark · 暖金', blue: 'BLUE · 冰蓝', saddle: 'Saddle Up · 暮粉' };
+  const MOOD_THEME = { snow: '#081C2B', spark: '#2A1620', blue: '#071B2E', saddle: '#26162C' };
+  const MOOD_KEY = 'winterland-mood-v1';
+  let worldApi = null;
+  let currentMood = 'snow';
+  try {
+    const savedMood = window.localStorage.getItem(MOOD_KEY);
+    if (savedMood && MOOD_NAMES[savedMood]) currentMood = savedMood;
+  } catch (e) { /* ignore */ }
+
+  function applyMood(mood, persist = true) {
+    if (!MOOD_NAMES[mood]) mood = 'snow';
+    currentMood = mood;
+    document.documentElement.dataset.mood = mood;
+    $$('.mood-dot').forEach((dot) => {
+      const on = dot.dataset.mood === mood;
+      dot.classList.toggle('is-active', on);
+      dot.setAttribute('aria-pressed', String(on));
+    });
+    const nameEl = $('#moodName');
+    if (nameEl) nameEl.textContent = MOOD_NAMES[mood];
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', MOOD_THEME[mood]);
+    if (persist) { try { window.localStorage.setItem(MOOD_KEY, mood); } catch (e) { /* ignore */ } }
+    if (worldApi && typeof worldApi.setMood === 'function') worldApi.setMood(mood);
+  }
+  $$('.mood-dot').forEach((dot) => dot.addEventListener('click', () => applyMood(dot.dataset.mood)));
+
+  /* ---------- 一盒 WINTER（原创入坑礼包） ---------- */
+  const BOX = {
+    stages: [
+      { title: 'BLACK MAMBA', sub: 'KBS K-Choreo 8K · 2020.11.27', img: 'assets/img/video-poster/early.webp' },
+      { title: 'NEXT LEVEL', sub: 'SBS 人气歌谣 · 2021.05.30', img: 'assets/img/video-poster/rise.webp' },
+      { title: 'PREDEBUT DANCE FILM', sub: '出道前影像 · 100 秒', img: 'assets/img/video-poster/predebut.webp' },
+      { title: 'SPARK', sub: '《Spark》时期 · 影像片段', img: 'assets/img/video-poster/entrance.webp' },
+      { title: 'THE WISH', sub: '许愿 · 影像片段', img: 'assets/img/video-poster/finale.webp' }
+    ],
+    solos: [
+      { title: 'Spark', sub: 'SOLO 01 · 2024.10.09', img: 'assets/img/spark-cover.webp' },
+      { title: 'BLUE', sub: 'SOLO 02 · 2025.11.17', img: 'assets/img/solo-blue.webp' },
+      { title: 'Saddle Up', sub: 'SOLO 03 · 2026.09.14', img: 'assets/img/solo-saddle.webp' }
+    ],
+    photos: [
+      { title: '初雪', img: 'assets/img/gallery-first-snow.webp' },
+      { title: '烛光', img: 'assets/img/gallery-the-wish.webp' },
+      { title: '舞台上的光', img: 'assets/img/gallery-stage-wide.webp' },
+      { title: '日光之下', img: 'assets/img/gallery-daylight.webp' },
+      { title: '蓝色瞬间', img: 'assets/img/gallery-stage-blue.webp' },
+      { title: '写给 WINTER', img: 'assets/img/gallery-letter.webp' }
+    ],
+    facts: [
+      'WINTER 的生日是 1 月 1 日，新年的第一天。',
+      '她 2001 年出生在釜山。',
+      '2020 年 11 月 17 日，她随 aespa 以《Black Mamba》出道。',
+      '《Spark》是她的首支 solo 曲，公开于 2024 年 10 月 9 日。',
+      '《初雪》Cover 是她的第二支千万直拍。',
+      '《BLUE》发行于 2025 年 11 月 17 日。',
+      '《Saddle Up》发行于 2026 年 9 月 14 日。',
+      '第一次知道她，可以是任何一个舞台。'
+    ]
+  };
+  const snowboxModal = $('#snowboxModal');
+  const snowbox = $('#snowbox');
+  const snowboxIntro = $('#snowboxIntro');
+  const snowboxResult = $('#snowboxResult');
+  const snowboxOpenBtn = $('#snowboxOpen');
+  const snowboxAgainBtn = $('#snowboxAgain');
+  const snowboxSaveBtn = $('#snowboxSave');
+  const snowboxGoBtn = $('#snowboxGo');
+  let boxPick = null;
+
+  function pickOne(list, previous) {
+    let value = list[Math.floor(Math.random() * list.length)];
+    if (list.length > 1 && previous) {
+      let guard = 0;
+      while (value === previous && guard++ < 12) value = list[Math.floor(Math.random() * list.length)];
+    }
+    return value;
+  }
+
+  function rollBox() {
+    const prev = boxPick || {};
+    const stage = pickOne(BOX.stages, prev.stage);
+    const solo = pickOne(BOX.solos, prev.solo);
+    const photo = pickOne(BOX.photos, prev.photo);
+    const fact = pickOne(BOX.facts, prev.fact);
+    boxPick = { stage, solo, photo, fact };
+    const setImg = (id, src, alt) => { const el = $(id); if (el) { el.src = src; el.alt = alt; } };
+    setImg('#boxStageImg', stage.img, `${stage.title} 封面`);
+    setImg('#boxSoloImg', solo.img, `${solo.title} 封面`);
+    setImg('#boxPhotoImg', photo.img, `WINTER ${photo.title} 照片`);
+    const st = $('#boxStageTitle'); if (st) st.textContent = stage.title;
+    const ss = $('#boxStageSub'); if (ss) ss.textContent = stage.sub;
+    const ot = $('#boxSoloTitle'); if (ot) ot.textContent = solo.title;
+    const os = $('#boxSoloSub'); if (os) os.textContent = solo.sub;
+    const pc = $('#boxPhotoCap'); if (pc) pc.textContent = photo.title;
+    const bf = $('#boxFact'); if (bf) bf.textContent = fact;
+    if (snowboxResult) {
+      snowboxResult.style.animation = 'none';
+      void snowboxResult.offsetWidth;
+      snowboxResult.style.animation = '';
+    }
+  }
+
+  function openSnowbox() {
+    if (!snowboxModal) return;
+    if (snowboxIntro) snowboxIntro.hidden = false;
+    if (snowboxResult) snowboxResult.hidden = true;
+    if (snowbox) snowbox.classList.remove('is-opening');
+    if (snowboxOpenBtn) snowboxOpenBtn.disabled = false;
+    snowboxModal.showModal();
+    syncLock();
+  }
+  $$('[data-open-snowbox]').forEach((btn) => btn.addEventListener('click', openSnowbox));
+  if (snowboxOpenBtn) {
+    snowboxOpenBtn.addEventListener('click', () => {
+      if (!snowbox) return;
+      rollBox();
+      snowboxOpenBtn.disabled = true;
+      snowbox.classList.add('is-opening');
+      window.setTimeout(() => {
+        if (snowboxIntro) snowboxIntro.hidden = true;
+        if (snowboxResult) snowboxResult.hidden = false;
+        snowboxOpenBtn.disabled = false;
+        snowbox.classList.remove('is-opening');
+      }, 620);
+    });
+  }
+  if (snowboxAgainBtn) snowboxAgainBtn.addEventListener('click', rollBox);
+  if (snowboxGoBtn) snowboxGoBtn.addEventListener('click', () => snowboxModal && snowboxModal.close());
+
+  function loadBoxImage(src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = src;
+    });
+  }
+  function canvasRoundRect(ctx, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rr, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rr);
+    ctx.arcTo(x + w, y + h, x, y + h, rr);
+    ctx.arcTo(x, y + h, x, y, rr);
+    ctx.arcTo(x, y, x + w, y, rr);
+    ctx.closePath();
+  }
+  function drawCover(ctx, img, x, y, w, h) {
+    if (!img || !img.width) return;
+    const scale = Math.max(w / img.width, h / img.height);
+    const sw = w / scale, sh = h / scale;
+    const sx = (img.width - sw) / 2, sy = (img.height - sh) / 2;
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines) {
+    let line = '', lines = 0;
+    for (const ch of text) {
+      if (ctx.measureText(line + ch).width > maxWidth && line) {
+        ctx.fillText(line, x, y + lines * lineHeight);
+        line = ch; lines++;
+        if (lines >= maxLines) return;
+      } else line += ch;
+    }
+    if (line && lines < maxLines) ctx.fillText(line, x, y + lines * lineHeight);
+  }
+  async function saveBoxCard() {
+    if (!boxPick) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1080; canvas.height = 1350;
+    const ctx = canvas.getContext('2d');
+    const bg = ctx.createLinearGradient(0, 0, 1080, 1350);
+    bg.addColorStop(0, '#0A1C2B'); bg.addColorStop(0.55, '#15293B'); bg.addColorStop(1, '#2A1E33');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1350);
+    for (let i = 0; i < 150; i++) {
+      ctx.fillStyle = `rgba(255,255,255,${(0.1 + Math.random() * 0.5).toFixed(2)})`;
+      ctx.beginPath(); ctx.arc(Math.random() * 1080, Math.random() * 1350, Math.random() * 1.7 + 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#E8B9A6'; ctx.font = '600 22px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.fillText('WINTERLAND · 雪国来信', 64, 86);
+    ctx.fillStyle = '#F8F4EA'; ctx.font = '600 68px "SimSun", "Songti SC", serif';
+    ctx.fillText('WINTER 入坑礼包', 60, 178);
+    ctx.fillStyle = 'rgba(244,239,228,.72)'; ctx.font = '24px "Microsoft YaHei", sans-serif';
+    ctx.fillText('一盒三十秒的 WINTER', 64, 224);
+    const items = [
+      { label: '一个舞台', title: boxPick.stage.title, sub: boxPick.stage.sub, img: boxPick.stage.img },
+      { label: '一首歌', title: boxPick.solo.title, sub: boxPick.solo.sub, img: boxPick.solo.img },
+      { label: '一张照片', title: boxPick.photo.title, sub: 'WINTER · 0101', img: boxPick.photo.img }
+    ];
+    const images = await Promise.all(items.map((it) => loadBoxImage(it.img)));
+    items.forEach((it, i) => {
+      const x = 64 + i * 320, y = 270, w = 300, h = 430;
+      canvasRoundRect(ctx, x, y, w, h, 24);
+      ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.14)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save();
+      canvasRoundRect(ctx, x + 1, y + 1, w - 2, 205, 23); ctx.clip();
+      ctx.fillStyle = '#0B1A24'; ctx.fillRect(x, y, w, 205);
+      drawCover(ctx, images[i], x, y, w, 205);
+      ctx.restore();
+      ctx.fillStyle = '#E8B9A6'; ctx.font = '600 16px "Segoe UI", "Microsoft YaHei", sans-serif';
+      ctx.fillText(it.label, x + 20, y + 242);
+      ctx.fillStyle = '#F8F4EA'; ctx.font = '600 29px "SimSun", "Songti SC", serif';
+      ctx.fillText(it.title, x + 20, y + 288, 260);
+      ctx.fillStyle = 'rgba(244,239,228,.6)'; ctx.font = '15px "Microsoft YaHei", sans-serif';
+      ctx.fillText(it.sub, x + 20, y + 318, 260);
+    });
+    ctx.fillStyle = '#F2E4CE'; canvasRoundRect(ctx, 64, 744, 952, 300, 28); ctx.fill();
+    ctx.fillStyle = '#A9684B'; ctx.font = '600 16px "Segoe UI", "Microsoft YaHei", sans-serif';
+    ctx.fillText('今天记住这一条', 100, 800);
+    ctx.fillStyle = '#1B2B35'; ctx.font = '600 40px "SimSun", "Songti SC", serif';
+    wrapCanvasText(ctx, boxPick.fact, 100, 872, 876, 60, 3);
+    ctx.fillStyle = 'rgba(244,239,228,.55)'; ctx.font = '20px "Microsoft YaHei", sans-serif';
+    ctx.fillText('从舞台开始认识她。WINTERLAND · 0101', 64, 1268);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!blob) return;
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = `winterland-box-${Date.now()}.jpg`;
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (snowboxSaveBtn) {
+      const old = snowboxSaveBtn.textContent;
+      snowboxSaveBtn.textContent = '已保存 ✓';
+      window.setTimeout(() => { snowboxSaveBtn.textContent = old; }, 1600);
+    }
+  }
+  if (snowboxSaveBtn) snowboxSaveBtn.addEventListener('click', saveBoxCard);
+
   /* ---------- 3D 雪国小岛 ---------- */
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js').then((mod) => {
-      const api = mod.initWorld({
+    import('./assets/world3d.js?v=6').then((mod) => {
+      worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
         pins,
         onReady() { worldEl.classList.add('has-3d'); }
       });
+      applyMood(currentMood, false);
+      const api = worldApi;
       const bindZoom = (sel, fn) => { const b = $(sel); if (b) b.addEventListener('click', fn); };
       bindZoom('#zoomIn', () => api.zoomBy(0.9));
       bindZoom('#zoomOut', () => api.zoomBy(1.1));
@@ -440,6 +673,7 @@
   }
 
   /* ---------- 初始化 ---------- */
+  applyMood(currentMood, false);
   selectPlace(0);
   updateVisitedUI();
   syncTrackState();

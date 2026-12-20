@@ -16,8 +16,10 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   const target = new THREE.Vector3(-1.6, 1.15, 0.2);
 
   /* ---------- lights ---------- */
-  scene.add(new THREE.HemisphereLight(0x86b7dc, 0x091722, 0.8));
-  scene.add(new THREE.AmbientLight(0x24425c, 0.32));
+  const hemi = new THREE.HemisphereLight(0x86b7dc, 0x091722, 0.8);
+  scene.add(hemi);
+  const ambient = new THREE.AmbientLight(0x24425c, 0.32);
+  scene.add(ambient);
   const moonLight = new THREE.DirectionalLight(0xd7e9ff, 2.35);
   moonLight.position.set(-16, 26, 14);
   moonLight.castShadow = true;
@@ -181,12 +183,12 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   scene.add(buildTerrain(isletMask, isletHeight, { minX: -20.2, maxX: -12.2, minZ: -2.2, maxZ: 4.6 }, 52, 44));
 
   /* ---------- water ---------- */
-  const waterUniforms = { uTime: { value: 0 } };
+  const waterUniforms = { uTime: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } };
   const waterMat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, uniforms: waterUniforms,
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
-      uniform float uTime; varying vec2 vUv;
+      uniform float uTime; uniform vec3 uTint; varying vec2 vUv;
       void main(){
         vec2 p = vUv * 2.0 - 1.0; float d = length(p);
         float fade = smoothstep(0.99, 0.5, d);
@@ -196,6 +198,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
         vec3 shallow = vec3(0.055, 0.205, 0.275);
         vec3 col = mix(deep, shallow, waves * 0.55 + (1.0 - d) * 0.35);
         col += vec3(0.28, 0.48, 0.54) * ripple * 0.035 * fade;
+        col *= uTint;
         gl_FragColor = vec4(col, fade * 0.93);
       }`
   });
@@ -648,8 +651,25 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   if (typeof onReady === 'function') onReady();
   animate();
 
+  const MOOD_PALETTES = {
+    snow: { moon: 0xd7e9ff, sky: 0x86b7dc, ground: 0x091722, ambient: 0x24425c, tint: [1, 1, 1], exposure: 1.0 },
+    spark: { moon: 0xffcf9e, sky: 0xd9a077, ground: 0x2b1212, ambient: 0x4a2a22, tint: [1.22, 0.9, 0.62], exposure: 1.06 },
+    blue: { moon: 0xb8dcff, sky: 0x86b3e6, ground: 0x07131f, ambient: 0x1e3a5a, tint: [0.78, 0.95, 1.25], exposure: 1.02 },
+    saddle: { moon: 0xffc5da, sky: 0xc794b8, ground: 0x1c0d1c, ambient: 0x40223c, tint: [1.15, 0.82, 1.05], exposure: 1.04 }
+  };
+  function setMood(mood) {
+    const m = MOOD_PALETTES[mood] || MOOD_PALETTES.snow;
+    moonLight.color.setHex(m.moon);
+    hemi.color.setHex(m.sky);
+    hemi.groundColor.setHex(m.ground);
+    ambient.color.setHex(m.ambient);
+    waterUniforms.uTint.value.set(m.tint[0], m.tint[1], m.tint[2]);
+    renderer.toneMappingExposure = m.exposure;
+  }
+
   return {
     zoomBy(f) { zoom = THREE.MathUtils.clamp(zoom * f, 0.68, 1.45); },
-    reset() { azOff = 0; phiOff = 0; zoom = 1; }
+    reset() { azOff = 0; phiOff = 0; zoom = 1; },
+    setMood
   };
 }
