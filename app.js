@@ -808,15 +808,70 @@
   });
   updatePostcardCount(); syncPostcardChoosers();
 
+  /* ---------- 岛上彩蛋（原创） ---------- */
+  const EGG_KEY = 'winterland-eggs-v1';
+  const EGG_NAMES = { tree: '圣诞树', snowman: '雪人', stage: '剧场', lighthouse: '灯塔', windmill: '风车', moon: '月亮' };
+  const foundEggs = new Set();
+  try {
+    const rawEggs = window.localStorage.getItem(EGG_KEY);
+    if (rawEggs) JSON.parse(rawEggs).forEach((id) => { if (EGG_NAMES[id]) foundEggs.add(id); });
+  } catch (e) { /* ignore */ }
+  const eggToastEl = document.createElement('div');
+  eggToastEl.className = 'egg-toast'; eggToastEl.setAttribute('role', 'status'); eggToastEl.setAttribute('aria-live', 'polite');
+  document.body.appendChild(eggToastEl);
+  let eggToastTimer = null;
+  function showEggToast(text) {
+    eggToastEl.textContent = text; eggToastEl.classList.add('is-show');
+    window.clearTimeout(eggToastTimer); eggToastTimer = window.setTimeout(() => eggToastEl.classList.remove('is-show'), 2600);
+  }
+  function syncEggUI() {
+    $$('[data-egg]').forEach((el) => el.classList.toggle('is-found', foundEggs.has(el.dataset.egg)));
+    const c = $('#eggCount'); if (c) c.textContent = String(foundEggs.size);
+    const all = $('#eggAll'); if (all) all.hidden = foundEggs.size < 6;
+  }
+  function collectEgg(id) {
+    if (!EGG_NAMES[id]) return;
+    if (!foundEggs.has(id)) {
+      foundEggs.add(id);
+      try { window.localStorage.setItem(EGG_KEY, JSON.stringify([...foundEggs])); } catch (e) { /* ignore */ }
+      syncEggUI();
+      showEggToast(`彩蛋 ${foundEggs.size} / 6 · ${EGG_NAMES[id]}被你找到了`);
+      if (foundEggs.size === 6) {
+        window.setTimeout(() => {
+          showEggToast('六个彩蛋都找到了——雪国为你下了一场大雪');
+          if (worldApi && worldApi.shakeSnow) worldApi.shakeSnow();
+        }, 1300);
+      }
+    } else {
+      showEggToast(`彩蛋 · ${EGG_NAMES[id]}`);
+    }
+  }
+  function spawnShootingStar() {
+    const worldEl = $('.world'); if (!worldEl) return;
+    const star = document.createElement('span'); star.className = 'shooting-star';
+    star.style.left = `${56 + Math.random() * 26}%`; star.style.top = `${8 + Math.random() * 16}%`;
+    worldEl.appendChild(star); window.setTimeout(() => star.remove(), 1600);
+  }
+  const moonEl = $('.moon');
+  if (moonEl) {
+    moonEl.title = '点一下，许个愿'; moonEl.setAttribute('role', 'button'); moonEl.tabIndex = 0; moonEl.removeAttribute('aria-hidden');
+    moonEl.addEventListener('click', () => {
+      if (worldApi && worldApi.triggerEgg) worldApi.triggerEgg('moon');
+      spawnShootingStar(); collectEgg('moon');
+    });
+    moonEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); moonEl.click(); } });
+  }
+
   /* ---------- 3D 雪国小岛 ---------- */
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=11').then((mod) => {
+    import('./assets/world3d.js?v=12').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
         pins,
+        onEgg: collectEgg,
         onReady() { worldEl.classList.add('has-3d'); }
       });
       applyMood(currentMood, false);
@@ -843,6 +898,7 @@
 
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);
+  syncEggUI();
   selectPlace(0);
   updateVisitedUI();
   syncTrackState();

@@ -1361,3 +1361,64 @@ html[data-mood="saddle"] .moon {
 @media (max-width: 700px) {
   .world__tools { bottom: 204px !important; }
 }
+
+/* ================= v12：岛上六个彩蛋（原创玩法） ================= */
+.egg-card {
+  margin-top: 18px; padding: clamp(18px, 2.6vw, 26px); background: #FFFDF8;
+  border: 1px solid var(--line-soft); border-radius: 22px; box-shadow: 0 22px 46px -30px rgba(22, 37, 46, .3);
+}
+.egg-card__head { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+.egg-card__head strong { font-family: var(--display); font-size: 20px; color: var(--ink); font-weight: 500; }
+.egg-card__lead { font-size: 12.5px; line-height: 1.75; color: var(--muted); margin-bottom: 14px; max-width: 640px; }
+.egg-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.egg-badge {
+  position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px 34px 12px 14px;
+  border: 1.5px dashed rgba(22, 37, 46, .22); border-radius: 14px; background: transparent;
+  color: var(--muted); font-family: var(--serif); font-size: 15px; font-weight: 600;
+  transition: border-color .25s, background .25s, color .25s;
+}
+.egg-badge small { font-family: var(--sans); font-size: 10px; font-weight: 400; color: var(--muted); letter-spacing: .04em; }
+.egg-badge.is-found { border: 1.5px solid var(--berry); background: rgba(190, 106, 120, .08); color: var(--ink); }
+.egg-badge.is-found small { color: var(--ink-2); }
+.egg-badge.is-found::after {
+  content: "✓"; position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--berry); color: #fff; font-family: var(--sans); font-size: 12px; font-weight: 700;
+}
+.egg-all {
+  margin-top: 14px; padding: 10px 14px; border-radius: 12px; color: #fff; font-size: 12.5px;
+  font-weight: 600; letter-spacing: .03em; background: linear-gradient(90deg, var(--berry), #D8A36D);
+}
+.egg-toast {
+  position: fixed; left: 50%; bottom: 96px; z-index: 95; transform: translate(-50%, 16px);
+  max-width: calc(100vw - 32px); padding: 11px 18px; border-radius: 999px; opacity: 0; pointer-events: none;
+  background: rgba(7, 22, 32, .88); border: 1px solid rgba(244, 231, 210, .35); color: #F4E7D2;
+  font-family: var(--serif); font-size: 13.5px; letter-spacing: .03em; text-align: center; white-space: nowrap;
+  backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); transition: opacity .25s, transform .25s;
+}
+.egg-toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+.shooting-star {
+  position: absolute; width: 130px; height: 2px; z-index: 4; pointer-events: none; border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), #FFF3D0 65%, #fff);
+  transform: rotate(-22deg); transform-origin: left center; animation: shootStar 1.5s ease-out forwards;
+  filter: drop-shadow(0 0 7px rgba(255, 236, 190, .85));
+}
+.shooting-star::after {
+  content: ""; position: absolute; right: -2px; top: -3px; width: 8px; height: 8px; border-radius: 50%;
+  background: #FFF8E6; box-shadow: 0 0 12px #FFF3D0;
+}
+@keyframes shootStar {
+  0% { opacity: 0; transform: rotate(-22deg) translate(0, 0) scaleX(.2); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: rotate(-22deg) translate(-340px, 150px) scaleX(1); }
+}
+.moon { pointer-events: auto; cursor: pointer; }
+.moon:hover { filter: brightness(1.1); }
+@media (max-width: 700px) {
+  .egg-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .egg-card { padding: 16px; }
+  .egg-toast { bottom: 186px; font-size: 12.5px; white-space: normal; border-radius: 16px; }
+}
+
+
+.moon { z-index: 6 !important; }

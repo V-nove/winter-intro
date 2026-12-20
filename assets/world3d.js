@@ -1,7 +1,7 @@
 // WINTERLAND — procedural 3D snow island (Three.js)
 import * as THREE from './vendor/three.module.min.js';
 
-export function initWorld({ canvas, worldEl, pins, onReady }) {
+export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -34,6 +34,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   moonLight.shadow.bias = -0.0005;
   moonLight.shadow.normalBias = 0.03;
   scene.add(moonLight);
+  const warmLights = [];
   [
     [-7.4, 2.6, 4.6, 0xffb96d, 18, 11],
     [7.3, 2.7, 2.2, 0xffb066, 21, 12],
@@ -43,7 +44,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   ].forEach(([x, y, z, c, i, d]) => {
     const l = new THREE.PointLight(c, i, d, 2);
     l.position.set(x, y, z);
-    scene.add(l);
+    scene.add(l); warmLights.push(l);
   });
 
   /* ---------- helpers ---------- */
@@ -389,6 +390,9 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     { x: -0.7, z: 2.1, my: 1.85 }
   ];
   const nearSite = (x, z, r) => SITES.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < r * r);
+  let treeGroup = null, snowmanGroup = null, stageGroup = null, lighthouseGroup = null, windmillGroup = null;
+  let treeBoost = 0, snowmanBoost = 0, stageBoost = 0, lighthouseBoost = 0, windmillBoost = 0;
+  const bursts = [];
 
   /* ---------- bridge ---------- */
   (() => {
@@ -587,7 +591,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   /* 1 — stage pavilion */
   (() => {
     const x = -7.4, z = 4.2, y = terrainY(x, z) - 0.05;
-    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = 0.15; scene.add(g);
+    const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = 0.15; scene.add(g); stageGroup = g;
     addCyl(g, 2.06, 2.14, 0.16, 32, stoneMat, 0, 0.07, 0);
     addCyl(g, 1.9, 2.0, 0.22, 32, M(0x8b6a52, 0.85), 0, 0.2, 0);
     addCyl(g, 1.55, 1.55, 0.05, 32, M(0x4f3d30, 0.7, 0, 0x22160b, 0.5), 0, 0.34, 0);
@@ -742,7 +746,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     });
     // snowman
     const sx = -0.5, sz = 5.25, sy = terrainY(sx, sz);
-    const sm = new THREE.Group(); sm.position.set(sx, sy, sz); scene.add(sm);
+    const sm = new THREE.Group(); sm.position.set(sx, sy, sz); scene.add(sm); snowmanGroup = sm;
     const ball = (r, y) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), M(0xf4f8fb, 0.72)); m.position.y = y; m.castShadow = true; sm.add(m); };
     ball(0.28, 0.26); ball(0.2, 0.62); ball(0.14, 0.9);
     addCyl(sm, 0, 0.045, 0.16, 6, M(0xe08a56, 0.8), 0, 0.9, 0.2).rotation.x = Math.PI / 2;
@@ -809,7 +813,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     addCyl(g, 1.15, 1.2, 0.12, 20, stoneMat, 0, 0.0, 0, false);
     // lighthouse
     const lx = 12.9, lz = -0.4, ly = terrainY(lx, lz);
-    const l = new THREE.Group(); l.position.set(lx, ly - 0.05, lz); scene.add(l);
+    const l = new THREE.Group(); l.position.set(lx, ly - 0.05, lz); scene.add(l); lighthouseGroup = l;
     addCyl(l, 0.52, 0.62, 0.35, 16, stoneMat, 0, 0.17, 0);
     addCyl(l, 0.38, 0.5, 2.25, 18, M(0xeef3f7, 0.7), 0, 1.47, 0);
     addCyl(l, 0.43, 0.47, 0.42, 18, M(0xc67c86, 0.8), 0, 1.24, 0);
@@ -909,7 +913,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     // windmill
     const wx = 8.6, wz = -5.6;
     if (mainMask(wx, wz) > 0.15) {
-      const g = new THREE.Group(); g.position.set(wx, terrainY(wx, wz) - 0.03, wz); g.rotation.y = 0.3; scene.add(g);
+      const g = new THREE.Group(); g.position.set(wx, terrainY(wx, wz) - 0.03, wz); g.rotation.y = 0.3; scene.add(g); windmillGroup = g;
       addCyl(g, 0.5, 0.68, 0.22, 16, stoneMat, 0, 0.02, 0);
       addCyl(g, 0.4, 0.55, 1.85, 16, stoneMat, 0, 0.22 + 0.925, 0);
       addCyl(g, 0.43, 0.43, 0.08, 16, woodTrimMat, 0, 1.25, 0, false);
@@ -1017,7 +1021,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   const PLAZA = { x: 3.3, z: -1.3 };
   (() => {
     const tx = PLAZA.x, tz = PLAZA.z, ty = terrainY(tx, tz);
-    const g = new THREE.Group(); g.position.set(tx, ty, tz); scene.add(g);
+    const g = new THREE.Group(); g.position.set(tx, ty, tz); scene.add(g); treeGroup = g;
     addCyl(g, 1.36, 1.46, 0.16, 32, stoneMat, 0, 0.0, 0, false);
     const snowRing = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.11, 8, 36), snowMat); snowRing.rotation.x = Math.PI / 2; snowRing.position.y = 0.1; g.add(snowRing);
     addCyl(g, 0.12, 0.17, 1.05, 8, woodMat, 0, 0.62, 0);
@@ -1246,11 +1250,63 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   const snowPoints = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.075, sizeAttenuation: true, transparent: true, opacity: 0.8, depthWrite: false, toneMapped: false }));
   scene.add(snowPoints);
 
+  /* ---------- island easter eggs (own gameplay) ---------- */
+  const eggHits = [];
+  const eggPositions = {
+    tree: [PLAZA.x, terrainY(PLAZA.x, PLAZA.z) + 1.75, PLAZA.z, 1.75],
+    snowman: [-0.5, terrainY(-0.5, 5.25) + 0.75, 5.25, 0.8],
+    stage: [-7.4, terrainY(-7.4, 4.2) + 1.35, 4.2, 2.0],
+    lighthouse: [12.9, terrainY(12.9, -0.4) + 2.8, -0.4, 1.0],
+    windmill: [8.6, terrainY(8.6, -5.6) + 2.1, -5.6, 1.25],
+    moon: [-8.5, 8.4, -7, 0.4]
+  };
+  Object.entries(eggPositions).forEach(([id, [x, y, z, r]]) => {
+    if (id === 'moon') return;
+    const mesh = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    mesh.position.set(x, y, z); mesh.userData.egg = id; scene.add(mesh); eggHits.push(mesh);
+  });
+  const EGG_COLORS = { tree: 0xffcf85, snowman: 0xe9f6ff, stage: 0xffc27a, lighthouse: 0xffe7b0, windmill: 0xd7e8ff, moon: 0xffefc4 };
+  function spawnBurst(id, count = 40) {
+    const p = eggPositions[id]; if (!p) return;
+    const [x, y, z] = p; const color = EGG_COLORS[id] || 0xffe0a0;
+    const positions = new Float32Array(count * 3); const vel = [];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2, e = Math.random() * Math.PI - Math.PI / 2, s = 1.2 + Math.random() * 2.4;
+      positions[i * 3] = (Math.random() - 0.5) * 0.4; positions[i * 3 + 1] = (Math.random() - 0.5) * 0.3; positions[i * 3 + 2] = (Math.random() - 0.5) * 0.4;
+      vel.push(new THREE.Vector3(Math.cos(a) * Math.cos(e) * s, Math.abs(Math.sin(e)) * s + 0.8, Math.sin(a) * Math.cos(e) * s));
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+    const mat = new THREE.PointsMaterial({ color, size: 0.16, transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    const pts = new THREE.Points(geo, mat); pts.position.set(x, y + 0.2, z); pts.renderOrder = 4; scene.add(pts);
+    bursts.push({ pts, vel, life: 1, max: 1 });
+  }
+  function triggerEgg(id) {
+    if (id === 'tree') { treeBoost = 1; spawnBurst('tree', 46); }
+    else if (id === 'snowman') { snowmanBoost = 1; spawnBurst('snowman', 30); }
+    else if (id === 'stage') { stageBoost = 1; spawnBurst('stage', 44); }
+    else if (id === 'lighthouse') { lighthouseBoost = 1; spawnBurst('lighthouse', 42); }
+    else if (id === 'windmill') { windmillBoost = 1; spawnBurst('windmill', 32); }
+    else if (id === 'moon') { snowBoost = Math.max(snowBoost, 0.55); spawnBurst('moon', 36); }
+  }
+  const raycaster = new THREE.Raycaster();
+  const tapVec = new THREE.Vector2();
+  function pickEgg(e) {
+    const rect = canvas.getBoundingClientRect();
+    tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    tapVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(tapVec, camera);
+    const hits = raycaster.intersectObjects(eggHits, false);
+    if (!hits.length) return;
+    const id = hits[0].object.userData.egg;
+    triggerEgg(id);
+    if (typeof onEgg === 'function') onEgg(id);
+  }
+
   /* ---------- camera & controls ---------- */
   const fovRad = THREE.MathUtils.degToRad(camera.fov);
   let baseAz = 0.32, basePhi = 0.85, baseDist = 47;
   let azOff = 0, phiOff = 0, zoom = 1;
-  let dragging = false, lastX = 0, lastY = 0, activePointer = null;
+  let dragging = false, lastX = 0, lastY = 0, activePointer = null, downX = 0, downY = 0;
 
   function fitCamera() {
     const w = worldEl.clientWidth || window.innerWidth, h = worldEl.clientHeight || window.innerHeight;
@@ -1299,7 +1355,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
 
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
-    dragging = true; activePointer = e.pointerId; lastX = e.clientX; lastY = e.clientY;
+    dragging = true; activePointer = e.pointerId; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -1312,7 +1368,12 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     azOff = THREE.MathUtils.clamp(azOff, -0.85, 0.85);
     phiOff = THREE.MathUtils.clamp(phiOff, -0.28, 0.28);
   });
-  const endDrag = (e) => { if (e.pointerId === activePointer) { dragging = false; activePointer = null; } };
+  const endDrag = (e) => {
+    const wasActive = e.pointerId === activePointer;
+    const isTap = wasActive && e.type === 'pointerup' && Math.hypot(e.clientX - downX, e.clientY - downY) < 6;
+    if (wasActive) { dragging = false; activePointer = null; }
+    if (isTap) pickEgg(e);
+  };
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('wheel', (e) => {
@@ -1351,8 +1412,29 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     snowPoints.material.opacity = 0.8 + snowBoost * 0.18;
     boat.position.y = 0.02 + Math.sin(t * 0.9) * 0.045;
     boat.rotation.z = Math.sin(t * 0.7) * 0.03;
-    if (lighthouseBeam) lighthouseBeam.rotation.y = t * 0.38;
-    if (windmillBlades) windmillBlades.rotation.z = t * 0.75;
+    // egg animations
+    treeBoost = Math.max(0, treeBoost - dt * 0.55);
+    snowmanBoost = Math.max(0, snowmanBoost - dt * 0.7);
+    stageBoost = Math.max(0, stageBoost - dt * 0.55);
+    lighthouseBoost = Math.max(0, lighthouseBoost - dt * 0.55);
+    windmillBoost = Math.max(0, windmillBoost - dt * 0.6);
+    if (treeGroup) treeGroup.scale.setScalar(1 + treeBoost * 0.05);
+    if (snowmanGroup) snowmanGroup.rotation.y = Math.sin(t * 10) * 0.38 * snowmanBoost;
+    if (warmLights[0]) warmLights[0].intensity = 18 + stageBoost * 40;
+    if (lighthouseBeam) lighthouseBeam.rotation.y += dt * (0.38 + lighthouseBoost * 2.6);
+    if (windmillBlades) windmillBlades.rotation.z += dt * (0.75 + windmillBoost * 9);
+    for (let i = bursts.length - 1; i >= 0; i--) {
+      const b = bursts[i]; b.life -= dt * 0.85;
+      if (b.life <= 0) { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); bursts.splice(i, 1); continue; }
+      const bArr = b.pts.geometry.attributes.position.array;
+      for (let j = 0; j < b.vel.length; j++) {
+        const v = b.vel[j];
+        bArr[j * 3] += v.x * dt; bArr[j * 3 + 1] += v.y * dt; bArr[j * 3 + 2] += v.z * dt;
+        v.y -= dt * 2.2; v.multiplyScalar(1 - dt * 0.6);
+      }
+      b.pts.geometry.attributes.position.needsUpdate = true;
+      b.pts.material.opacity = Math.max(0, b.life);
+    }
     foamRings.forEach((ring, i) => { ring.material.opacity = 0.18 + Math.sin(t * 0.9 + i * 1.7) * 0.045; });
     updateCamera();
     if (firstFrame) { renderer.shadowMap.needsUpdate = true; firstFrame = false; }
@@ -1388,6 +1470,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     zoomBy(f) { zoom = THREE.MathUtils.clamp(zoom * f, 0.68, 1.45); },
     reset() { azOff = 0; phiOff = 0; zoom = 1; },
     shakeSnow() { snowBoost = 1; },
+    triggerEgg,
     setMood
   };
 }
