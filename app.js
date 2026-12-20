@@ -1,4 +1,4 @@
-/* WINTERLAND · 雪国来信 — 独立安利站 app.js v4 */
+/* WINTERLAND · 金旼炡 — 独立安利站 app.js */
 (() => {
   'use strict';
 
@@ -612,7 +612,7 @@
       ctx.beginPath(); ctx.arc(Math.random() * 1080, Math.random() * 1350, Math.random() * 1.7 + 0.4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.fillStyle = '#E8B9A6'; ctx.font = '600 22px "Segoe UI", "Microsoft YaHei", sans-serif';
-    ctx.fillText('WINTERLAND · 雪国来信', 64, 86);
+    ctx.fillText('WINTERLAND · 金旼炡', 64, 86);
     ctx.fillStyle = '#F8F4EA'; ctx.font = '600 68px "SimSun", "Songti SC", serif';
     ctx.fillText('一盒 WINTER', 60, 178);
     ctx.fillStyle = 'rgba(244,239,228,.72)'; ctx.font = '24px "Microsoft YaHei", sans-serif';
@@ -746,7 +746,7 @@
     c.fillStyle = tone.accent; c.fillRect(PW - 5, 0, 5, H);
     c.strokeStyle = tone.accent + '66'; c.lineWidth = 1.5; c.strokeRect(PW + 22, 24, W - PW - 46, H - 48);
     c.fillStyle = tone.accent; c.font = '700 20px "Segoe UI","Microsoft YaHei",sans-serif'; c.fillText('WINTERLAND', PW + 44, 78);
-    c.fillStyle = tone.ink; c.font = '600 24px "SimSun","Songti SC",serif'; c.fillText('雪国来信 · POSTCARD', PW + 44, 112);
+    c.fillStyle = tone.ink; c.font = '600 24px "SimSun","Songti SC",serif'; c.fillText('金旼炡 · POSTCARD', PW + 44, 112);
     c.strokeStyle = tone.accent + '55'; c.lineWidth = 1; c.beginPath(); c.moveTo(PW + 44, 134); c.lineTo(W - 44, 134); c.stroke();
     // postage stamp
     const sx = W - 146, sy = 50, sw = 90, sh = 112;
@@ -866,7 +866,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=13').then((mod) => {
+    import('./assets/world3d.js?v=14').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
