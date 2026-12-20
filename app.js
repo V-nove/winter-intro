@@ -614,9 +614,9 @@
     ctx.fillStyle = '#E8B9A6'; ctx.font = '600 22px "Segoe UI", "Microsoft YaHei", sans-serif';
     ctx.fillText('WINTERLAND · 雪国来信', 64, 86);
     ctx.fillStyle = '#F8F4EA'; ctx.font = '600 68px "SimSun", "Songti SC", serif';
-    ctx.fillText('WINTER 入坑礼包', 60, 178);
+    ctx.fillText('一盒 WINTER', 60, 178);
     ctx.fillStyle = 'rgba(244,239,228,.72)'; ctx.font = '24px "Microsoft YaHei", sans-serif';
-    ctx.fillText('一盒三十秒的 WINTER', 64, 224);
+    ctx.fillText('随机抽到的一盒内容', 64, 224);
     const items = [
       { label: '一个舞台', title: boxPick.stage.title, sub: boxPick.stage.sub, img: boxPick.stage.img },
       { label: '一首歌', title: boxPick.solo.title, sub: boxPick.solo.sub, img: boxPick.solo.img },
@@ -642,11 +642,11 @@
     });
     ctx.fillStyle = '#F2E4CE'; canvasRoundRect(ctx, 64, 744, 952, 300, 28); ctx.fill();
     ctx.fillStyle = '#A9684B'; ctx.font = '600 16px "Segoe UI", "Microsoft YaHei", sans-serif';
-    ctx.fillText('今天记住这一条', 100, 800);
+    ctx.fillText('一条小事', 100, 800);
     ctx.fillStyle = '#1B2B35'; ctx.font = '600 40px "SimSun", "Songti SC", serif';
     wrapCanvasText(ctx, boxPick.fact, 100, 872, 876, 60, 3);
     ctx.fillStyle = 'rgba(244,239,228,.55)'; ctx.font = '20px "Microsoft YaHei", sans-serif';
-    ctx.fillText('从舞台开始认识她。WINTERLAND · 0101', 64, 1268);
+    ctx.fillText('WINTERLAND · 0101', 64, 1268);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
     if (!blob) return;
     const url = URL.createObjectURL(blob);
@@ -664,7 +664,7 @@
   if (snowboxCopyBtn) snowboxCopyBtn.addEventListener('click', async () => {
     if (!boxPick) return;
     const url = window.location.href.split('?')[0].split('#')[0];
-    const text = `我在 WINTERLAND 开了一盒 WINTER：舞台《${boxPick.stage.title}》+ 一首《${boxPick.solo.title}》+ 一张「${boxPick.photo.title}」。来开你的那一盒：${url}`;
+    const text = `我在 WINTERLAND 抽到一盒 WINTER：舞台《${boxPick.stage.title}》、歌曲《${boxPick.solo.title}》、照片「${boxPick.photo.title}」。${url}`;
     const markDone = () => { const old = snowboxCopyBtn.textContent; snowboxCopyBtn.textContent = '已复制 ✓'; window.setTimeout(() => { snowboxCopyBtn.textContent = old; }, 1500); };
     try {
       if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); markDone(); return; }
@@ -762,7 +762,7 @@
     for (let i = 0; i < 3; i++) { c.beginPath(); for (let x = -98; x <= -42; x += 3) { const y = (i - 1) * 10 + Math.sin(x * 0.35 + i) * 3; if (x === -98) c.moveTo(x, y); else c.lineTo(x, y); } c.lineWidth = 1.5; c.stroke(); }
     c.restore(); c.textAlign = 'left'; c.globalAlpha = 1;
     // message with auto-fit
-    const text = (postcardMessage ? postcardMessage.value : '').trim() || '愿你新的一年，也像雪一样自由。';
+    const text = (postcardMessage ? postcardMessage.value : '').trim() || '冬天快乐。';
     const maxW = W - PW - 88, areaTop = 252, areaBottom = 632;
     let fontSize = 29, lines = [], lineH = 0;
     do {
@@ -775,7 +775,7 @@
     const maxLines = Math.floor((areaBottom - areaTop) / lineH);
     lines.slice(0, maxLines).forEach((line, i) => c.fillText(line, PW + 44, areaTop + i * lineH));
     // signature + footer
-    const sign = (postcardSign ? postcardSign.value : '').trim() || '—— 一个 MY';
+    const sign = (postcardSign ? postcardSign.value : '').trim() || '—— 一位粉丝';
     c.font = 'italic 500 24px "Noto Serif SC","Songti SC","STSong","SimSun",serif'; c.fillStyle = tone.ink; c.textAlign = 'right'; c.fillText(sign, W - 44, 664); c.textAlign = 'left';
     c.strokeStyle = tone.accent + '44'; c.beginPath(); c.moveTo(PW + 44, 710); c.lineTo(W - 44, 710); c.stroke();
     c.fillStyle = tone.accent; c.font = '600 11px "Segoe UI","Microsoft YaHei",sans-serif'; c.fillText('FAN-MADE POSTCARD · WINTERLAND', PW + 44, 738);
@@ -835,15 +835,15 @@
       foundEggs.add(id);
       try { window.localStorage.setItem(EGG_KEY, JSON.stringify([...foundEggs])); } catch (e) { /* ignore */ }
       syncEggUI();
-      showEggToast(`彩蛋 ${foundEggs.size} / 6 · ${EGG_NAMES[id]}被你找到了`);
+      showEggToast(`已发现 ${foundEggs.size} / 6：${EGG_NAMES[id]}`);
       if (foundEggs.size === 6) {
         window.setTimeout(() => {
-          showEggToast('六个彩蛋都找到了——雪国为你下了一场大雪');
+          showEggToast('六个彩蛋都找到了');
           if (worldApi && worldApi.shakeSnow) worldApi.shakeSnow();
         }, 1300);
       }
     } else {
-      showEggToast(`彩蛋 · ${EGG_NAMES[id]}`);
+      showEggToast(`已发现：${EGG_NAMES[id]}`);
     }
   }
   function spawnShootingStar() {
@@ -854,7 +854,7 @@
   }
   const moonEl = $('.moon');
   if (moonEl) {
-    moonEl.title = '点一下，许个愿'; moonEl.setAttribute('role', 'button'); moonEl.tabIndex = 0; moonEl.removeAttribute('aria-hidden');
+    moonEl.title = '点一下月亮'; moonEl.setAttribute('role', 'button'); moonEl.tabIndex = 0; moonEl.removeAttribute('aria-hidden');
     moonEl.addEventListener('click', () => {
       if (worldApi && worldApi.triggerEgg) worldApi.triggerEgg('moon');
       spawnShootingStar(); collectEgg('moon');
@@ -866,7 +866,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=12').then((mod) => {
+    import('./assets/world3d.js?v=13').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
