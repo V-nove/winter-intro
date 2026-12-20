@@ -46,6 +46,7 @@
   const stampFill = $('#stampFill');
 
   const placeLayer = $('#placeLayer');
+  const osLayer = $('#osLayer');
   const sheetCount = $('#sheetCount');
   const sheetScroll = $('#sheetScroll');
   const sheetBack = $('.sheet__back');
@@ -107,8 +108,9 @@
 
   function syncLock() {
     const layerOpen = placeLayer && !placeLayer.hidden;
+    const osOpen = osLayer && !osLayer.hidden;
     const dialogOpen = !!document.querySelector('dialog[open]');
-    document.body.classList.toggle('is-locked', !!layerOpen || dialogOpen);
+    document.body.classList.toggle('is-locked', !!layerOpen || dialogOpen || !!osOpen);
   }
 
   /* ---------- 地点内容层 ---------- */
@@ -1081,6 +1083,373 @@
   if (guideAgainBtn) guideAgainBtn.addEventListener('click', resetGuide);
   renderGuideQuestion();
 
+  /* ---------- WINTER 的旧电脑（原创桌面模式） ---------- */
+  const OS_TRACKS = [
+    { title: 'Spark', sub: '2024.10.09', cover: 'assets/img/spark-cover.webp', src: 'assets/audio/solo-spark.mp3' },
+    { title: 'BLUE', sub: '2025', cover: 'assets/img/solo-blue.webp', src: 'assets/audio/solo-blue.mp3' },
+    { title: 'Saddle Up', sub: '2026', cover: 'assets/img/solo-saddle.webp', src: 'assets/audio/solo-saddle-up.mp3' }
+  ];
+  const OS_THEMES = ['snow', 'spark', 'blue', 'saddle'];
+  const osBootEl = $('#osBoot'), osLoginEl = $('#osLogin'), osDesktopEl = $('#osDesktop');
+  const osIconsEl = $('#osIcons'), osWindowsEl = $('#osWindows'), osTasksEl = $('#osTasks'), osMenuEl = $('#osStart');
+  const osAudioEl = $('#osAudio'), osCdEl = $('#osCd'), osVideoEl = $('#osVideo');
+  const osStartBtnEl = $('#osStartBtn');
+  let osLoggedIn = false, osIsOpen = false, osBootTimer = null, osExitTimer = null, osZ = 10;
+  let osDrag = null, osTrackIdx = 0, osGameBuilt = false, osGameFirst = null, osGameSecond = null, osGameLock = false, osGameMoves = 0, osGameMatched = 0;
+
+  function osSetStage(stage) {
+    if (osBootEl) osBootEl.hidden = stage !== 'boot';
+    if (osLoginEl) osLoginEl.hidden = stage !== 'login';
+    if (osDesktopEl) osDesktopEl.hidden = stage !== 'desktop';
+  }
+  function osStartBoot() {
+    osSetStage('boot');
+    if (osBootTimer) window.clearTimeout(osBootTimer);
+    osBootTimer = window.setTimeout(() => { if (osIsOpen && !osLoggedIn) osShowLogin(); }, 1300);
+  }
+  function osShowLogin() {
+    if (osBootTimer) window.clearTimeout(osBootTimer);
+    osBootTimer = null; osSetStage('login');
+    const p = $('#osPassword'); if (p) p.value = '';
+  }
+  function osTickClocks() {
+    const now = new Date();
+    const text = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    ['#osClock', '#osTopClock'].forEach((sel) => { const el = $(sel); if (el) el.textContent = text; });
+  }
+  function osEnterDesktop() {
+    osLoggedIn = true;
+    if (osBootTimer) window.clearTimeout(osBootTimer);
+    osBootTimer = null;
+    osSetStage('desktop');
+    osTickClocks(); osUpdateTasks();
+    if (osMenuEl) osMenuEl.hidden = true;
+  }
+  function osOpenLayer() {
+    if (!osLayer) return;
+    if (touring) stopTour(false);
+    if (audio && !audio.paused) audio.pause();
+    osLayer.hidden = false; osLayer.classList.remove('is-off'); osIsOpen = true;
+    const savedTheme = window.localStorage.getItem('winter-os-theme-v1');
+    if (savedTheme && OS_THEMES.includes(savedTheme)) osLayer.dataset.theme = savedTheme;
+    osTickClocks();
+    if (osLoggedIn) { osSetStage('desktop'); osUpdateTasks(); }
+    else osStartBoot();
+    syncLock();
+  }
+  function osExitLayer() {
+    if (!osLayer || osLayer.hidden || !osIsOpen) return;
+    if (osAudioEl && !osAudioEl.paused) osAudioEl.pause();
+    if (osVideoEl) osVideoEl.pause();
+    osIsOpen = false;
+    osCloseWindows();
+    if (osMenuEl) osMenuEl.hidden = true;
+    osLayer.classList.add('is-off');
+    const finish = () => {
+      osLayer.hidden = true; osLayer.classList.remove('is-off');
+      osSetStage('boot'); osLoggedIn = false; syncLock();
+    };
+    if (osExitTimer) window.clearTimeout(osExitTimer);
+    osExitTimer = window.setTimeout(finish, 300);
+  }
+  const osPwdEl = $('#osPassword');
+  if ($('#osBootSkip')) $('#osBootSkip').addEventListener('click', osShowLogin);
+  if ($('#osLoginBtn')) $('#osLoginBtn').addEventListener('click', osEnterDesktop);
+  if ($('#osLoginSkip')) $('#osLoginSkip').addEventListener('click', osEnterDesktop);
+  if (osPwdEl) osPwdEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); osEnterDesktop(); } });
+  $$('[data-open-os]').forEach((btn) => btn.addEventListener('click', osOpenLayer));
+  if ($('#osBack')) $('#osBack').addEventListener('click', osExitLayer);
+  if ($('#osShutdown')) $('#osShutdown').addEventListener('click', osExitLayer);
+
+  function osWinEl(id) { return osWindowsEl ? osWindowsEl.querySelector(`.os-window[data-os-window="${id}"]`) : null; }
+  function osBringFront(win) { if (!win) return; win.style.zIndex = String(++osZ); }
+  function osTopWindow() {
+    if (!osWindowsEl) return null;
+    const arr = [...osWindowsEl.querySelectorAll('.os-window')].filter((w) => !w.hidden);
+    arr.sort((a, b) => Number(b.style.zIndex || 0) - Number(a.style.zIndex || 0));
+    return arr[0] || null;
+  }
+  function osUpdateTasks() {
+    if (!osTasksEl || !osWindowsEl) return;
+    osTasksEl.innerHTML = '';
+    const top = osTopWindow();
+    [...osWindowsEl.querySelectorAll('.os-window')].forEach((win) => {
+      if (win.hidden) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = win.dataset.title || win.dataset.osWindow;
+      if (win === top) b.classList.add('is-active');
+      b.addEventListener('click', () => { win.hidden = false; osBringFront(win); osUpdateTasks(); });
+      osTasksEl.appendChild(b);
+    });
+  }
+  function osCloseWin(win) {
+    if (!win) return;
+    win.hidden = true;
+    if (win.dataset.osWindow === 'cd' && osAudioEl) osAudioEl.pause();
+    if (win.dataset.osWindow === 'stage' && osVideoEl) osVideoEl.pause();
+    osUpdateTasks();
+  }
+  function osCloseWindows() {
+    if (osWindowsEl) [...osWindowsEl.querySelectorAll('.os-window')].forEach((w) => { w.hidden = true; });
+    if (osAudioEl) osAudioEl.pause();
+    if (osVideoEl) osVideoEl.pause();
+    osUpdateTasks();
+  }
+  function osOpenWin(id) {
+    const win = osWinEl(id); if (!win) return;
+    if (typeof window.innerWidth === 'number' && window.innerWidth <= 700) {
+      [...osWindowsEl.querySelectorAll('.os-window')].forEach((w) => { if (w !== win) w.hidden = true; });
+    }
+    win.hidden = false; osBringFront(win);
+    if (osMenuEl) osMenuEl.hidden = true;
+    if (id === 'cd') osSyncCdUi();
+    if (id === 'game') osEnsureGame();
+    osUpdateTasks();
+  }
+  if (osIconsEl) osIconsEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-os-window]'); if (b) osOpenWin(b.dataset.osWindow);
+    if (e.target.closest('[data-os-exit]')) osExitLayer();
+  });
+  if (osMenuEl) osMenuEl.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-os-window]'); if (b) osOpenWin(b.dataset.osWindow);
+  });
+  if (osStartBtnEl && osMenuEl) osStartBtnEl.addEventListener('click', (e) => { e.stopPropagation(); osMenuEl.hidden = !osMenuEl.hidden; });
+  document.addEventListener('click', (e) => {
+    if (!osMenuEl || osMenuEl.hidden) return;
+    if (e.target.closest('#osStart') || e.target.closest('#osStartBtn')) return;
+    osMenuEl.hidden = true;
+  });
+
+  if (osWindowsEl) {
+    osWindowsEl.addEventListener('pointerdown', (e) => {
+      const win = e.target.closest('.os-window'); if (!win) return;
+      osBringFront(win);
+      const bar = e.target.closest('.os-window__bar');
+      if (!bar || e.target.closest('.os-window__btns') || window.innerWidth <= 700) return;
+      const rect = win.getBoundingClientRect();
+      osDrag = { win, offX: e.clientX - rect.left, offY: e.clientY - rect.top };
+      try { bar.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      osUpdateTasks();
+    });
+    osWindowsEl.addEventListener('pointermove', (e) => {
+      if (!osDrag) return;
+      const win = osDrag.win, w = win.offsetWidth, h = win.offsetHeight;
+      const left = Math.max(6, Math.min(e.clientX - osDrag.offX, window.innerWidth - w - 6));
+      const top = Math.max(6, Math.min(e.clientY - osDrag.offY, window.innerHeight - 56 - Math.min(h, window.innerHeight - 60)));
+      win.style.left = `${left}px`; win.style.top = `${top}px`;
+    });
+    const osDragEnd = () => { osDrag = null; };
+    osWindowsEl.addEventListener('pointerup', osDragEnd);
+    osWindowsEl.addEventListener('pointercancel', osDragEnd);
+
+    osWindowsEl.addEventListener('click', (e) => {
+      const win = e.target.closest('.os-window'); if (!win) return;
+      if (e.target.closest('[data-os-close]')) { osCloseWin(win); return; }
+      if (e.target.closest('[data-os-min]')) { win.hidden = true; osUpdateTasks(); return; }
+      const placeBtn = e.target.closest('[data-os-open-place]');
+      if (placeBtn) {
+        const idx = Number(placeBtn.dataset.osOpenPlace);
+        osExitLayer(); window.setTimeout(() => openPlace(idx), 320); return;
+      }
+      const stageItem = e.target.closest('.os-stage-item');
+      if (stageItem) { osPlayStage(stageItem); return; }
+      const trackBtn = e.target.closest('[data-os-track]');
+      if (trackBtn) { osLoadTrack(Number(trackBtn.dataset.osTrack), true); return; }
+      const photoBtn = e.target.closest('[data-os-photo]');
+      if (photoBtn) {
+        const big = $('#osPhotoBig'); if (big) { big.src = photoBtn.dataset.osPhoto; big.alt = photoBtn.dataset.osCap || ''; }
+        const cap = $('#osPhotoCap'); if (cap) cap.textContent = photoBtn.dataset.osCap || '';
+        [...document.querySelectorAll('#osPhotoGrid [data-os-photo]')].forEach((b) => b.classList.toggle('is-active', b === photoBtn));
+        return;
+      }
+      const card = e.target.closest('.os-card');
+      if (card) { osClickCard(card); }
+    });
+  }
+
+  function osPlayStage(item) {
+    if (!osVideoEl) return;
+    const src = item.dataset.osVideo, poster = item.dataset.osPoster || '', title = item.dataset.osTitle || '';
+    osVideoEl.pause(); osVideoEl.src = src; osVideoEl.poster = poster;
+    try { osVideoEl.load(); } catch (err) { /* ignore */ }
+    const cap = $('#osVideoTitle'); if (cap) cap.textContent = title;
+    [...document.querySelectorAll('.os-stage-item')].forEach((b) => b.classList.toggle('is-active', b === item));
+    osVideoEl.play().catch(() => {});
+  }
+
+  function osFmt(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+  }
+  function osSyncCdUi() {
+    if (!osAudioEl) return;
+    const t = OS_TRACKS[osTrackIdx];
+    if (t) {
+      const title = $('#osCdTitle'); if (title) title.textContent = t.title;
+      const sub = $('#osCdSub'); if (sub) sub.textContent = t.sub;
+      const cover = $('#osCdCover'); if (cover) cover.src = t.cover;
+    }
+    [...document.querySelectorAll('#osCdTracks [data-os-track]')].forEach((b) => b.classList.toggle('is-active', Number(b.dataset.osTrack) === osTrackIdx));
+    const playing = !!(osAudioEl && !osAudioEl.paused && !osAudioEl.ended);
+    const btn = $('#osCdPlay'); if (btn) btn.textContent = playing ? '⏸' : '▶';
+    if (osCdEl) osCdEl.classList.toggle('is-playing', playing);
+  }
+  function osLoadTrack(i, autoplay) {
+    if (!osAudioEl) return;
+    osTrackIdx = (i + OS_TRACKS.length) % OS_TRACKS.length;
+    const t = OS_TRACKS[osTrackIdx];
+    osAudioEl.src = t.src; osAudioEl.load(); osSyncCdUi();
+    const cur = $('#osCdCur'), dur = $('#osCdDur'), fill = $('#osCdFill');
+    if (cur) cur.textContent = '0:00';
+    if (dur) dur.textContent = '0:00';
+    if (fill) fill.style.width = '0%';
+    if (autoplay) {
+      if (audio && !audio.paused) audio.pause();
+      osAudioEl.play().catch(() => {});
+    }
+  }
+  const osCdPlayBtn = $('#osCdPlay');
+  if (osCdPlayBtn) osCdPlayBtn.addEventListener('click', () => {
+    if (!osAudioEl) return;
+    if (!osAudioEl.getAttribute('src')) { osLoadTrack(osTrackIdx, true); return; }
+    if (osAudioEl.paused) {
+      if (audio && !audio.paused) audio.pause();
+      osAudioEl.play().catch(() => {});
+    } else osAudioEl.pause();
+  });
+  if ($('#osCdPrev')) $('#osCdPrev').addEventListener('click', () => osLoadTrack(osTrackIdx - 1, true));
+  if ($('#osCdNext')) $('#osCdNext').addEventListener('click', () => osLoadTrack(osTrackIdx + 1, true));
+  const osViz = $('#osCdViz');
+  if (osViz) {
+    for (let i = 0; i < 18; i++) {
+      const bar = document.createElement('i');
+      bar.style.animationDelay = `${(i * 0.07).toFixed(2)}s`;
+      bar.style.animationDuration = `${(0.7 + (i % 5) * 0.12).toFixed(2)}s`;
+      osViz.appendChild(bar);
+    }
+  }
+  if (osAudioEl) {
+    osAudioEl.addEventListener('play', () => {
+      if (audio && !audio.paused) audio.pause();
+      if (osCdEl) osCdEl.classList.add('is-playing');
+      const btn = $('#osCdPlay'); if (btn) btn.textContent = '⏸';
+    });
+    osAudioEl.addEventListener('pause', () => {
+      if (osCdEl) osCdEl.classList.remove('is-playing');
+      const btn = $('#osCdPlay'); if (btn) btn.textContent = '▶';
+    });
+    osAudioEl.addEventListener('ended', () => osLoadTrack(osTrackIdx + 1, true));
+    osAudioEl.addEventListener('loadedmetadata', () => { const dur = $('#osCdDur'); if (dur) dur.textContent = osFmt(osAudioEl.duration); });
+    osAudioEl.addEventListener('timeupdate', () => {
+      const d = osAudioEl.duration || 0;
+      if (!isFinite(d) || d <= 0) return;
+      const cur = $('#osCdCur'), dur = $('#osCdDur'), fill = $('#osCdFill');
+      if (cur) cur.textContent = osFmt(osAudioEl.currentTime);
+      if (dur) dur.textContent = osFmt(d);
+      if (fill) fill.style.width = `${Math.min(100, (osAudioEl.currentTime / d) * 100)}%`;
+    });
+  }
+  if (audio) audio.addEventListener('play', () => { if (osAudioEl && !osAudioEl.paused) osAudioEl.pause(); });
+
+  const OS_GAME_SRCS = [
+    'assets/img/archive/child-teddy.webp', 'assets/img/gallery-first-snow.webp', 'assets/img/gallery-the-wish.webp',
+    'assets/img/gallery-stage-blue.webp', 'assets/img/archive/era-2022-a.webp', 'assets/img/about-winter.webp'
+  ];
+  function osEnsureGame() {
+    if (osGameBuilt || !$('#osGameGrid')) return;
+    osGameBuilt = true;
+    const winRow = $('#osGameWin');
+    if (winRow && !$('#osGameReset')) {
+      const rb = document.createElement('button');
+      rb.type = 'button'; rb.id = 'osGameReset'; rb.className = 'os-link'; rb.textContent = '再玩一次';
+      winRow.appendChild(rb);
+      rb.addEventListener('click', () => osStartGame(true));
+    }
+    const unlock = $('#osGameUnlock');
+    if (unlock) unlock.addEventListener('click', () => { const h = $('#osGameHidden'); if (h) h.hidden = false; });
+    osStartGame(false);
+  }
+  function osStartGame(reset) {
+    osGameFirst = null; osGameSecond = null; osGameLock = false; osGameMoves = 0; osGameMatched = 0;
+    const deck = [...OS_GAME_SRCS, ...OS_GAME_SRCS];
+    for (let i = deck.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [deck[i], deck[j]] = [deck[j], deck[i]];
+    }
+    const grid = $('#osGameGrid'); if (!grid) return;
+    grid.innerHTML = '';
+    deck.forEach((src, idx) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'os-card'; b.dataset.src = src;
+      b.setAttribute('aria-label', `卡片 ${idx + 1}`);
+      const img = document.createElement('img'); img.src = src; img.alt = ''; img.loading = 'lazy';
+      const back = document.createElement('span'); back.className = 'os-card__face os-card__back'; back.textContent = '❄';
+      const front = document.createElement('span'); front.className = 'os-card__face os-card__front'; front.appendChild(img);
+      b.appendChild(back); b.appendChild(front); grid.appendChild(b);
+    });
+    const moves = $('#osGameMoves'); if (moves) moves.textContent = '步数 0';
+    const winRow = $('#osGameWin'); if (winRow) winRow.hidden = true;
+    const hidden = $('#osGameHidden');
+    if (hidden) hidden.hidden = reset ? true : window.localStorage.getItem('winter-os-game-v1') !== 'won';
+  }
+  function osClickCard(card) {
+    if (!card || osGameLock || card.classList.contains('is-open') || card.classList.contains('is-matched')) return;
+    card.classList.add('is-open');
+    if (!osGameFirst) { osGameFirst = card; return; }
+    osGameSecond = card;
+    osGameMoves++;
+    const moves = $('#osGameMoves'); if (moves) moves.textContent = `步数 ${osGameMoves}`;
+    const a = osGameFirst, b = osGameSecond;
+    if (a.dataset.src === b.dataset.src) {
+      a.classList.add('is-matched'); b.classList.add('is-matched');
+      osGameMatched++; osGameFirst = null; osGameSecond = null;
+      if (osGameMatched === 6) {
+        const winRow = $('#osGameWin'); if (winRow) winRow.hidden = false;
+        try { window.localStorage.setItem('winter-os-game-v1', 'won'); } catch (err) { /* ignore */ }
+      }
+    } else {
+      osGameLock = true;
+      window.setTimeout(() => {
+        a.classList.remove('is-open'); b.classList.remove('is-open');
+        osGameFirst = null; osGameSecond = null; osGameLock = false;
+      }, 620);
+    }
+  }
+
+  const osNoteEl = $('#osNote');
+  if (osNoteEl) {
+    try { osNoteEl.value = window.localStorage.getItem('winter-os-note-v1') || ''; } catch (err) { /* ignore */ }
+    osNoteEl.addEventListener('input', () => {
+      try { window.localStorage.setItem('winter-os-note-v1', osNoteEl.value); } catch (err) { /* ignore */ }
+      const st = $('#osNoteStatus'); if (st) st.textContent = '已保存 · 仅此设备';
+    });
+  }
+  if ($('#osNoteClear')) $('#osNoteClear').addEventListener('click', () => {
+    if (osNoteEl) osNoteEl.value = '';
+    try { window.localStorage.removeItem('winter-os-note-v1'); } catch (err) { /* ignore */ }
+  });
+  if ($('#osWallpaper')) $('#osWallpaper').addEventListener('click', () => {
+    if (!osLayer) return;
+    const cur = osLayer.dataset.theme || 'snow';
+    const next = OS_THEMES[(OS_THEMES.indexOf(cur) + 1) % OS_THEMES.length];
+    osLayer.dataset.theme = next;
+    try { window.localStorage.setItem('winter-os-theme-v1', next); } catch (err) { /* ignore */ }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (!osIsOpen || !osLayer || osLayer.hidden) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    if (osMenuEl && !osMenuEl.hidden) { osMenuEl.hidden = true; return; }
+    if (osBootEl && !osBootEl.hidden) { osShowLogin(); return; }
+    if (osLoginEl && !osLoginEl.hidden) { osExitLayer(); return; }
+    const top = osTopWindow();
+    if (top) osCloseWin(top); else osExitLayer();
+  });
+  if (osAudioEl) osSyncCdUi();
+  window.setInterval(osTickClocks, 30000);
+
   /* ---------- 岛上彩蛋（原创） ---------- */
   const EGG_KEY = 'winterland-eggs-v1';
   const EGG_NAMES = { tree: '圣诞树', snowman: '雪人', stage: '剧场', lighthouse: '灯塔', windmill: '风车', moon: '月亮' };
@@ -1139,7 +1508,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=17').then((mod) => {
+    import('./assets/world3d.js?v=18').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,

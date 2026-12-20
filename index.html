@@ -13,14 +13,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="WINTERLAND">
-  <meta property="og:image" content="assets/img/intro-og.webp?v=17">
+  <meta property="og:image" content="assets/img/intro-og.webp?v=18">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=17">
-  <script src="app.js?v=17" defer></script>
+  <link rel="stylesheet" href="style.css?v=18">
+  <script src="app.js?v=18" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -48,6 +48,27 @@
     <symbol id="i-compass" viewBox="0 0 24 24">
       <circle cx="12" cy="12" r="9"/><path d="m15.4 8.6-2.1 4.7-4.7 2.1 2.1-4.7z"/>
     </symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24">
+      <rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>
+    </symbol>
+    <symbol id="i-cd" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.4"/><path d="M12 3a9 9 0 0 1 9 9"/>
+    </symbol>
+    <symbol id="i-photo" viewBox="0 0 24 24">
+      <rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.4"/><path d="m4.5 17 5-4 3.5 2.5L17 11l3 3"/>
+    </symbol>
+    <symbol id="i-game" viewBox="0 0 24 24">
+      <path d="M7 8h10a4 4 0 0 1 3.8 2.9l1.1 4.2a2.5 2.5 0 0 1-4.4 2.2L16 15H8l-1.5 2.3a2.5 2.5 0 0 1-4.4-2.2l1.1-4.2A4 4 0 0 1 7 8Z"/><path d="M8 11v3M6.5 12.5h3M15.5 11.5h.01M18 13.5h.01"/>
+    </symbol>
+    <symbol id="i-note" viewBox="0 0 24 24">
+      <path d="M5 3h10l4 4v14H5z"/><path d="M15 3v5h4M8 12h8M8 16h6"/>
+    </symbol>
+    <symbol id="i-info" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>
+    </symbol>
+    <symbol id="i-power" viewBox="0 0 24 24">
+      <path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>
+    </symbol>
   </svg>
 
   <header class="topbar">
@@ -58,6 +79,7 @@
     <nav class="topnav" aria-label="主导航">
       <a href="#world" class="is-active">世界地图</a>
       <button type="button" data-open-directory>地点志</button>
+      <button type="button" data-open-os>电脑</button>
       <button type="button" data-open-place="7">手记</button>
       <a class="topnav__out" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站 <span aria-hidden="true">↗</span></a>
     </nav>
@@ -523,6 +545,169 @@
       <p class="foot__note">视频来源：KBS K-Choreo 8K、SBS 人气歌谣等。音乐版权归 SM Entertainment 所有。素材仅用于非商业应援展示。</p>
     </div>
   </footer>
+
+  <!-- WINTER 的旧电脑（原创替代视角：复古桌面 + 本地小游戏） -->
+  <div class="os-layer" id="osLayer" role="dialog" aria-modal="true" aria-label="WINTER 的旧电脑" data-theme="snow" hidden>
+    <div class="os-boot" id="osBoot">
+      <div class="os-boot__logo" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-snow"/></svg></div>
+      <p class="os-boot__brand">WINTER<span>OS</span></p>
+      <div class="os-boot__bar" aria-hidden="true"><i></i></div>
+      <p class="os-boot__hint" id="osBootHint">正在启动…</p>
+      <button class="os-boot__skip" id="osBootSkip" type="button">跳过</button>
+    </div>
+
+    <div class="os-login" id="osLogin" hidden>
+      <div class="os-login__wall" aria-hidden="true"></div>
+      <div class="os-login__card">
+        <div class="os-login__avatar"><img src="assets/img/about-winter.webp" alt="WINTER"></div>
+        <p class="os-login__user">WINTER</p>
+        <p class="os-login__sub">WINTER_OS · 0101</p>
+        <label class="os-login__field"><span>密码</span><input id="osPassword" type="password" placeholder="随便输，或者直接回车" autocomplete="off"></label>
+        <button class="os-login__btn" id="osLoginBtn" type="button">登录</button>
+        <button class="os-login__skip" id="osLoginSkip" type="button">直接进桌面 →</button>
+        <p class="os-login__note">不是验证，只是这台旧电脑的开机画面。</p>
+      </div>
+      <p class="os-login__foot">WINTERLAND · FAN ARCHIVE</p>
+    </div>
+
+    <div class="os-desktop" id="osDesktop" hidden>
+      <div class="os-wall" aria-hidden="true"><img src="assets/img/house-exterior.webp" alt=""></div>
+      <div class="os-wall__shade" aria-hidden="true"></div>
+      <div class="os-top">
+        <span class="os-top__brand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg> WINTER_OS</span>
+        <span class="os-top__clock" id="osTopClock">--:--</span>
+      </div>
+
+      <div class="os-icons" id="osIcons" aria-label="桌面图标">
+        <button class="os-icon" type="button" data-os-window="stage"><span class="os-icon__box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-monitor"/></svg></span><span>我的舞台</span></button>
+        <button class="os-icon" type="button" data-os-window="cd"><span class="os-icon__box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cd"/></svg></span><span>CD 机</span></button>
+        <button class="os-icon" type="button" data-os-window="photo"><span class="os-icon__box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-photo"/></svg></span><span>相册</span></button>
+        <button class="os-icon" type="button" data-os-window="game"><span class="os-icon__box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-game"/></svg></span><span>雪花配对</span></button>
+        <button class="os-icon" type="button" data-os-window="note"><span class="os-icon__box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-note"/></svg></span><span>便签</span></button>
+        <button class="os-icon" type="button" data-os-window="about"><span class="os-icon__box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg></span><span>关于</span></button>
+        <button class="os-icon" type="button" data-os-exit><span class="os-icon__box"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"/></svg></span><span>回到小岛</span></button>
+      </div>
+
+      <div class="os-windows" id="osWindows">
+        <!-- 我的舞台 -->
+        <section class="os-window os-window--stage" data-os-window="stage" data-title="我的舞台" hidden>
+          <header class="os-window__bar"><span class="os-window__title">我的舞台</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
+          <div class="os-window__body">
+            <div class="os-stage">
+              <div class="os-video">
+                <video id="osVideo" controls preload="metadata" playsinline poster="assets/img/video-poster/early.webp"></video>
+                <p class="os-video__cap" id="osVideoTitle">选一段舞台</p>
+              </div>
+              <div class="os-stage__list">
+                <button type="button" class="os-stage-item is-active" data-os-video="assets/video/early.mp4" data-os-title="BLACK MAMBA" data-os-poster="assets/img/video-poster/early.webp"><img src="assets/img/video-poster/early.webp" alt="" loading="lazy"><span><strong>BLACK MAMBA</strong><small>2020.11.27</small></span></button>
+                <button type="button" class="os-stage-item" data-os-video="assets/video/rise.mp4" data-os-title="NEXT LEVEL" data-os-poster="assets/img/video-poster/rise.webp"><img src="assets/img/video-poster/rise.webp" alt="" loading="lazy"><span><strong>NEXT LEVEL</strong><small>2021.05.30</small></span></button>
+                <button type="button" class="os-stage-item" data-os-video="assets/video/predebut.mp4" data-os-title="PREDEBUT DANCE FILM" data-os-poster="assets/img/video-poster/predebut.webp"><img src="assets/img/video-poster/predebut.webp" alt="" loading="lazy"><span><strong>PREDEBUT DANCE FILM</strong><small>出道前</small></span></button>
+                <button type="button" class="os-stage-item" data-os-video="assets/video/spark.mp4" data-os-title="SPARK" data-os-poster="assets/img/video-poster/entrance.webp"><img src="assets/img/video-poster/entrance.webp" alt="" loading="lazy"><span><strong>SPARK</strong><small>2024</small></span></button>
+              </div>
+            </div>
+            <footer class="os-window__foot"><button type="button" class="os-link" data-os-open-place="1">在雪国里看完整八段 →</button></footer>
+          </div>
+        </section>
+
+        <!-- CD 机 -->
+        <section class="os-window os-window--cd" data-os-window="cd" data-title="CD 机" hidden>
+          <header class="os-window__bar"><span class="os-window__title">CD 机 · WINTER</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
+          <div class="os-window__body os-cd" id="osCd">
+            <div class="os-cd__cover"><img id="osCdCover" src="assets/img/spark-cover.webp" alt="Spark 封面"><span aria-hidden="true"></span></div>
+            <div class="os-cd__main">
+              <p class="os-cd__kicker">WINTER · SOLO</p>
+              <h3 id="osCdTitle">Spark</h3>
+              <p class="os-cd__sub" id="osCdSub">2024.10.09</p>
+              <div class="os-cd__viz" id="osCdViz" aria-hidden="true"></div>
+              <div class="os-cd__bar"><span id="osCdFill"></span></div>
+              <div class="os-cd__times"><span id="osCdCur">0:00</span><span id="osCdDur">0:00</span></div>
+              <div class="os-cd__controls"><button id="osCdPrev" type="button" aria-label="上一首">⏮</button><button id="osCdPlay" type="button" aria-label="播放">▶</button><button id="osCdNext" type="button" aria-label="下一首">⏭</button></div>
+            </div>
+            <div class="os-cd__tracks" id="osCdTracks">
+              <button type="button" data-os-track="0" class="is-active"><img src="assets/img/spark-cover.webp" alt=""><span><strong>Spark</strong><small>2024</small></span></button>
+              <button type="button" data-os-track="1"><img src="assets/img/solo-blue.webp" alt=""><span><strong>BLUE</strong><small>2025</small></span></button>
+              <button type="button" data-os-track="2"><img src="assets/img/solo-saddle.webp" alt=""><span><strong>Saddle Up</strong><small>2026</small></span></button>
+            </div>
+            <audio id="osAudio" preload="none"></audio>
+          </div>
+        </section>
+
+        <!-- 相册 -->
+        <section class="os-window os-window--photo" data-os-window="photo" data-title="相册" hidden>
+          <header class="os-window__bar"><span class="os-window__title">相册 · WINTER</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
+          <div class="os-window__body os-photo">
+            <div class="os-photo__main"><img id="osPhotoBig" src="assets/img/archive/child-teddy.webp" alt="童年"><p id="osPhotoCap">童年</p></div>
+            <div class="os-photo__grid" id="osPhotoGrid">
+              <button type="button" class="is-active" data-os-photo="assets/img/archive/child-teddy.webp" data-os-cap="童年"><img src="assets/img/archive/child-teddy.webp" alt="童年" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/child-uniform.webp" data-os-cap="校服"><img src="assets/img/archive/child-uniform.webp" alt="校服" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/child-sweater.webp" data-os-cap="毛衣"><img src="assets/img/archive/child-sweater.webp" alt="毛衣" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/era-2020-a.webp" data-os-cap="2020"><img src="assets/img/archive/era-2020-a.webp" alt="2020" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/era-2021-a.webp" data-os-cap="2021"><img src="assets/img/archive/era-2021-a.webp" alt="2021" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/era-2022-a.webp" data-os-cap="2022"><img src="assets/img/archive/era-2022-a.webp" alt="2022" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/era-2023-a.webp" data-os-cap="2023"><img src="assets/img/archive/era-2023-a.webp" alt="2023" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/era-2024-a.webp" data-os-cap="2024"><img src="assets/img/archive/era-2024-a.webp" alt="2024" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/archive/era-2025-a.webp" data-os-cap="2025"><img src="assets/img/archive/era-2025-a.webp" alt="2025" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/gallery-first-snow.webp" data-os-cap="初雪"><img src="assets/img/gallery-first-snow.webp" alt="初雪" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/gallery-stage-blue.webp" data-os-cap="舞台"><img src="assets/img/gallery-stage-blue.webp" alt="舞台" loading="lazy"></button>
+              <button type="button" data-os-photo="assets/img/gallery-the-wish.webp" data-os-cap="烛光"><img src="assets/img/gallery-the-wish.webp" alt="烛光" loading="lazy"></button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 雪花配对 -->
+        <section class="os-window os-window--game" data-os-window="game" data-title="雪花配对" hidden>
+          <header class="os-window__bar"><span class="os-window__title">雪花配对</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
+          <div class="os-window__body os-game">
+            <div class="os-game__head"><p>翻开两张一样的图，六对都配上，会解锁一张隐藏照片。</p><span id="osGameMoves">步数 0</span></div>
+            <div class="os-game__grid" id="osGameGrid" role="group" aria-label="雪花配对卡片"></div>
+            <div class="os-game__win" id="osGameWin" hidden><p>六对都配上了。</p><button type="button" id="osGameUnlock" class="os-link">打开隐藏相片</button></div>
+            <div class="os-game__hidden" id="osGameHidden" hidden><img src="assets/img/gallery-stage-wide.webp" alt="舞台全景" loading="lazy"><p>隐藏相片 · 舞台全景</p></div>
+          </div>
+        </section>
+
+        <!-- 便签 -->
+        <section class="os-window os-window--note" data-os-window="note" data-title="便签.txt" hidden>
+          <header class="os-window__bar"><span class="os-window__title">便签.txt</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
+          <div class="os-window__body os-note">
+            <textarea id="osNote" maxlength="600" placeholder="写一句想说的话……"></textarea>
+            <div class="os-note__foot"><span id="osNoteStatus">自动保存在这台设备</span><button id="osNoteClear" type="button" class="os-link">清空</button></div>
+          </div>
+        </section>
+
+        <!-- 关于 -->
+        <section class="os-window os-window--about" data-os-window="about" data-title="关于" hidden>
+          <header class="os-window__bar"><span class="os-window__title">关于这台电脑</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
+          <div class="os-window__body os-about">
+            <p class="os-about__lead">这是 WINTERLAND 里的一台假电脑，里面是粉丝整理的内容。</p>
+            <p>非官方页面，和 aespa、SM Entertainment 没有关联。视频来源包括 KBS K-Choreo 8K、SBS 人气歌谣等；音乐版权归 SM Entertainment 所有。仅作非商业展示。</p>
+            <div class="os-about__actions"><button type="button" class="os-link" data-os-open-place="7">打开手记</button><a class="os-link" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/" target="_blank" rel="noopener">生日站 ↗</a></div>
+          </div>
+        </section>
+      </div>
+
+      <div class="os-start" id="osStart" hidden>
+        <div class="os-start__head"><img src="assets/img/about-winter.webp" alt=""><div><strong>WINTER</strong><small>FAN ARCHIVE</small></div></div>
+        <button type="button" data-os-window="stage"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-monitor"/></svg>我的舞台</button>
+        <button type="button" data-os-window="cd"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cd"/></svg>CD 机</button>
+        <button type="button" data-os-window="photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-photo"/></svg>相册</button>
+        <button type="button" data-os-window="game"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-game"/></svg>雪花配对</button>
+        <button type="button" data-os-window="note"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-note"/></svg>便签</button>
+        <button type="button" data-os-window="about"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-info"/></svg>关于</button>
+        <div class="os-start__rule"></div>
+        <button type="button" id="osWallpaper"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg>换壁纸</button>
+        <button type="button" id="osShutdown"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-power"/></svg>关机，回到小岛</button>
+      </div>
+
+      <div class="os-taskbar">
+        <button class="os-startbtn" id="osStartBtn" type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg> WINTER</button>
+        <span class="os-taskbar__sep" aria-hidden="true"></span>
+        <div class="os-tasks" id="osTasks"></div>
+        <span class="os-taskbar__spacer"></span>
+        <button class="os-back" id="osBack" type="button">回到小岛</button>
+        <span class="os-clock" id="osClock">--:--</span>
+      </div>
+    </div>
+  </div>
 
   <!-- 地点内容层（非 top-layer，保证迷你播放器始终可用） -->
   <div class="sheet-layer" id="placeLayer" hidden>
