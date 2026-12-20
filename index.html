@@ -13,14 +13,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="WINTERLAND · 雪国来信">
-  <meta property="og:image" content="assets/img/intro-og.webp?v=10">
+  <meta property="og:image" content="assets/img/intro-og.webp?v=11">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=10">
-  <script src="app.js?v=10" defer></script>
+  <link rel="stylesheet" href="style.css?v=11">
+  <script src="app.js?v=11" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -369,11 +369,14 @@
         <button class="mood-dot mood-dot--blue" type="button" data-mood="blue" aria-pressed="false" title="BLUE · 冰蓝" aria-label="BLUE 冰蓝"></button>
         <button class="mood-dot mood-dot--saddle" type="button" data-mood="saddle" aria-pressed="false" title="Saddle Up · 暮粉" aria-label="Saddle Up 暮粉"></button>
         <span class="mood-switch__name" id="moodName">雪夜</span>
+        <button class="shake-snow" id="shakeSnow" type="button" aria-label="摇一摇，下大雪" title="摇一摇，下大雪">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg><span>摇雪</span>
+        </button>
       </div>
 
       <div class="dock">
-        <button class="dock__play" id="dockPlay" type="button" aria-label="播放 Spark"><span class="track__icon" aria-hidden="true"></span></button>
-        <span class="dock__title">Spark</span>
+        <button class="dock__play" id="dockPlay" type="button" data-track="0" aria-label="播放 Spark"><span class="track__icon" aria-hidden="true"></span></button>
+        <span class="dock__title" id="dockTitle">Spark</span>
         <span class="dock__artist">WINTER</span>
         <span class="dock__hint">点击试听</span>
       </div>
@@ -382,7 +385,7 @@
         <button type="button" id="zoomOut" aria-label="拉远">－</button>
         <button type="button" id="resetView" aria-label="复位视角">↺</button>
       </div>
-      <p class="world__hint">拖动旋转 · 滚轮缩放 · 点击灯标进入地点</p>
+      <p class="world__hint">拖动旋转 · 滚轮缩放 · 点击灯标进入地点 · 摇一摇下大雪</p>
     </section>
 
     <!-- 入口目录 -->
@@ -1133,6 +1136,7 @@
         <div class="snowbox__actions">
           <button class="snowbox__btn snowbox__btn--ghost" id="snowboxAgain" type="button">换一盒</button>
           <button class="snowbox__btn snowbox__btn--gold" id="snowboxSave" type="button">保存入坑卡</button>
+          <button class="snowbox__btn snowbox__btn--ghost" id="snowboxCopy" type="button">复制文案</button>
           <button class="snowbox__btn snowbox__btn--ghost" id="snowboxGo" type="button">去雪国逛逛</button>
         </div>
       </div>

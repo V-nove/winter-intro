@@ -414,13 +414,15 @@
 
   if (dockPlay) {
     dockPlay.addEventListener('click', () => {
-      const spark = $('.track__play[data-track="0"]');
-      if (spark) spark.click();
+      const idx = dockPlay.dataset.track || '0';
+      const track = $(`.track__play[data-track="${idx}"]`);
+      if (track) track.click();
     });
   }
 
   /* ---------- 三色雪国天气（原创） ---------- */
   const MOOD_NAMES = { snow: '雪夜', spark: 'Spark · 暖金', blue: 'BLUE · 冰蓝', saddle: 'Saddle Up · 暮粉' };
+  const MOOD_TRACKS = { snow: 0, spark: 0, blue: 1, saddle: 2 };
   const MOOD_THEME = { snow: '#081C2B', spark: '#2A1620', blue: '#071B2E', saddle: '#26162C' };
   const MOOD_KEY = 'winterland-mood-v1';
   let worldApi = null;
@@ -444,6 +446,15 @@
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.setAttribute('content', MOOD_THEME[mood]);
     if (persist) { try { window.localStorage.setItem(MOOD_KEY, mood); } catch (e) { /* ignore */ } }
+    // 让底部试听条也跟着配色换歌（正在播放/迷你播放器打开时不打断）
+    if (dockPlay && !(audio && !audio.paused) && (!miniPlayer || miniPlayer.hidden)) {
+      const idx = MOOD_TRACKS[mood] ?? 0;
+      const titles = ['Spark', 'BLUE', 'Saddle Up'];
+      dockPlay.dataset.track = String(idx);
+      dockPlay.setAttribute('aria-label', `播放 ${titles[idx]}`);
+      const dockTitle = $('#dockTitle');
+      if (dockTitle) dockTitle.textContent = titles[idx];
+    }
     if (worldApi && typeof worldApi.setMood === 'function') worldApi.setMood(mood);
   }
   $$('.mood-dot').forEach((dot) => dot.addEventListener('click', () => applyMood(dot.dataset.mood)));
@@ -489,6 +500,7 @@
   const snowboxAgainBtn = $('#snowboxAgain');
   const snowboxSaveBtn = $('#snowboxSave');
   const snowboxGoBtn = $('#snowboxGo');
+  const snowboxCopyBtn = $('#snowboxCopy');
   let boxPick = null;
 
   function pickOne(list, previous) {
@@ -649,6 +661,22 @@
     }
   }
   if (snowboxSaveBtn) snowboxSaveBtn.addEventListener('click', saveBoxCard);
+  if (snowboxCopyBtn) snowboxCopyBtn.addEventListener('click', async () => {
+    if (!boxPick) return;
+    const url = window.location.href.split('?')[0].split('#')[0];
+    const text = `我在 WINTERLAND 开了一盒 WINTER：舞台《${boxPick.stage.title}》+ 一首《${boxPick.solo.title}》+ 一张「${boxPick.photo.title}」。来开你的那一盒：${url}`;
+    const markDone = () => { const old = snowboxCopyBtn.textContent; snowboxCopyBtn.textContent = '已复制 ✓'; window.setTimeout(() => { snowboxCopyBtn.textContent = old; }, 1500); };
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); markDone(); return; }
+      throw new Error('clipboard unavailable');
+    } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (err) { /* ignore */ }
+      ta.remove();
+      if (ok) markDone(); else window.prompt('复制这段文案：', text);
+    }
+  });
 
   /* ---------- 雪国明信片工坊（原创） ---------- */
   const POSTCARD_PHOTOS = [
@@ -784,7 +812,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=10').then((mod) => {
+    import('./assets/world3d.js?v=11').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -797,6 +825,17 @@
       bindZoom('#zoomIn', () => api.zoomBy(0.9));
       bindZoom('#zoomOut', () => api.zoomBy(1.1));
       bindZoom('#resetView', () => api.reset());
+      const shakeBtn = $('#shakeSnow');
+      if (shakeBtn) {
+        shakeBtn.addEventListener('click', () => {
+          if (api && typeof api.shakeSnow === 'function') {
+            api.shakeSnow();
+            shakeBtn.classList.remove('is-shaking');
+            void shakeBtn.offsetWidth;
+            shakeBtn.classList.add('is-shaking');
+          }
+        });
+      }
     }).catch((err) => {
       console.warn('3D island fallback:', err);
     });

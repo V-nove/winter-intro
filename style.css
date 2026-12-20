@@ -1338,3 +1338,26 @@ html[data-mood="saddle"] .moon {
   .postcard-studio__panel { padding: 0 2px 4px; }
 }
 
+
+/* ================= v11：摇雪互动 + 配色/试听联动 + 盲盒文案 ================= */
+.shake-snow {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 4px; padding: 4px 8px;
+  border: 1px solid rgba(255, 255, 255, .25); border-radius: 999px; background: rgba(255, 255, 255, .06);
+  color: #F4E7D2; font-size: 9.5px; font-weight: 600; letter-spacing: .04em; cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+.shake-snow .icon { width: 13px; height: 13px; }
+.shake-snow:hover { background: rgba(255, 255, 255, .16); transform: translateY(-1px); }
+.shake-snow:active { transform: scale(.94); }
+.shake-snow.is-shaking { animation: shakeBtn .5s ease; }
+@keyframes shakeBtn { 20% { transform: rotate(-12deg) scale(1.05); } 55% { transform: rotate(10deg) scale(1.05); } 100% { transform: rotate(0) scale(1); } }
+@media (max-width: 700px) {
+  .mood-switch { bottom: 164px !important; }
+  .shake-snow { padding: 4px; margin-left: 2px; }
+  .shake-snow span { display: none; }
+}
+
+
+@media (max-width: 700px) {
+  .world__tools { bottom: 204px !important; }
+}

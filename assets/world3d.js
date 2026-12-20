@@ -1232,6 +1232,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
 
   /* ---------- snow particles ---------- */
   const snowCount = 520;
+  let snowBoost = 0;
   const snowPos = new Float32Array(snowCount * 3);
   const snowVel = new Float32Array(snowCount);
   for (let i = 0; i < snowCount; i++) {
@@ -1275,6 +1276,11 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
       target.y + dist * Math.cos(phi),
       target.z + dist * Math.sin(phi) * Math.cos(az)
     );
+    if (snowBoost > 0.02) {
+      const tNow = performance.now() * 0.001;
+      camera.position.x += Math.sin(tNow * 31.0) * 0.055 * snowBoost;
+      camera.position.y += Math.cos(tNow * 27.0) * 0.035 * snowBoost;
+    }
     camera.lookAt(target);
   }
 
@@ -1332,13 +1338,17 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     const t = clock.elapsedTime;
     waterUniforms.uTime.value = t;
     // snow
+    snowBoost = Math.max(0, snowBoost - dt * 0.7);
+    const snowSpeed = 1 + snowBoost * 7;
     const arr = snowGeo.attributes.position.array;
     for (let i = 0; i < snowCount; i++) {
-      arr[i * 3 + 1] -= snowVel[i] * dt * 1.1;
-      arr[i * 3] += Math.sin(t * 0.6 + i) * dt * 0.12;
+      arr[i * 3 + 1] -= snowVel[i] * dt * 1.1 * snowSpeed;
+      arr[i * 3] += (Math.sin(t * 0.6 + i) * 0.12 + Math.sin(t * 2.2 + i * 0.7) * snowBoost * 0.9) * dt * (1 + snowBoost * 2.5);
+      arr[i * 3 + 2] += Math.cos(t * 1.7 + i * 0.9) * dt * 0.15 * snowBoost;
       if (arr[i * 3 + 1] < 0) { arr[i * 3 + 1] = 14; arr[i * 3] = -24 + Math.random() * 48; arr[i * 3 + 2] = -14 + Math.random() * 28; }
     }
     snowGeo.attributes.position.needsUpdate = true;
+    snowPoints.material.opacity = 0.8 + snowBoost * 0.18;
     boat.position.y = 0.02 + Math.sin(t * 0.9) * 0.045;
     boat.rotation.z = Math.sin(t * 0.7) * 0.03;
     if (lighthouseBeam) lighthouseBeam.rotation.y = t * 0.38;
@@ -1377,6 +1387,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   return {
     zoomBy(f) { zoom = THREE.MathUtils.clamp(zoom * f, 0.68, 1.45); },
     reset() { azOff = 0; phiOff = 0; zoom = 1; },
+    shakeSnow() { snowBoost = 1; },
     setMood
   };
 }
