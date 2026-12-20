@@ -6,7 +6,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMappingExposure = 1.05;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.shadowMap.autoUpdate = false;
@@ -15,12 +15,13 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 260);
   const target = new THREE.Vector3(-1.6, 1.15, 0.2);
 
+
   /* ---------- lights ---------- */
-  const hemi = new THREE.HemisphereLight(0x86b7dc, 0x091722, 0.8);
+  const hemi = new THREE.HemisphereLight(0x86b7dc, 0x091722, 0.36);
   scene.add(hemi);
-  const ambient = new THREE.AmbientLight(0x24425c, 0.32);
+  const ambient = new THREE.AmbientLight(0x24425c, 0.16);
   scene.add(ambient);
-  const moonLight = new THREE.DirectionalLight(0xd7e9ff, 2.35);
+  const moonLight = new THREE.DirectionalLight(0xd7e9ff, 1.3);
   moonLight.position.set(-16, 26, 14);
   moonLight.castShadow = true;
   moonLight.shadow.mapSize.set(2048, 2048);
@@ -34,11 +35,11 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   moonLight.shadow.normalBias = 0.03;
   scene.add(moonLight);
   [
-    [-7.4, 2.6, 4.6, 0xffb96d, 34, 11],
-    [7.3, 2.7, 2.2, 0xffb066, 38, 12],
-    [-16.6, 2.2, 1.3, 0xffc680, 26, 9],
-    [4.2, 2.0, -3.4, 0xffc98a, 22, 9],
-    [-0.7, 2.0, 2.9, 0xffb877, 20, 8]
+    [-7.4, 2.6, 4.6, 0xffb96d, 18, 11],
+    [7.3, 2.7, 2.2, 0xffb066, 21, 12],
+    [-16.6, 2.2, 1.3, 0xffc680, 14, 9],
+    [4.2, 2.0, -3.4, 0xffc98a, 12, 9],
+    [-0.7, 2.0, 2.9, 0xffb877, 11, 8]
   ].forEach(([x, y, z, c, i, d]) => {
     const l = new THREE.PointLight(c, i, d, 2);
     l.position.set(x, y, z);
@@ -91,11 +92,108 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     mesh.castShadow = true; mesh.receiveShadow = true;
     return mesh;
   }
-  const emitWarm = new THREE.MeshBasicMaterial({ color: 0xffd480, toneMapped: false });
-  const emitSoft = new THREE.MeshBasicMaterial({ color: 0xffe6ba, toneMapped: false });
-  const snowMat = M(0xeef6fb, 0.62);
+  const emitWarm = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.25, 1.0, 0.65), toneMapped: false });
+  const emitSoft = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.3, 1.12, 0.82), toneMapped: false });
   const frameMat = M(0xf4efe4, 0.8);
   const darkMat = M(0x1b2b35, 0.8);
+
+  /* ---------- procedural textures ---------- */
+  let _seed = 20270101;
+  const rnd = () => { _seed = (_seed * 1664525 + 1013904223) >>> 0; return _seed / 4294967296; };
+  function makeCanvasTex(w, h, draw) {
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); draw(ctx, w, h);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
+    return t;
+  }
+  // snow albedo + bump
+  const snowCanvas = document.createElement('canvas'); snowCanvas.width = snowCanvas.height = 512;
+  const snowBumpCanvas = document.createElement('canvas'); snowBumpCanvas.width = snowBumpCanvas.height = 512;
+  {
+    const sc = snowCanvas.getContext('2d'); const bc = snowBumpCanvas.getContext('2d');
+    const sid = sc.createImageData(512, 512); const bid = bc.createImageData(512, 512);
+    for (let y = 0; y < 512; y++) {
+      for (let x = 0; x < 512; x++) {
+        const k = (y * 512 + x) * 4;
+        const n = Math.sin(x * 0.045 + Math.sin(y * 0.021) * 2.0) * 0.5 + Math.sin(y * 0.061 + x * 0.012) * 0.5 + (rnd() - 0.5) * 0.6;
+        const drift = Math.sin((x + y) * 0.018) * 0.4 + Math.sin((x - y) * 0.03) * 0.3;
+        let v = 0.5 + n * 0.11 + drift * 0.08;
+        if (rnd() > 0.9955) v += 0.32;
+        const base = Math.max(0, Math.min(255, 214 + v * 38));
+        sid.data[k] = base - 6; sid.data[k + 1] = base; sid.data[k + 2] = base + 5; sid.data[k + 3] = 255;
+        const b = Math.max(0, Math.min(255, 128 + n * 50 + drift * 25));
+        bid.data[k] = b; bid.data[k + 1] = b; bid.data[k + 2] = b; bid.data[k + 3] = 255;
+      }
+    }
+    sc.putImageData(sid, 0, 0); bc.putImageData(bid, 0, 0);
+  }
+  const snowMap = new THREE.CanvasTexture(snowCanvas);
+  snowMap.colorSpace = THREE.SRGBColorSpace; snowMap.wrapS = snowMap.wrapT = THREE.RepeatWrapping; snowMap.anisotropy = 4;
+  const snowBump = new THREE.CanvasTexture(snowBumpCanvas);
+  snowBump.wrapS = snowBump.wrapT = THREE.RepeatWrapping;
+
+  // stone blocks
+  const stoneMap = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#4d5661'; ctx.fillRect(0, 0, w, h);
+    const rowH = 26;
+    for (let row = 0; row < Math.ceil(h / rowH); row++) {
+      const y = row * rowH;
+      const offset = (row % 2) * 24;
+      for (let x = -offset; x < w; x += 48) {
+        const shade = 52 + Math.floor(rnd() * 26);
+        ctx.fillStyle = `rgb(${shade},${shade + 8},${shade + 16})`;
+        ctx.fillRect(x + 2, y + 2, 44, rowH - 4);
+        ctx.strokeStyle = 'rgba(20,28,36,.55)'; ctx.lineWidth = 2; ctx.strokeRect(x + 2, y + 2, 44, rowH - 4);
+        for (let s = 0; s < 6; s++) {
+          ctx.fillStyle = `rgba(255,255,255,${0.02 + rnd() * 0.05})`;
+          ctx.fillRect(x + 4 + rnd() * 40, y + 4 + rnd() * 20, 2 + rnd() * 5, 1 + rnd() * 2);
+        }
+      }
+    }
+    ctx.strokeStyle = 'rgba(15,22,30,.5)'; ctx.lineWidth = 2;
+    for (let y = rowH; y < h; y += rowH) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+  });
+  // wood planks
+  const woodMap = makeCanvasTex(256, 256, (ctx, w, h) => {
+    ctx.fillStyle = '#7f5c42'; ctx.fillRect(0, 0, w, h);
+    for (let x = 0; x < w; x += 32) {
+      const shade = 112 + Math.floor(rnd() * 26);
+      ctx.fillStyle = `rgb(${shade + 12},${shade - 12},${shade - 34})`;
+      ctx.fillRect(x + 1, 0, 30, h);
+      ctx.fillStyle = 'rgba(30,18,12,.55)'; ctx.fillRect(x, 0, 2, h);
+      ctx.fillStyle = 'rgba(255,230,200,.08)'; ctx.fillRect(x + 3, 0, 1.5, h);
+      for (let g = 0; g < 7; g++) {
+        ctx.strokeStyle = `rgba(40,24,16,${0.12 + rnd() * 0.12})`; ctx.lineWidth = 1;
+        const gx = x + 4 + rnd() * 24; ctx.beginPath(); ctx.moveTo(gx, 0);
+        ctx.bezierCurveTo(gx + (rnd() - 0.5) * 8, h * 0.3, gx + (rnd() - 0.5) * 8, h * 0.7, gx + (rnd() - 0.5) * 4, h); ctx.stroke();
+      }
+    }
+  });
+  // warm window
+  const windowTex = makeCanvasTex(128, 160, (ctx, w, h) => {
+    ctx.fillStyle = '#3a2b22'; ctx.fillRect(0, 0, w, h);
+    const g = ctx.createLinearGradient(0, 10, 0, h - 10);
+    g.addColorStop(0, '#fff0c4'); g.addColorStop(0.55, '#ffd68c'); g.addColorStop(1, '#f2ab5c');
+    ctx.fillStyle = g; ctx.fillRect(10, 10, w - 20, h - 20);
+    const rg = ctx.createRadialGradient(w * 0.42, h * 0.4, 2, w * 0.42, h * 0.4, 60);
+    rg.addColorStop(0, 'rgba(255,255,242,.9)'); rg.addColorStop(1, 'rgba(255,235,180,0)');
+    ctx.fillStyle = rg; ctx.fillRect(10, 10, w - 20, h - 20);
+    ctx.fillStyle = '#3a2b22'; ctx.fillRect(w / 2 - 4, 10, 8, h - 20); ctx.fillRect(10, h / 2 - 4, w - 20, 8);
+    ctx.fillStyle = 'rgba(120,70,40,.35)'; ctx.fillRect(10, 10, 8, h - 20); ctx.fillRect(w - 18, 10, 8, h - 20);
+  });
+
+  const stoneMat = new THREE.MeshStandardMaterial({ map: stoneMap, bumpMap: stoneMap, bumpScale: 0.14, roughness: 0.94, metalness: 0.02 });
+  const woodMat = new THREE.MeshStandardMaterial({ map: woodMap, bumpMap: woodMap, bumpScale: 0.1, roughness: 0.88 });
+  const woodWallMat = new THREE.MeshStandardMaterial({ map: woodMap, color: 0xd4bca2, bumpMap: woodMap, bumpScale: 0.14, roughness: 0.86 });
+  const woodTrimMat = new THREE.MeshStandardMaterial({ map: woodMap, color: 0xf0e4d4, roughness: 0.8 });
+  const snowMat = new THREE.MeshStandardMaterial({ map: snowMap, bumpMap: snowBump, bumpScale: 0.35, roughness: 0.72 });
+  const snowRoofMat = snowMat;
+  const windowMat = new THREE.MeshBasicMaterial({ map: windowTex, color: new THREE.Color(1.18, 1.05, 0.86), toneMapped: false });
+  const iceMat = new THREE.MeshStandardMaterial({ color: 0xc5e3f4, roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.88 });
+  const trimLightMat = M(0xf1e8da, 0.78);
+  const shutterMat = M(0x3e5f6c, 0.8);
+  const roofWoodMat = M(0x4a382c, 0.86);
 
   /* ---------- terrain functions ---------- */
   const NOISE = (x, z) => 0.5 + 0.5 * Math.sin(x * 1.7 + 0.4) * Math.cos(z * 1.9 - 0.3);
@@ -131,15 +229,17 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   }
 
   /* ---------- terrain mesh ---------- */
-  const snowA = new THREE.Color('#b9d2e2');
-  const snowB = new THREE.Color('#e8f2f8');
-  const sandC = new THREE.Color('#b9aa94');
-  const rockC = new THREE.Color('#3f5363');
+  const snowA = new THREE.Color('#c8dfee');
+  const snowB = new THREE.Color('#f7fbff');
+  const sandC = new THREE.Color('#c8b8a0');
+  const rockC = new THREE.Color('#465a69');
   const tmpC = new THREE.Color();
   function buildTerrain(maskFn, heightFn, bounds, segX, segZ) {
     const nx = segX + 1, nz = segZ + 1;
     const pos = new Float32Array(nx * nz * 3);
     const col = new Float32Array(nx * nz * 3);
+    const uv = new Float32Array(nx * nz * 2);
+    const ys = new Float32Array(nx * nz);
     const masks = new Float32Array(nx * nz);
     const indices = [];
     for (let j = 0; j < nz; j++) {
@@ -151,15 +251,36 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
         const y = m > 0 ? heightFn(x, z, m) : -1.4;
         const k = j * nx + i;
         pos[k * 3] = x; pos[k * 3 + 1] = y; pos[k * 3 + 2] = z;
+        ys[k] = y;
+        uv[k * 2] = x * 0.24; uv[k * 2 + 1] = z * 0.24;
         if (m <= 0.01) tmpC.copy(rockC).multiplyScalar(0.8);
         else if (m < 0.055) tmpC.copy(rockC);
         else if (m < 0.135) tmpC.copy(rockC).lerp(sandC, (m - 0.055) / 0.08);
         else if (m < 0.25) tmpC.copy(sandC).lerp(snowA, (m - 0.135) / 0.115);
         else {
-          const n = Math.min(1, Math.max(0, 0.5 + 0.5 * Math.sin(x * 0.9 + 0.5) * Math.cos(z * 1.1 + 0.4)));
-          tmpC.copy(snowA).lerp(snowB, 0.35 + 0.55 * n);
+          const n = Math.min(1, Math.max(0, 0.5 + 0.5 * Math.sin(x * 0.9 + 0.5) * Math.cos(z * 1.1 + 0.4) + 0.22 * Math.sin(x * 2.3 + z * 1.7)));
+          tmpC.copy(snowA).lerp(snowB, 0.35 + 0.6 * n);
         }
         col[k * 3] = tmpC.r; col[k * 3 + 1] = tmpC.g; col[k * 3 + 2] = tmpC.b;
+      }
+    }
+    // exposed rock on steep slopes
+    const cellX = (bounds.maxX - bounds.minX) / segX, cellZ = (bounds.maxZ - bounds.minZ) / segZ;
+    for (let j = 0; j < nz; j++) {
+      for (let i = 0; i < nx; i++) {
+        const k = j * nx + i;
+        if (masks[k] <= 0.06) continue;
+        const il = Math.max(0, i - 1), ir = Math.min(nx - 1, i + 1);
+        const jl = Math.max(0, j - 1), jr = Math.min(nz - 1, j + 1);
+        const slope = Math.hypot((ys[j * nx + ir] - ys[j * nx + il]) / (2 * cellX), (ys[jr * nx + i] - ys[jl * nx + i]) / (2 * cellZ));
+        const t = Math.min(0.55, Math.max(0, (slope - 0.55) / 1.7));
+        if (t > 0) {
+          tmpC.copy(rockC).multiplyScalar(0.85);
+          tmpC.r = col[k * 3] + (tmpC.r - col[k * 3]) * t;
+          tmpC.g = col[k * 3 + 1] + (tmpC.g - col[k * 3 + 1]) * t;
+          tmpC.b = col[k * 3 + 2] + (tmpC.b - col[k * 3 + 2]) * t;
+          col[k * 3] = tmpC.r; col[k * 3 + 1] = tmpC.g; col[k * 3 + 2] = tmpC.b;
+        }
       }
     }
     for (let j = 0; j < segZ; j++) {
@@ -172,15 +293,44 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+    geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     geo.setIndex(indices);
     geo.computeVertexNormals();
-    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide });
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, map: snowMap, bumpMap: snowBump, bumpScale: 0.4, roughness: 0.9, metalness: 0, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.receiveShadow = true;
     return mesh;
   }
   scene.add(buildTerrain(mainMask, mainHeight, { minX: -11.5, maxX: 17, minZ: -10.2, maxZ: 9.6 }, 150, 110));
   scene.add(buildTerrain(isletMask, isletHeight, { minX: -20.2, maxX: -12.2, minZ: -2.2, maxZ: 4.6 }, 52, 44));
+
+  /* ---------- shoreline foam ---------- */
+  const foamRings = [];
+  function addFoamRing(maskFn, cx, cz, rx, rz, segments = 170) {
+    const pos = [], idx = [];
+    for (let i = 0; i <= segments; i++) {
+      const a = (i / segments) * Math.PI * 2;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      let lo = 0.2, hi = 1.45;
+      for (let it = 0; it < 15; it++) {
+        const mid = (lo + hi) / 2;
+        if (maskFn(cx + ca * rx * mid, cz + sa * rz * mid) > 0) lo = mid; else hi = mid;
+      }
+      const k = (lo + hi) / 2;
+      for (const off of [0.006, 0.015]) {
+        const kk = k + off;
+        pos.push(cx + ca * rx * kk, 0.015, cz + sa * rz * kk);
+      }
+      if (i < segments) { const a0 = i * 2; idx.push(a0, a0 + 1, a0 + 2, a0 + 1, a0 + 3, a0 + 2); }
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setIndex(idx); geo.computeVertexNormals();
+    const mat = new THREE.MeshBasicMaterial({ color: 0xb9d9e6, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(geo, mat); mesh.renderOrder = 1; scene.add(mesh); foamRings.push(mesh);
+  }
+  addFoamRing(mainMask, 2.5, -0.3, 12.9, 8.8);
+  addFoamRing(isletMask, -16.3, 1.15, 3.35, 2.7, 90);
 
   /* ---------- water ---------- */
   const waterUniforms = { uTime: { value: 0 }, uTint: { value: new THREE.Vector3(1, 1, 1) } };
@@ -238,30 +388,99 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   })();
 
   /* ---------- houses ---------- */
-  function makeHouse({ x, z, rot = 0, w = 1.6, h = 0.95, d = 1.25, body = 0xd9e3ea, roof = 0x3f7d77, roofH = 0.7, glow = 1.7, windows = 1, door = 0x24323c }) {
+  function addHouseWindow(g, wx, wy, wz, ww, wh, shutters) {
+    const glass = new THREE.Mesh(new THREE.PlaneGeometry(ww, wh), windowMat);
+    glass.position.set(wx, wy, wz + 0.012); g.add(glass);
+    const fr = 0.03;
+    addBox(g, ww + fr * 2, fr, 0.05, trimLightMat, wx, wy + wh / 2 + fr / 2, wz, false);
+    addBox(g, ww + fr * 2, fr, 0.05, trimLightMat, wx, wy - wh / 2 - fr / 2, wz, false);
+    addBox(g, fr, wh, 0.05, trimLightMat, wx - ww / 2 - fr / 2, wy, wz, false);
+    addBox(g, fr, wh, 0.05, trimLightMat, wx + ww / 2 + fr / 2, wy, wz, false);
+    addBox(g, ww + fr * 3, fr * 0.9, 0.075, trimLightMat, wx, wy - wh / 2 - fr * 1.5, wz + 0.025, false);
+    addBox(g, 0.018, wh, 0.035, M(0x4a3023, 0.8), wx, wy, wz + 0.018, false);
+    addBox(g, ww, 0.018, 0.035, M(0x4a3023, 0.8), wx, wy, wz + 0.018, false);
+    if (shutters) {
+      addBox(g, ww * 0.32, wh * 1.03, 0.045, shutterMat, wx - ww / 2 - ww * 0.24 - fr, wy, wz + 0.01, false);
+      addBox(g, ww * 0.32, wh * 1.03, 0.045, shutterMat, wx + ww / 2 + ww * 0.24 + fr, wy, wz + 0.01, false);
+    }
+    addGlow(g, wx, wy, wz + 0.34, Math.min(1.7, ww * 3.4 + 0.55), 0xffc27a, 0.55);
+  }
+
+  function makeHouse({ x, z, rot = 0, w = 1.6, h = 0.95, d = 1.25, body = 0xd9e3ea, roof = 0x3f7d77, roofH = 0.7, glow = 1.7, windows = 1, door = 0x3a2a22, wood = false, porch = false, chimney = false, shutters = true, dormer = false }) {
     const g = new THREE.Group();
     g.position.set(x, terrainY(x, z) - 0.04, z); g.rotation.y = rot;
-    addBox(g, w * 1.18, 0.26, d * 1.18, M(0x30434f, 0.95), 0, 0.04, 0);
-    const base = 0.16;
-    addBox(g, w, h, d, M(body, 0.86), 0, base + h / 2, 0);
-    const rg = gableMesh(w * 1.14, d * 1.14, roofH, M(roof, 0.78)); rg.position.y = base + h; g.add(rg);
-    const sg = gableMesh(w * 1.05, d * 1.06, roofH * 0.9, snowMat); sg.position.y = base + h + 0.04; g.add(sg);
-    addBox(g, w * 0.22, h * 0.44, 0.05, M(door, 0.8), -w * 0.24, base + h * 0.24, d / 2 + 0.03, false);
-    for (let i = 0; i < windows; i++) {
-      const wx = windows === 1 ? w * 0.2 : (i === 0 ? -w * 0.08 : w * 0.26);
-      const wy = base + h * 0.56;
-      const wz = d / 2 + 0.035;
-      const frame = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.24, h * 0.3), frameMat); frame.position.set(wx, wy, wz); g.add(frame);
-      const glass = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.19, h * 0.24), emitWarm); glass.position.set(wx, wy, wz + 0.008); g.add(glass);
-      addGlow(g, wx, wy, wz + 0.35, glow * 1.5, 0xffc27a, 0.58);
+    addBox(g, w * 1.18, 0.34, d * 1.18, stoneMat, 0, 0.02, 0);
+    addBox(g, w * 1.08, 0.14, d * 1.08, stoneMat, 0, 0.24, 0);
+    const base = 0.32;
+    addBox(g, 0.44, 0.11, 0.22, stoneMat, -w * 0.24, 0.1, d / 2 + 0.22, false);
+    addBox(g, 0.36, 0.1, 0.2, stoneMat, -w * 0.24, 0.2, d / 2 + 0.14, false);
+    const wallMat = wood ? woodWallMat : M(body, 0.86);
+    addBox(g, w, h, d, wallMat, 0, base + h / 2, 0);
+    [[-w / 2, -d / 2], [w / 2, -d / 2], [-w / 2, d / 2], [w / 2, d / 2]].forEach(([qx, qz]) => addBox(g, 0.075, h + 0.02, 0.075, trimLightMat, qx, base + h / 2, qz, false));
+    addBox(g, w * 1.04, 0.06, d * 1.04, roofWoodMat, 0, base + h - 0.02, 0, false);
+    const rg = gableMesh(w * 1.2, d * 1.2, roofH, M(roof, 0.8)); rg.position.y = base + h + 0.02; g.add(rg);
+    const sg = gableMesh(w * 1.09, d * 1.1, roofH * 0.87, snowMat); sg.position.y = base + h + 0.075; g.add(sg);
+    const ridge = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, d * 1.22, 8), M(0xe3edf4, 0.72));
+    ridge.rotation.x = Math.PI / 2; ridge.position.set(0, base + h + roofH * 0.87 + 0.08, 0); ridge.castShadow = true; g.add(ridge);
+    for (let i = 0; i < 7; i++) {
+      const ix = -w * 0.48 + (i / 6) * w * 0.96;
+      const len = 0.12 + ((i * 37) % 5) * 0.035;
+      const ice = new THREE.Mesh(new THREE.ConeGeometry(0.025, len, 5), iceMat);
+      ice.position.set(ix, base + h - 0.02 - len / 2, d / 2 * 1.1 + 0.015); ice.rotation.x = Math.PI; g.add(ice);
     }
-    addGlow(g, 0, base + h * 0.5, d / 2 + 0.5, glow * 2.1, 0xffb96d, 0.3);
+    // door
+    addBox(g, w * 0.22, h * 0.5, 0.05, woodMat, -w * 0.24, base + h * 0.25, d / 2 + 0.025, false);
+    addBox(g, w * 0.27, h * 0.04, 0.06, trimLightMat, -w * 0.24, base + h * 0.51, d / 2 + 0.03, false);
+    addBox(g, w * 0.04, h * 0.5, 0.06, trimLightMat, -w * 0.24 - w * 0.135, base + h * 0.25, d / 2 + 0.03, false);
+    addBox(g, w * 0.04, h * 0.5, 0.06, trimLightMat, -w * 0.24 + w * 0.135, base + h * 0.25, d / 2 + 0.03, false);
+    const knob = new THREE.Mesh(new THREE.SphereGeometry(0.028, 8, 6), M(0xd8b67a, 0.3, 0.8)); knob.position.set(-w * 0.24 + w * 0.07, base + h * 0.24, d / 2 + 0.065); g.add(knob);
+    const doorGlass = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.1, h * 0.13), windowMat); doorGlass.position.set(-w * 0.24, base + h * 0.36, d / 2 + 0.055); g.add(doorGlass);
+    // windows
+    const winW = w * 0.19, winH = h * 0.3;
+    for (let i = 0; i < windows; i++) {
+      const wx = windows === 1 ? w * 0.22 : (i === 0 ? -w * 0.05 : w * 0.27);
+      addHouseWindow(g, wx, base + h * 0.56, d / 2 + 0.035, winW, winH, shutters);
+    }
+    // porch
+    if (porch) {
+      const pW = w * 0.92, pD = 0.42;
+      addBox(g, pW, 0.08, pD, woodMat, 0, 0.23, d / 2 + pD / 2, false);
+      const pr = addBox(g, pW * 1.04, 0.06, pD * 1.12, snowMat, 0, base + h * 0.86, d / 2 + pD / 2, false); pr.rotation.x = -0.1;
+      [-pW / 2 + 0.07, pW / 2 - 0.07].forEach((px) => addCyl(g, 0.032, 0.042, h * 0.82, 6, woodTrimMat, px, base + h * 0.42, d / 2 + pD - 0.04));
+      for (let i = 0; i < 5; i++) {
+        const qx = -pW / 2 + (i / 4) * pW;
+        if (Math.abs(qx + w * 0.24) < 0.26) continue;
+        addCyl(g, 0.016, 0.02, 0.3, 5, woodTrimMat, qx, 0.55, d / 2 + pD - 0.04, false);
+      }
+      addBox(g, pW * 0.9, 0.03, 0.03, woodTrimMat, 0, 0.7, d / 2 + pD - 0.04, false);
+      addGlow(g, -w * 0.02, base + h * 0.72, d / 2 + pD * 0.62, 1.25, 0xffc27a, 0.5);
+    }
+    // dormer
+    if (dormer) {
+      const dg = new THREE.Group(); dg.position.set(w * 0.08, base + h + roofH * 0.42, d * 0.24); g.add(dg);
+      addBox(dg, 0.46, 0.32, 0.3, M(body, 0.86), 0, 0.16, 0);
+      const dr = gableMesh(0.56, 0.36, 0.26, M(roof, 0.8)); dr.position.y = 0.32; dg.add(dr);
+      const ds = gableMesh(0.52, 0.38, 0.23, snowMat); ds.position.y = 0.36; dg.add(ds);
+      const dw = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), windowMat); dw.position.set(0, 0.17, 0.155); dg.add(dw);
+      addGlow(dg, 0, 0.17, 0.4, 0.9, 0xffc27a, 0.5);
+    }
+    // chimney
+    if (chimney) {
+      addBox(g, 0.26, roofH * 0.95 + 0.42, 0.26, stoneMat, -w * 0.27, base + h + roofH * 0.55, -d * 0.12);
+      addBox(g, 0.34, 0.09, 0.34, M(0xeaf3f9, 0.7), -w * 0.27, base + h + roofH * 1.03 + 0.21, -d * 0.12, false);
+      const smokeMat = new THREE.MeshBasicMaterial({ color: 0xdfe9f0, transparent: true, opacity: 0.25, depthWrite: false });
+      [[0.02, 0.32, 0, 0.13], [0.1, 0.58, 0.05, 0.19], [0.22, 0.9, 0.1, 0.25]].forEach(([dx, dy, dz, r]) => {
+        const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), smokeMat);
+        s.position.set(-w * 0.27 + dx, base + h + roofH * 1.05 + 0.3 + dy, -d * 0.12 + dz); g.add(s);
+      });
+    }
+    addGlow(g, 0, base + h * 0.5, d / 2 + 0.55, glow * 2.2, 0xffb96d, 0.32);
     scene.add(g);
     return g;
   }
 
   /* 0 — harbor cottage */
-  makeHouse({ x: -16.95, z: 0.55, rot: 0.12, w: 1.35, h: 0.88, d: 1.1, body: 0xdde7ee, roof: 0xc67c86, roofH: 0.66, glow: 1.5 });
+  makeHouse({ x: -16.95, z: 0.55, rot: 0.12, w: 1.35, h: 0.88, d: 1.1, body: 0xdde7ee, roof: 0xc67c86, roofH: 0.66, glow: 1.5, shutters: true });
   // dock
   (() => {
     const dock = new THREE.Group(); scene.add(dock);
@@ -291,22 +510,43 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   (() => {
     const x = -7.4, z = 4.2, y = terrainY(x, z) - 0.05;
     const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = 0.15; scene.add(g);
-    addCyl(g, 1.9, 2.0, 0.26, 32, M(0x8b6a52, 0.85), 0, 0.14, 0);
-    addCyl(g, 1.55, 1.55, 0.05, 32, M(0x4f3d30, 0.7, 0, 0x22160b, 0.4), 0, 0.3, 0);
-    for (let i = 0; i < 6; i++) {
-      const a = (i / 6) * Math.PI * 2 + 0.26;
-      addCyl(g, 0.055, 0.075, 1.75, 8, M(0xf0e5cf, 0.75), Math.cos(a) * 1.58, 1.14, Math.sin(a) * 1.58);
+    addCyl(g, 2.06, 2.14, 0.16, 32, stoneMat, 0, 0.07, 0);
+    addCyl(g, 1.9, 2.0, 0.22, 32, M(0x8b6a52, 0.85), 0, 0.2, 0);
+    addCyl(g, 1.55, 1.55, 0.05, 32, M(0x4f3d30, 0.7, 0, 0x22160b, 0.5), 0, 0.34, 0);
+    addBox(g, 1.3, 0.1, 0.34, stoneMat, 0, 0.03, 2.25, false);
+    addBox(g, 1.0, 0.1, 0.28, stoneMat, 0, 0.12, 2.1, false);
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2 + 0.26;
+      const cx = Math.cos(a) * 1.58, cz = Math.sin(a) * 1.58;
+      addCyl(g, 0.055, 0.075, 1.7, 8, M(0xf0e5cf, 0.75), cx, 1.19, cz);
+      addCyl(g, 0.085, 0.085, 0.07, 8, trimLightMat, cx, 2.04, cz, false);
+      addCyl(g, 0.09, 0.095, 0.07, 8, trimLightMat, cx, 0.38, cz, false);
     }
     const canopyGeo = new THREE.SphereGeometry(1.96, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2);
     const canopyMat = new THREE.MeshStandardMaterial({ color: 0xf3dfb9, roughness: 0.62, metalness: 0.08, side: THREE.DoubleSide, emissive: 0x4a3418, emissiveIntensity: 0.3 });
     const canopy = new THREE.Mesh(canopyGeo, canopyMat); canopy.scale.y = 0.56; canopy.position.y = 2.02; canopy.castShadow = true; g.add(canopy);
     const rim = new THREE.Mesh(new THREE.TorusGeometry(1.93, 0.06, 8, 40), M(0xc67c86, 0.7)); rim.rotation.x = Math.PI / 2; rim.position.y = 2.03; g.add(rim);
+    for (let i = 0; i < 8; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(1.955, 0.026, 5, 34, Math.PI), M(0xd9b987, 0.55, 0.15));
+      rib.position.y = 2.02; rib.scale.y = 0.56; rib.rotation.y = (i / 8) * Math.PI; g.add(rib);
+    }
+    const snowCap = new THREE.Mesh(new THREE.ConeGeometry(1.0, 0.3, 24), snowMat); snowCap.position.y = 3.14; snowCap.castShadow = true; g.add(snowCap);
+    const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.12, 0), emitWarm); finial.position.y = 3.42; finial.scale.set(1, 1.6, 0.5); g.add(finial);
+    addGlow(g, 0, 3.4, 0, 1.4, 0xffd58a, 0.75);
     for (let i = 0; i < 14; i++) {
       const a = (i / 14) * Math.PI * 2;
       const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 6), emitSoft);
       b.position.set(Math.cos(a) * 1.93, 1.98, Math.sin(a) * 1.93); g.add(b);
     }
-    addGlow(g, 0, 1.15, 0, 5.2, 0xffbf7a, 0.42);
+    // velvet backdrop with pleats
+    const curtain = addBox(g, 2.65, 1.4, 0.08, M(0x7e3b4c, 0.95), 0, 1.07, -0.74, false);
+    for (let i = -5; i <= 5; i++) addBox(g, 0.07, 1.36, 0.1, M(i % 2 === 0 ? 0x8c4558 : 0x6c3140, 0.95), i * 0.23, 1.07, -0.71, false);
+    addBox(g, 2.78, 0.085, 0.14, M(0xd8b67a, 0.5, 0.3), 0, 1.78, -0.72, false);
+    // hanging lantern
+    addCyl(g, 0.012, 0.012, 0.8, 4, M(0x3b3128, 0.8), 0, 2.3, 0, false);
+    const lantern = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10), emitSoft); lantern.position.y = 1.92; g.add(lantern);
+    addGlow(g, 0, 1.92, 0, 2.2, 0xffcc86, 0.55);
+    addGlow(g, 0, 1.15, 0, 5.2, 0xffbf7a, 0.38);
     // a few tiny audience stones / seats in front
     for (let i = -2; i <= 2; i++) {
       addCyl(g, 0.14, 0.16, 0.18, 8, M(0x6a7f8c, 0.9), i * 0.62, 0.04, 2.35 + Math.abs(i) * 0.08, false);
@@ -315,7 +555,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
 
   /* 2 — record shop */
   (() => {
-    const g = makeHouse({ x: -3.6, z: 0.3, rot: 0.1, w: 1.6, h: 0.92, d: 1.25, body: 0xdce6ed, roof: 0x3f7d77, roofH: 0.66, glow: 1.9, windows: 1 });
+    const g = makeHouse({ x: -3.6, z: 0.3, rot: 0.1, w: 1.6, h: 0.92, d: 1.25, body: 0xdce6ed, roof: 0x3f7d77, roofH: 0.66, glow: 1.9, windows: 1, porch: true, shutters: false });
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.05, 24), M(0x131e25, 0.5, 0.2));
     disc.rotation.x = Math.PI / 2; disc.position.set(0.42, 1.02, 0.67); g.add(disc);
     const label = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.06, 16), M(0xf4e3c2, 0.7));
@@ -325,7 +565,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
 
   /* 3 — photo gallery */
   (() => {
-    const g = makeHouse({ x: 4.2, z: -4.2, rot: -0.08, w: 1.85, h: 0.95, d: 1.3, body: 0xe8eff3, roof: 0xc67c86, roofH: 0.72, glow: 2.0, windows: 1 });
+    const g = makeHouse({ x: 4.2, z: -4.2, rot: -0.08, w: 1.85, h: 0.95, d: 1.3, body: 0xe8eff3, roof: 0xc67c86, roofH: 0.72, glow: 2.0, windows: 2, porch: true, shutters: true, dormer: true });
     [-0.52, 0, 0.52].forEach((wx, i) => {
       addBox(g, 0.34, 0.42, 0.04, frameMat, wx, 1.32, 0.67, false);
       const glass = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 0.32), new THREE.MeshBasicMaterial({ color: i === 1 ? 0xffd480 : 0xa7cfe3, toneMapped: false }));
@@ -376,14 +616,10 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
 
   /* 5 — winter cabin */
   (() => {
-    const g = makeHouse({ x: 7.3, z: 1.6, rot: -0.06, w: 2.0, h: 1.05, d: 1.5, body: 0x7c5c45, roof: 0x4f3a2d, roofH: 0.8, glow: 2.4, windows: 2 });
-    addBox(g, 0.26, 0.9, 0.26, M(0x4a3b34, 0.9), -0.52, 2.05, -0.18);
-    const smokeMat = new THREE.MeshBasicMaterial({ color: 0xdfe9f0, transparent: true, opacity: 0.28, depthWrite: false });
-    [[0, 2.7, 0, 0.2], [0.12, 3.05, 0.05, 0.28], [0.28, 3.45, 0.1, 0.35]].forEach(([dx, y, dz, r]) => {
-      const s = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), smokeMat); s.position.set(-0.52 + dx, y, -0.18 + dz); g.add(s);
-    });
+    const g = makeHouse({ x: 7.3, z: 1.6, rot: -0.06, w: 2.0, h: 1.05, d: 1.5, body: 0x7c5c45, roof: 0x4f3a2d, roofH: 0.8, glow: 2.4, windows: 2, wood: true, porch: true, chimney: true, shutters: false });
   })();
 
+  let lighthouseBeam = null;
   /* 6 — observatory + lighthouse */
   (() => {
     const x = 11.1, z = -3.2, y = terrainY(x, z);
@@ -392,25 +628,53 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     addCyl(g, 1.02, 1.02, 0.12, 20, M(0x4b6372, 0.8), 0, 1.1, 0);
     const dome = new THREE.Mesh(new THREE.SphereGeometry(1.0, 26, 16, 0, Math.PI * 2, 0, Math.PI / 2), M(0x9fc7da, 0.38, 0.22));
     dome.position.y = 1.14; dome.castShadow = true; g.add(dome);
+    for (let i = 0; i < 6; i++) {
+      const rib = new THREE.Mesh(new THREE.TorusGeometry(1.006, 0.018, 5, 30, Math.PI), M(0x6f99ae, 0.45, 0.3));
+      rib.position.y = 1.14; rib.rotation.y = (i / 6) * Math.PI; g.add(rib);
+    }
     addBox(g, 0.18, 0.62, 0.05, darkMat, 0, 1.55, 0.86, false);
     const scope = addCyl(g, 0.09, 0.11, 1.25, 10, M(0x3b4a55, 0.5, 0.35), 0.3, 2.0, 0.28);
     scope.rotation.z = -0.72; scope.rotation.x = 0.25;
-    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.42), emitWarm); win.position.set(0, 0.6, 1.02); g.add(win);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.06, 12), M(0xd8b67a, 0.4, 0.5)); lens.position.set(0.72, 2.31, 0.36); lens.rotation.z = -0.72; lens.rotation.x = 0.25; g.add(lens);
+    const win = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.42), windowMat); win.position.set(0, 0.6, 1.02); g.add(win);
     addGlow(g, 0, 0.62, 1.4, 2.0, 0xffc680, 0.55);
+    // little stone terrace
+    addCyl(g, 1.15, 1.2, 0.12, 20, stoneMat, 0, 0.0, 0, false);
     // lighthouse
     const lx = 12.9, lz = -0.4, ly = terrainY(lx, lz);
     const l = new THREE.Group(); l.position.set(lx, ly - 0.05, lz); scene.add(l);
-    addCyl(l, 0.4, 0.52, 2.5, 16, M(0xeef3f7, 0.7), 0, 1.25, 0);
-    addCyl(l, 0.445, 0.47, 0.42, 16, M(0xc67c86, 0.8), 0, 1.2, 0);
-    addCyl(l, 0.5, 0.5, 0.12, 16, M(0x394b57, 0.8), 0, 2.56, 0);
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.3, 0.42, 12), emitSoft); lamp.position.y = 2.82; l.add(lamp);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 16), M(0xc67c86, 0.8)); roof.position.y = 3.26; roof.castShadow = true; l.add(roof);
+    addCyl(l, 0.52, 0.62, 0.35, 16, stoneMat, 0, 0.17, 0);
+    addCyl(l, 0.38, 0.5, 2.25, 18, M(0xeef3f7, 0.7), 0, 1.47, 0);
+    addCyl(l, 0.43, 0.47, 0.42, 18, M(0xc67c86, 0.8), 0, 1.24, 0);
+    addCyl(l, 0.5, 0.5, 0.12, 16, M(0x394b57, 0.8), 0, 2.6, 0);
+    // gallery rail
+    for (let i = 0; i < 10; i++) {
+      const a = (i / 10) * Math.PI * 2;
+      addCyl(l, 0.012, 0.014, 0.24, 4, M(0x394b57, 0.7), Math.cos(a) * 0.46, 2.74, Math.sin(a) * 0.46, false);
+    }
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.022, 5, 24), M(0x394b57, 0.7)); rail.rotation.x = Math.PI / 2; rail.position.y = 2.86; l.add(rail);
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.28, 0.38, 12), emitSoft); lamp.position.y = 2.82; l.add(lamp);
+    for (let i = 0; i < 4; i++) { const a = (i / 4) * Math.PI * 2 + 0.4; addBox(l, 0.035, 0.42, 0.035, M(0x394b57, 0.75), Math.cos(a) * 0.27, 2.82, Math.sin(a) * 0.27, false); }
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(0.4, 0.5, 18), M(0xc67c86, 0.8)); roof.position.y = 3.27; roof.castShadow = true; l.add(roof);
+    const roofSnow = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.3, 18), snowMat); roofSnow.position.y = 3.43; l.add(roofSnow);
     addGlow(l, 0, 2.82, 0, 2.6, 0xffdba2, 0.7);
+    // rotating light beams
+    lighthouseBeam = new THREE.Group(); lighthouseBeam.position.set(lx, ly - 0.05 + 2.82, lz); scene.add(lighthouseBeam);
+    const beamGeo = new THREE.ConeGeometry(0.9, 7.5, 18, 1, true);
+    beamGeo.translate(0, -3.75, 0); beamGeo.rotateZ(Math.PI / 2);
+    const beamMat = new THREE.MeshBasicMaterial({ color: 0xffe2ad, transparent: true, opacity: 0.085, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending });
+    const beam1 = new THREE.Mesh(beamGeo, beamMat); lighthouseBeam.add(beam1);
+    const beam2 = new THREE.Mesh(beamGeo, beamMat); beam2.rotation.y = Math.PI; lighthouseBeam.add(beam2);
   })();
+
+  /* warm reflections on water */
+  [[-17.7, 5.4, 3.2, 0.8, 0xffc27a, 0.3], [-19.1, 4.9, 2.0, 0.55, 0xffc27a, 0.25], [15.8, 2.0, 2.8, 0.7, 0xffd18f, 0.24], [-7.4, 8.7, 3.0, 0.7, 0xffbf7a, 0.2]].forEach(([x, z, w, h, c, o]) => {
+    const sp = addGlow(scene, x, 0.05, z, 1, c, o); sp.scale.set(w, h, 1); sp.renderOrder = 1;
+  });
 
   /* 7 — notebook shop */
   (() => {
-    const g = makeHouse({ x: -0.7, z: 2.1, rot: 0.06, w: 1.4, h: 0.92, d: 1.15, body: 0x2f5166, roof: 0x7d5a78, roofH: 0.64, glow: 1.8, windows: 1 });
+    const g = makeHouse({ x: -0.7, z: 2.1, rot: 0.06, w: 1.4, h: 0.92, d: 1.15, body: 0x2f5166, roof: 0x7d5a78, roofH: 0.64, glow: 1.8, windows: 1, wood: true, shutters: false });
     addBox(g, 0.42, 0.3, 0.05, frameMat, 0.4, 1.32, 0.62, false);
     [-0.07, 0, 0.07].forEach((dy) => addBox(g, 0.28, 0.025, 0.02, M(0x55626c, 0.8), 0.4, 1.32 + dy, 0.65, false));
     addGlow(g, 0.4, 1.32, 0.85, 1.2, 0xffd9a0, 0.45);
@@ -469,21 +733,160 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     addGlow(g, 0, 1.02, 0, 1.25, 0xffc680, 0.68);
   });
 
+  /* ---------- entrance arch from the bridge ---------- */
+  (() => {
+    const ax = -9.15, az = 1.15, baseY = terrainY(ax, az);
+    [-0.72, 0.72].forEach((dz) => {
+      addCyl(scene, 0.06, 0.078, 1.5, 7, woodMat, ax, baseY + 0.75, az + dz);
+      addCyl(scene, 0.12, 0.14, 0.14, 8, stoneMat, ax, terrainY(ax, az + dz) + 0.04, az + dz, false);
+    });
+    const arcWood = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.04, 6, 26, Math.PI), woodMat);
+    arcWood.rotation.y = Math.PI / 2; arcWood.position.set(ax, baseY + 1.5, az); arcWood.castShadow = true; scene.add(arcWood);
+    const arcSnow = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.058, 6, 26, Math.PI), snowMat);
+    arcSnow.rotation.y = Math.PI / 2; arcSnow.position.set(ax, baseY + 1.535, az); scene.add(arcSnow);
+    for (let i = 0; i <= 16; i++) {
+      const th = (i / 16) * Math.PI;
+      const z = az - 0.72 * Math.cos(th), y = baseY + 1.45 + 0.72 * Math.sin(th);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.042, 6, 5), i % 3 === 0 ? emitWarm : emitSoft);
+      b.position.set(ax - 0.07, y, z); scene.add(b);
+      if (i % 4 === 0) addGlow(scene, ax - 0.07, y, z, 0.6, 0xffcb80, 0.5);
+    }
+    const sign = addBox(scene, 0.56, 0.2, 0.045, M(0x2f5166, 0.75), ax + 0.05, baseY + 1.4, az, false);
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), emitWarm); star.position.set(ax + 0.08, baseY + 1.4, az); star.scale.set(0.55, 1, 1); scene.add(star);
+  })();
+
+  /* ---------- 广场：圣诞树、串灯、长椅、围栏、小物 ---------- */
+  const PLAZA = { x: 3.3, z: -1.3 };
+  (() => {
+    const tx = PLAZA.x, tz = PLAZA.z, ty = terrainY(tx, tz);
+    const g = new THREE.Group(); g.position.set(tx, ty, tz); scene.add(g);
+    addCyl(g, 1.36, 1.46, 0.16, 32, stoneMat, 0, 0.0, 0, false);
+    const snowRing = new THREE.Mesh(new THREE.TorusGeometry(1.08, 0.11, 8, 36), snowMat); snowRing.rotation.x = Math.PI / 2; snowRing.position.y = 0.1; g.add(snowRing);
+    addCyl(g, 0.12, 0.17, 1.05, 8, woodMat, 0, 0.62, 0);
+    const green = M(0x1c4b44, 0.9);
+    [[0.98, 1.1, 1.02], [0.8, 0.95, 1.42], [0.62, 0.85, 1.82], [0.44, 0.75, 2.19], [0.27, 0.62, 2.5]].forEach(([r, hh, y]) => {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 11), green); c.position.y = y; c.castShadow = true; c.receiveShadow = true; g.add(c);
+      const s = new THREE.Mesh(new THREE.ConeGeometry(r * 0.62, hh * 0.4, 11), snowMat); s.position.y = y + hh * 0.31; g.add(s);
+    });
+    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), emitWarm); star.position.y = 2.98; star.scale.set(1, 1.55, 0.5); star.rotation.y = 0.4; g.add(star);
+    addGlow(g, 0, 2.98, 0, 1.8, 0xffd58a, 0.8);
+    for (let i = 0; i < 74; i++) {
+      const t = i / 73, y = 0.58 + t * 2.24, rad = 0.93 * (1 - t * 0.82), a = t * Math.PI * 2 * 4.4;
+      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.045, 6, 5), i % 6 === 0 ? emitWarm : emitSoft);
+      bulb.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(bulb);
+      if (i % 8 === 0) addGlow(g, bulb.position.x, y, bulb.position.z, 0.62, 0xffca7a, 0.5);
+    }
+    const ornamentCols = [0xc67c86, 0xd8b67a, 0xf4efe4, 0x7da9b8, 0xa56b8a];
+    for (let i = 0; i < 28; i++) {
+      const t = (i + 0.5) / 28, y = 0.72 + t * 1.86, rad = 0.8 * (1 - t * 0.8), a = i * 2.37;
+      const o = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), M(ornamentCols[i % ornamentCols.length], 0.3, 0.4));
+      o.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(o);
+    }
+    [[-0.55, 0, 0.3, 0.38, 0.28, 0.3, 0xc67c86], [0.42, 0, 0.42, 0.3, 0.24, 0.28, 0xd8b67a], [0.05, 0, 0.66, 0.26, 0.22, 0.26, 0x3f7d77]].forEach(([gx, gy, gz, gw, gh, gd, col]) => {
+      addBox(g, gw, gh, gd, M(col, 0.8), gx, gy + gh / 2, gz, false);
+      addBox(g, gw * 0.14, gh + 0.015, gd + 0.015, M(0xf1d9a8, 0.8), gx, gy + gh / 2, gz, false);
+      addBox(g, gw * 0.5, 0.035, gd + 0.025, M(0xf1d9a8, 0.8), gx, gy + gh + 0.02, gz, false);
+    });
+    addGlow(g, 0, 1.6, 0, 5.9, 0xffc27a, 0.24);
+    const treeLight = new THREE.PointLight(0xffbf7a, 20, 6.5, 2); treeLight.position.set(tx, ty + 2.0, tz); scene.add(treeLight);
+  })();
+  // extra plaza lamps
+  [[1.55, -2.45], [5.05, -2.65], [4.95, 0.35], [1.9, 0.45]].forEach(([x, z]) => {
+    const y = terrainY(x, z); const g = new THREE.Group(); g.position.set(x, y, z); scene.add(g);
+    addCyl(g, 0.03, 0.045, 1.08, 6, M(0x394b57, 0.85), 0, 0.54, 0, false);
+    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8), emitSoft); bulb.position.y = 1.1; g.add(bulb);
+    addGlow(g, 0, 1.1, 0, 1.4, 0xffc680, 0.68);
+  });
+  // string lights
+  function addStringLights(a, b, count = 22, sag = 0.34) {
+    const [x1, z1, h1] = a, [x2, z2, h2] = b;
+    const g = new THREE.Group();
+    const geo = new THREE.SphereGeometry(0.055, 6, 5);
+    const inst = new THREE.InstancedMesh(geo, emitSoft, count);
+    const dummy = new THREE.Object3D();
+    for (let i = 0; i < count; i++) {
+      const t = i / (count - 1);
+      const x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t;
+      const y = terrainY(x, z) + h1 + (h2 - h1) * t - Math.sin(t * Math.PI) * sag;
+      dummy.position.set(x, y, z); dummy.updateMatrix(); inst.setMatrixAt(i, dummy.matrix);
+      if (i % 5 === 0) addGlow(g, x, y, z, 0.7, 0xffcd85, 0.45);
+    }
+    inst.castShadow = false; g.add(inst); scene.add(g);
+    // thin wire
+    const curve = new THREE.CatmullRomCurve3([0, 0.25, 0.5, 0.75, 1].map((t) => {
+      const x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t;
+      return new THREE.Vector3(x, terrainY(x, z) + h1 + (h2 - h1) * t - Math.sin(t * Math.PI) * sag, z);
+    }));
+    const wire = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.012, 4, false), M(0x2d3d44, 0.8)); scene.add(wire);
+  }
+  addStringLights([-5.3, 2.6, 1.02], [-3.25, 0.9, 1.85], 20, 0.34);
+  addStringLights([2.4, 1.5, 1.02], [6.4, 2.0, 1.82], 26, 0.44);
+  addStringLights([5.9, -1.5, 1.02], [4.85, -3.4, 1.85], 18, 0.3);
+  // fence
+  function addFence(x1, z1, x2, z2) {
+    const len = Math.hypot(x2 - x1, z2 - z1), n = Math.max(2, Math.round(len / 0.42)), ang = Math.atan2(z2 - z1, x2 - x1);
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, x = x1 + (x2 - x1) * t, z = z1 + (z2 - z1) * t, y = terrainY(x, z);
+      addCyl(scene, 0.028, 0.038, 0.46, 5, woodTrimMat, x, y + 0.23, z, false);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.052, 6, 5), snowMat); cap.position.set(x, y + 0.48, z); cap.scale.y = 0.55; scene.add(cap);
+    }
+    [0.2, 0.36].forEach((h) => {
+      const mx = (x1 + x2) / 2, mz = (z1 + z2) / 2;
+      const rail = addBox(scene, len, 0.032, 0.038, woodTrimMat, mx, terrainY(mx, mz) + h, mz, false); rail.rotation.y = -ang;
+    });
+  }
+  addFence(8.55, 0.7, 8.92, 2.6); addFence(8.92, 2.6, 7.95, 3.1);
+  addFence(2.85, -5.02, 5.35, -5.02);
+  // bench
+  function addBench(x, z, rot) {
+    const g = new THREE.Group(); g.position.set(x, terrainY(x, z), z); g.rotation.y = rot; scene.add(g);
+    addBox(g, 0.74, 0.06, 0.28, woodMat, 0, 0.32, 0, true);
+    addBox(g, 0.74, 0.28, 0.055, woodMat, 0, 0.55, -0.15, true);
+    [-0.28, 0.28].forEach((lx) => { addBox(g, 0.055, 0.32, 0.26, woodTrimMat, lx, 0.16, 0, false); });
+    addBox(g, 0.74, 0.035, 0.28, snowMat, 0, 0.36, 0.02, false);
+    addBox(g, 0.74, 0.035, 0.06, snowMat, 0, 0.7, -0.16, false);
+  }
+  addBench(1.75, -1.35, Math.PI / 2);
+  addBench(3.35, 0.25, Math.PI);
+  // crates & barrels near harbor
+  [[-17.3, 1.65, 0.36, 0xc67c86], [-17.05, 1.95, 0.28, 0x3f7d77]].forEach(([x, z, s, c]) => {
+    const y = terrainY(x, z); addBox(scene, s, s * 0.9, s, woodMat, x, y + s * 0.45, z, true);
+    addBox(scene, s * 1.05, 0.035, s * 1.05, M(c, 0.8), x, y + s * 0.9, z, false);
+  });
+  [[-17.75, 1.35], [-16.55, 1.95]].forEach(([x, z]) => {
+    const y = terrainY(x, z); addCyl(scene, 0.16, 0.19, 0.4, 12, woodMat, x, y + 0.2, z, true);
+    addCyl(scene, 0.175, 0.185, 0.04, 12, M(0x2f3a40, 0.6, 0.3), x, y + 0.12, z, false);
+    addCyl(scene, 0.175, 0.185, 0.04, 12, M(0x2f3a40, 0.6, 0.3), x, y + 0.3, z, false);
+  });
+  // mailbox & signpost
+  (() => {
+    const x = -16.15, z = 1.95, y = terrainY(x, z);
+    addCyl(scene, 0.035, 0.045, 0.72, 6, woodMat, x, y + 0.36, z, false);
+    addBox(scene, 0.26, 0.2, 0.4, M(0xc67c86, 0.7), x, y + 0.78, z, false);
+    addBox(scene, 0.3, 0.045, 0.44, snowMat, x, y + 0.9, z, false);
+    const sx = -8.35, sz = 2.75, sy = terrainY(sx, sz);
+    addCyl(scene, 0.045, 0.06, 1.1, 6, woodMat, sx, sy + 0.55, sz, false);
+    const a1 = addBox(scene, 0.62, 0.15, 0.045, woodTrimMat, sx + 0.18, sy + 0.85, sz, false); a1.rotation.y = 0.25; a1.rotation.z = -0.08;
+    const a2 = addBox(scene, 0.52, 0.14, 0.045, woodTrimMat, sx - 0.12, sy + 0.62, sz + 0.05, false); a2.rotation.y = -0.3; a2.rotation.z = 0.08;
+    addBox(scene, 0.2, 0.05, 0.2, snowMat, sx, sy + 1.12, sz, false);
+  })();
+
   /* ---------- trees (instanced) ---------- */
   {
     const rng = (() => { let s = 20270101; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
     const trees = [];
     let guard = 0;
-    while (trees.length < 84 && guard++ < 5000) {
+    while (trees.length < 108 && guard++ < 6000) {
       const x = -10.5 + rng() * 26, z = -9.2 + rng() * 18;
       const m = mainMask(x, z);
       if (m < 0.2) continue;
       if (nearSite(x, z, 2.05)) continue;
+      if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 < 2.15 * 2.15) continue;
       if (x > 9.8 && z < -1.5) continue;
       trees.push({ x, z, s: 0.62 + rng() * 0.55, r: rng() * Math.PI * 2 });
     }
     guard = 0; let isletTrees = 0;
-    while (isletTrees < 6 && guard++ < 600) {
+    while (isletTrees < 7 && guard++ < 600) {
       const x = -19.2 + rng() * 6.0, z = -1.6 + rng() * 5.2;
       if (isletMask(x, z) < 0.22) continue;
       if ((x + 16.95) ** 2 + (z - 0.55) ** 2 < 2.2 * 2.2) continue;
@@ -504,7 +907,44 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
       trunkIM.setMatrixAt(i, dummy.matrix); aIM.setMatrixAt(i, dummy.matrix); bIM.setMatrixAt(i, dummy.matrix); cIM.setMatrixAt(i, dummy.matrix);
     });
     [trunkIM, aIM, bIM, cIM].forEach((im) => { im.castShadow = true; im.receiveShadow = true; scene.add(im); });
+
+    // snow-covered bushes
+    const bushPos = []; let bg = 0;
+    while (bushPos.length < 44 && bg++ < 3000) {
+      const x = -10 + rng() * 25, z = -8.8 + rng() * 17;
+      if (mainMask(x, z) < 0.26) continue;
+      if (nearSite(x, z, 1.8)) continue;
+      if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 < 2.0 * 2.0) continue;
+      bushPos.push({ x, z, s: 0.55 + rng() * 0.65, r: rng() * 6.28 });
+    }
+    const bushIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.4, 7, 5), M(0x1c463f, 0.92), bushPos.length);
+    const bushCapIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.37, 7, 5), snowMat, bushPos.length);
+    const bd = new THREE.Object3D();
+    bushPos.forEach((b, i) => {
+      bd.position.set(b.x, terrainY(b.x, b.z) + 0.08 * b.s, b.z); bd.rotation.set(0, b.r, 0); bd.scale.set(b.s, b.s * 0.62, b.s); bd.updateMatrix(); bushIM.setMatrixAt(i, bd.matrix);
+      bd.position.y += 0.2 * b.s; bd.scale.set(b.s * 0.94, b.s * 0.35, b.s * 0.94); bd.updateMatrix(); bushCapIM.setMatrixAt(i, bd.matrix);
+    });
+    [bushIM, bushCapIM].forEach((im) => { im.castShadow = true; im.receiveShadow = true; scene.add(im); });
   }
+  // a few frosted bare trees
+  (() => {
+    function addBareTree(x, z, s = 1) {
+      if (mainMask(x, z) < 0.15) return;
+      const g = new THREE.Group(); g.position.set(x, terrainY(x, z), z); g.scale.setScalar(s); scene.add(g);
+      addCyl(g, 0.055, 0.095, 1.15, 6, M(0x4a3a2e, 0.9), 0, 0.58, 0);
+      const branchDefs = [[-0.38, 0.92, 0.5, -0.6, 0.1], [0.42, 1.02, 0.55, 0.55, -0.2], [-0.2, 1.18, 0.42, -0.35, 0.5], [0.25, 1.3, 0.45, 0.45, 0.3], [0.02, 1.22, 0.4, -0.05, -0.55]];
+      branchDefs.forEach(([bx, by, len, rz, rx]) => {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.035, len, 5), M(0x4a3a2e, 0.9));
+        b.position.set(bx * 0.5, by, 0.05); b.rotation.set(rx, 0, rz); b.castShadow = true; g.add(b);
+        const tip = new THREE.Vector3(0, len / 2, 0).applyEuler(b.rotation).add(b.position);
+        const snow = new THREE.Mesh(new THREE.SphereGeometry(0.075, 6, 5), snowMat); snow.position.copy(tip); snow.scale.y = 0.55; g.add(snow);
+      });
+      [[-0.48, 1.35, 0.1], [0.52, 1.5, -0.1], [0.0, 1.62, 0.15]].forEach(([bx, by, bz], i) => {
+        if (i % 2 === 0) { const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.038, 6, 5), emitSoft); bulb.position.set(bx * 0.62, by, bz); g.add(bulb); addGlow(g, bx * 0.62, by, bz, 0.55, 0xffca7c, 0.45); }
+      });
+    }
+    [[-9.7, -1.4, 0.95], [-2.7, -4.2, 1.0], [0.7, -4.35, 0.9], [6.0, 4.0, 0.9], [9.7, -4.8, 0.92], [11.7, 1.8, 0.85], [-5.1, 3.15, 0.9], [-1.5, -1.0, 0.85], [7.6, -2.0, 0.8]].forEach(([x, z, s]) => addBareTree(x, z, s));
+  })();
 
   /* ---------- rocks & ice floes ---------- */
   {
@@ -557,7 +997,7 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     basePhi = portrait ? 0.95 : 0.85;
     if (portrait) target.set(-1.3, 1.1, 0.0);
     else target.set(-3.8, 1.0, -1.5);
-    const needW = portrait ? 23.5 : 46;
+    const needW = portrait ? 23.5 : 44.5;
     baseDist = Math.max(portrait ? 60 : 42, needW / (2 * Math.tan(fovRad / 2) * aspect));
     worldEl.classList.toggle('is-portrait', portrait);
   }
@@ -637,6 +1077,8 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
     snowGeo.attributes.position.needsUpdate = true;
     boat.position.y = 0.02 + Math.sin(t * 0.9) * 0.045;
     boat.rotation.z = Math.sin(t * 0.7) * 0.03;
+    if (lighthouseBeam) lighthouseBeam.rotation.y = t * 0.38;
+    foamRings.forEach((ring, i) => { ring.material.opacity = 0.18 + Math.sin(t * 0.9 + i * 1.7) * 0.045; });
     updateCamera();
     if (firstFrame) { renderer.shadowMap.needsUpdate = true; firstFrame = false; }
     renderer.render(scene, camera);
@@ -652,10 +1094,10 @@ export function initWorld({ canvas, worldEl, pins, onReady }) {
   animate();
 
   const MOOD_PALETTES = {
-    snow: { moon: 0xd7e9ff, sky: 0x86b7dc, ground: 0x091722, ambient: 0x24425c, tint: [1, 1, 1], exposure: 1.0 },
-    spark: { moon: 0xffcf9e, sky: 0xd9a077, ground: 0x2b1212, ambient: 0x4a2a22, tint: [1.22, 0.9, 0.62], exposure: 1.06 },
-    blue: { moon: 0xb8dcff, sky: 0x86b3e6, ground: 0x07131f, ambient: 0x1e3a5a, tint: [0.78, 0.95, 1.25], exposure: 1.02 },
-    saddle: { moon: 0xffc5da, sky: 0xc794b8, ground: 0x1c0d1c, ambient: 0x40223c, tint: [1.15, 0.82, 1.05], exposure: 1.04 }
+    snow: { moon: 0xd7e9ff, sky: 0x86b7dc, ground: 0x091722, ambient: 0x24425c, tint: [1, 1, 1], exposure: 1.06 },
+    spark: { moon: 0xffcf9e, sky: 0xd9a077, ground: 0x2b1212, ambient: 0x4a2a22, tint: [1.22, 0.9, 0.62], exposure: 1.1 },
+    blue: { moon: 0xb8dcff, sky: 0x86b3e6, ground: 0x07131f, ambient: 0x1e3a5a, tint: [0.78, 0.95, 1.25], exposure: 1.07 },
+    saddle: { moon: 0xffc5da, sky: 0xc794b8, ground: 0x1c0d1c, ambient: 0x40223c, tint: [1.15, 0.82, 1.05], exposure: 1.08 }
   };
   function setMood(mood) {
     const m = MOOD_PALETTES[mood] || MOOD_PALETTES.snow;
