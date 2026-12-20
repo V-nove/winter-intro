@@ -1,9 +1,14 @@
 // WINTERLAND — procedural 3D snow island (Three.js)
 import * as THREE from './vendor/three.module.min.js';
+import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 
 export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
+  const smallScreen = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
+  const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const pixelCap = Math.min(window.devicePixelRatio || 1, smallScreen ? 1.3 : 1.5);
+  let contextLost = false;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  renderer.setPixelRatio(pixelCap);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
@@ -24,7 +29,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   const moonLight = new THREE.DirectionalLight(0xd7e9ff, 1.3);
   moonLight.position.set(-16, 26, 14);
   moonLight.castShadow = true;
-  moonLight.shadow.mapSize.set(2048, 2048);
+  moonLight.shadow.mapSize.set(smallScreen ? 1024 : 2048, smallScreen ? 1024 : 2048);
   moonLight.shadow.camera.left = -22;
   moonLight.shadow.camera.right = 22;
   moonLight.shadow.camera.top = 20;
@@ -391,6 +396,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   ];
   const nearSite = (x, z, r) => SITES.some((s) => (s.x - x) ** 2 + (s.z - z) ** 2 < r * r);
   let treeGroup = null, snowmanGroup = null, stageGroup = null, lighthouseGroup = null, windmillGroup = null;
+  let treeLight = null;
   let treeBoost = 0, snowmanBoost = 0, stageBoost = 0, lighthouseBoost = 0, windmillBoost = 0;
   const bursts = [];
 
@@ -1050,7 +1056,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       addBox(g, gw * 0.5, 0.035, gd + 0.025, M(0xf1d9a8, 0.8), gx, gy + gh + 0.02, gz, false);
     });
     addGlow(g, 0, 1.6, 0, 5.9, 0xffc27a, 0.24);
-    const treeLight = new THREE.PointLight(0xffbf7a, 20, 6.5, 2); treeLight.position.set(tx, ty + 2.0, tz); scene.add(treeLight);
+    treeLight = new THREE.PointLight(0xffbf7a, 20, 6.5, 2); treeLight.position.set(tx, ty + 2.0, tz); scene.add(treeLight);
   })();
   // extra plaza lamps
   [[1.55, -2.45], [5.05, -2.65], [4.95, 0.35], [1.9, 0.45]].forEach(([x, z]) => {
@@ -1235,7 +1241,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   }
 
   /* ---------- snow particles ---------- */
-  const snowCount = 520;
+  const snowCount = smallScreen ? 360 : 520;
   let snowBoost = 0;
   const snowPos = new Float32Array(snowCount * 3);
   const snowVel = new Float32Array(snowCount);
@@ -1345,7 +1351,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       target.y + dist * Math.cos(phi),
       target.z + dist * Math.sin(phi) * Math.cos(az)
     );
-    if (snowBoost > 0.02) {
+    if (snowBoost > 0.02 && !reduceMotion) {
       const tNow = performance.now() * 0.001;
       camera.position.x += Math.sin(tNow * 31.0) * 0.055 * snowBoost;
       camera.position.y += Math.cos(tNow * 27.0) * 0.035 * snowBoost;
@@ -1402,7 +1408,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const s = SITES[index];
     if (!s) return;
     fly = {
-      t: 0, dur: Math.max(0.3, ms / 1000),
+      t: 0, dur: Math.max(0.25, (reduceMotion ? 350 : ms) / 1000),
       fromTarget: target.clone(), toTarget: new THREE.Vector3(s.x, terrainY(s.x, s.z) + 0.9, s.z),
       fromAz: azOff, toAz: THREE.MathUtils.clamp(TOUR_AZ[index] || 0, -0.8, 0.8),
       fromPhi: phiOff, toPhi: THREE.MathUtils.clamp(TOUR_PHI[index] || 0, -0.25, 0.25),
@@ -1411,7 +1417,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   }
   function flyHome(ms = 900) {
     fly = {
-      t: 0, dur: Math.max(0.3, ms / 1000),
+      t: 0, dur: Math.max(0.25, (reduceMotion ? 350 : ms) / 1000),
       fromTarget: target.clone(), toTarget: homeTarget.clone(),
       fromAz: azOff, toAz: 0, fromPhi: phiOff, toPhi: 0, fromZoom: zoom, toZoom: 1
     };
@@ -1419,31 +1425,105 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   window.addEventListener('resize', () => { fitCamera(); updateCamera(); });
   fitCamera();
 
+  /* ---------- merge static meshes by material (draw-call optimization) ---------- */
+  {
+    scene.updateMatrixWorld(true);
+    const dynamicRoots = new Set([boat, snowmanGroup, windmillBlades, lighthouseBeam].filter(Boolean));
+    const isDynamicBranch = (obj) => {
+      let p = obj;
+      while (p) { if (dynamicRoots.has(p)) return true; p = p.parent; }
+      return false;
+    };
+    const buckets = new Map();
+    scene.traverse((obj) => {
+      if (!obj.isMesh || obj.isInstancedMesh || obj.isSkinnedMesh) return;
+      if (obj.userData && obj.userData.egg) return;
+      if (isDynamicBranch(obj)) return;
+      const mat = obj.material;
+      if (!mat || Array.isArray(mat) || mat.transparent || mat.opacity < 1 || mat.depthWrite === false) return;
+      if (obj.renderOrder) return;
+      const attrs = Object.keys(obj.geometry.attributes).sort().join(',');
+      if (!attrs) return;
+      const key = `${mat.uuid}|${obj.castShadow ? 1 : 0}|${obj.receiveShadow ? 1 : 0}|${attrs}|${obj.geometry.index ? 'i' : 'n'}`;
+      if (!buckets.has(key)) buckets.set(key, { mat, cast: obj.castShadow, receive: obj.receiveShadow, items: [] });
+      buckets.get(key).items.push(obj);
+    });
+    let mergedCount = 0, removedCount = 0;
+    buckets.forEach((bucket) => {
+      if (bucket.items.length < 2) return;
+      const geoms = [];
+      for (const mesh of bucket.items) {
+        const g = mesh.geometry.clone();
+        g.applyMatrix4(mesh.matrixWorld);
+        geoms.push(g);
+      }
+      let merged = null;
+      try { merged = mergeGeometries(geoms, false); } catch (err) { merged = null; }
+      if (!merged) return;
+      const mesh = new THREE.Mesh(merged, bucket.mat);
+      mesh.castShadow = bucket.cast; mesh.receiveShadow = bucket.receive; mesh.matrixAutoUpdate = false;
+      scene.add(mesh);
+      bucket.items.forEach((m) => { if (m.parent) m.parent.remove(m); });
+      mergedCount++; removedCount += bucket.items.length - 1;
+    });
+    worldEl.dataset.merged = `${removedCount} meshes -> ${mergedCount} merged`;
+  }
+
+  /* ---------- freeze static matrices (game-style CPU optimization) ---------- */
+  {
+    scene.updateMatrixWorld(true);
+    const dynamicRoots = new Set([boat, snowmanGroup, windmillBlades, lighthouseBeam].filter(Boolean));
+    const isDynamicBranch = (obj) => {
+      let p = obj;
+      while (p) { if (dynamicRoots.has(p)) return true; p = p.parent; }
+      return false;
+    };
+    scene.traverse((obj) => {
+      if (!(obj.isMesh || obj.isSprite || obj.isLight)) return;
+      if (isDynamicBranch(obj)) return;
+      obj.matrixAutoUpdate = false;
+    });
+  }
+
   /* ---------- loop ---------- */
   const clock = new THREE.Clock();
   let visible = true;
   if ('IntersectionObserver' in window) {
     new IntersectionObserver((entries) => { visible = entries[0].isIntersecting; }, { threshold: 0 }).observe(worldEl);
   }
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault(); contextLost = true; worldEl.classList.remove('has-3d');
+  }, false);
+  canvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false; firstFrame = true; renderer.shadowMap.needsUpdate = true; worldEl.classList.add('has-3d');
+  }, false);
+
   let firstFrame = true;
-  function animate() {
+  let nextRenderAt = 0;
+  let lastPerfAt = 0, perfFrames = 0, perfSpan = 0, measuredFps = 60;
+  function animate(now) {
     requestAnimationFrame(animate);
-    if (document.hidden || !visible || document.body.classList.contains('is-locked')) return;
+    if (contextLost || document.hidden || !visible || document.body.classList.contains('is-locked')) return;
+    if (now < nextRenderAt) return;
+    nextRenderAt += 16.666;
+    if (nextRenderAt < now) nextRenderAt = now + 16.666;
     const dt = Math.min(clock.getDelta(), 0.05);
     const t = clock.elapsedTime;
     waterUniforms.uTime.value = t;
     // snow
     snowBoost = Math.max(0, snowBoost - dt * 0.7);
-    const snowSpeed = 1 + snowBoost * 7;
-    const arr = snowGeo.attributes.position.array;
-    for (let i = 0; i < snowCount; i++) {
-      arr[i * 3 + 1] -= snowVel[i] * dt * 1.1 * snowSpeed;
-      arr[i * 3] += (Math.sin(t * 0.6 + i) * 0.12 + Math.sin(t * 2.2 + i * 0.7) * snowBoost * 0.9) * dt * (1 + snowBoost * 2.5);
-      arr[i * 3 + 2] += Math.cos(t * 1.7 + i * 0.9) * dt * 0.15 * snowBoost;
-      if (arr[i * 3 + 1] < 0) { arr[i * 3 + 1] = 14; arr[i * 3] = -24 + Math.random() * 48; arr[i * 3 + 2] = -14 + Math.random() * 28; }
+    if (!reduceMotion) {
+      const snowSpeed = 1 + snowBoost * 7;
+      const arr = snowGeo.attributes.position.array;
+      for (let i = 0; i < snowCount; i++) {
+        arr[i * 3 + 1] -= snowVel[i] * dt * 1.1 * snowSpeed;
+        arr[i * 3] += (Math.sin(t * 0.6 + i) * 0.12 + Math.sin(t * 2.2 + i * 0.7) * snowBoost * 0.9) * dt * (1 + snowBoost * 2.5);
+        arr[i * 3 + 2] += Math.cos(t * 1.7 + i * 0.9) * dt * 0.15 * snowBoost;
+        if (arr[i * 3 + 1] < 0) { arr[i * 3 + 1] = 14; arr[i * 3] = -24 + Math.random() * 48; arr[i * 3 + 2] = -14 + Math.random() * 28; }
+      }
+      snowGeo.attributes.position.needsUpdate = true;
+      snowPoints.material.opacity = 0.8 + snowBoost * 0.18;
     }
-    snowGeo.attributes.position.needsUpdate = true;
-    snowPoints.material.opacity = 0.8 + snowBoost * 0.18;
     boat.position.y = 0.02 + Math.sin(t * 0.9) * 0.045;
     boat.rotation.z = Math.sin(t * 0.7) * 0.03;
     // egg animations
@@ -1452,7 +1532,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     stageBoost = Math.max(0, stageBoost - dt * 0.55);
     lighthouseBoost = Math.max(0, lighthouseBoost - dt * 0.55);
     windmillBoost = Math.max(0, windmillBoost - dt * 0.6);
-    if (treeGroup) treeGroup.scale.setScalar(1 + treeBoost * 0.05);
+    if (treeLight) treeLight.intensity = 20 + treeBoost * 40;
     if (snowmanGroup) snowmanGroup.rotation.y = Math.sin(t * 10) * 0.38 * snowmanBoost;
     if (warmLights[0]) warmLights[0].intensity = 18 + stageBoost * 40;
     if (lighthouseBeam) lighthouseBeam.rotation.y += dt * (0.38 + lighthouseBoost * 2.6);
@@ -1474,6 +1554,18 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     if (firstFrame) { renderer.shadowMap.needsUpdate = true; firstFrame = false; }
     renderer.render(scene, camera);
     updatePins();
+    // adaptive resolution (game-style dynamic scaling)
+    if (lastPerfAt) {
+      perfSpan += now - lastPerfAt; perfFrames += 1;
+      if (perfFrames >= 90) {
+        const avg = perfSpan / perfFrames; measuredFps = Math.round(1000 / avg);
+        perfSpan = 0; perfFrames = 0;
+        const cur = renderer.getPixelRatio();
+        if (avg > 22 && cur > 0.9) renderer.setPixelRatio(Math.max(0.9, cur - 0.15));
+        else if (avg < 18 && cur < pixelCap - 0.01) renderer.setPixelRatio(Math.min(pixelCap, cur + 0.1));
+      }
+    }
+    lastPerfAt = now;
   }
 
   // initial render then reveal
@@ -1498,6 +1590,14 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     ambient.color.setHex(m.ambient);
     waterUniforms.uTint.value.set(m.tint[0], m.tint[1], m.tint[2]);
     renderer.toneMappingExposure = m.exposure;
+  }
+
+  if (new URLSearchParams(window.location.search).has('debug')) {
+    window.__winterStats = () => ({
+      calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, points: renderer.info.render.points,
+      pixelRatio: renderer.getPixelRatio(), pixelCap, fps: measuredFps, snowCount,
+      shadow: moonLight.shadow.mapSize.x, contextLost
+    });
   }
 
   return {
