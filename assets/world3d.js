@@ -1306,6 +1306,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   const fovRad = THREE.MathUtils.degToRad(camera.fov);
   let baseAz = 0.32, basePhi = 0.85, baseDist = 47;
   let azOff = 0, phiOff = 0, zoom = 1;
+  let fly = null;
+  const homeTarget = new THREE.Vector3(-3.8, 1.0, -1.5);
   let dragging = false, lastX = 0, lastY = 0, activePointer = null, downX = 0, downY = 0;
 
   function fitCamera() {
@@ -1316,14 +1318,25 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const portrait = aspect < 0.82;
     baseAz = portrait ? 1.48 : 0.32;
     basePhi = portrait ? 0.95 : 0.85;
-    if (portrait) target.set(-1.3, 1.1, 0.0);
-    else target.set(-3.8, 1.0, -1.5);
+    if (portrait) homeTarget.set(-1.3, 1.1, 0.0);
+    else homeTarget.set(-3.8, 1.0, -1.5);
+    if (!fly) target.copy(homeTarget);
     const needW = portrait ? 23.5 : 44.5;
     baseDist = Math.max(portrait ? 60 : 42, needW / (2 * Math.tan(fovRad / 2) * aspect));
     worldEl.classList.toggle('is-portrait', portrait);
   }
 
-  function updateCamera() {
+  function updateCamera(dt = 0.016) {
+    if (fly) {
+      fly.t = Math.min(1, fly.t + dt / fly.dur);
+      const k = fly.t;
+      const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      target.lerpVectors(fly.fromTarget, fly.toTarget, e);
+      azOff = fly.fromAz + (fly.toAz - fly.fromAz) * e;
+      phiOff = fly.fromPhi + (fly.toPhi - fly.fromPhi) * e;
+      zoom = fly.fromZoom + (fly.toZoom - fly.fromZoom) * e;
+      if (k >= 1) fly = null;
+    }
     const az = baseAz + azOff;
     const phi = THREE.MathUtils.clamp(basePhi + phiOff, 0.5, 1.2);
     const dist = baseDist * zoom;
@@ -1355,6 +1368,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
 
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    fly = null;
     dragging = true; activePointer = e.pointerId; lastX = e.clientX; lastY = e.clientY; downX = e.clientX; downY = e.clientY;
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
   });
@@ -1377,11 +1391,31 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   canvas.addEventListener('pointerup', endDrag);
   canvas.addEventListener('pointercancel', endDrag);
   canvas.addEventListener('wheel', (e) => {
-    e.preventDefault();
+    e.preventDefault(); fly = null;
     zoom = THREE.MathUtils.clamp(zoom * (1 + e.deltaY * 0.0009), 0.68, 1.45);
   }, { passive: false });
-  canvas.addEventListener('dblclick', () => { azOff = 0; phiOff = 0; zoom = 1; });
+  canvas.addEventListener('dblclick', () => { fly = null; azOff = 0; phiOff = 0; zoom = 1; });
 
+  const TOUR_AZ = [0.24, -0.18, 0.12, -0.2, 0.16, 0.05, -0.18, 0.12];
+  const TOUR_PHI = [-0.06, -0.1, -0.02, 0.03, -0.05, 0.06, -0.05, -0.02];
+  function flyToPlace(index, ms = 1300) {
+    const s = SITES[index];
+    if (!s) return;
+    fly = {
+      t: 0, dur: Math.max(0.3, ms / 1000),
+      fromTarget: target.clone(), toTarget: new THREE.Vector3(s.x, terrainY(s.x, s.z) + 0.9, s.z),
+      fromAz: azOff, toAz: THREE.MathUtils.clamp(TOUR_AZ[index] || 0, -0.8, 0.8),
+      fromPhi: phiOff, toPhi: THREE.MathUtils.clamp(TOUR_PHI[index] || 0, -0.25, 0.25),
+      fromZoom: zoom, toZoom: 0.6
+    };
+  }
+  function flyHome(ms = 900) {
+    fly = {
+      t: 0, dur: Math.max(0.3, ms / 1000),
+      fromTarget: target.clone(), toTarget: homeTarget.clone(),
+      fromAz: azOff, toAz: 0, fromPhi: phiOff, toPhi: 0, fromZoom: zoom, toZoom: 1
+    };
+  }
   window.addEventListener('resize', () => { fitCamera(); updateCamera(); });
   fitCamera();
 
@@ -1436,7 +1470,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       b.pts.material.opacity = Math.max(0, b.life);
     }
     foamRings.forEach((ring, i) => { ring.material.opacity = 0.18 + Math.sin(t * 0.9 + i * 1.7) * 0.045; });
-    updateCamera();
+    updateCamera(dt);
     if (firstFrame) { renderer.shadowMap.needsUpdate = true; firstFrame = false; }
     renderer.render(scene, camera);
     updatePins();
@@ -1468,9 +1502,11 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
 
   return {
     zoomBy(f) { zoom = THREE.MathUtils.clamp(zoom * f, 0.68, 1.45); },
-    reset() { azOff = 0; phiOff = 0; zoom = 1; },
+    reset() { fly = null; azOff = 0; phiOff = 0; zoom = 1; target.copy(homeTarget); },
     shakeSnow() { snowBoost = 1; },
     triggerEgg,
+    flyToPlace,
+    flyHome,
     setMood
   };
 }

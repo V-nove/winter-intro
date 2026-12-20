@@ -49,6 +49,8 @@
   const sheetCount = $('#sheetCount');
   const sheetScroll = $('#sheetScroll');
   const sheetBack = $('.sheet__back');
+  const sheetPrev = $('#sheetPrev');
+  const sheetNext = $('#sheetNext');
   const contents = $$('.place-content');
 
   const directoryModal = $('#directoryModal');
@@ -110,6 +112,21 @@
   }
 
   /* ---------- 地点内容层 ---------- */
+  function placeHash(index) { return `#place-${index + 1}`; }
+  function hashPlace() {
+    const m = window.location.hash.match(/^#place-(\d+)$/);
+    if (!m) return null;
+    const i = Number(m[1]) - 1;
+    return i >= 0 && i < TOTAL ? i : null;
+  }
+  function setPlaceHash(index) {
+    const want = placeHash(index);
+    if (window.location.hash !== want) window.history.replaceState(null, '', window.location.pathname + window.location.search + want);
+  }
+  function clearPlaceHash() {
+    if (hashPlace() !== null) window.history.replaceState(null, '', window.location.pathname + window.location.search);
+  }
+
   function openPlace(index) {
     const data = PLACES[index];
     if (!data || !placeLayer) return;
@@ -120,6 +137,7 @@
     if (sheetCount) sheetCount.textContent = `PLACE ${pad2(index + 1)} / ${pad2(TOTAL)}`;
     placeLayer.hidden = false;
     if (sheetScroll) sheetScroll.scrollTop = 0;
+    setPlaceHash(index);
     syncLock();
     if (sheetBack) sheetBack.focus({ preventScroll: true });
   }
@@ -127,9 +145,27 @@
   function closeLayer() {
     if (!placeLayer || placeLayer.hidden) return;
     placeLayer.hidden = true;
+    clearPlaceHash();
     syncLock();
     if (lastFocus && typeof lastFocus.focus === 'function') lastFocus.focus({ preventScroll: true });
   }
+
+  if (sheetPrev) sheetPrev.addEventListener('click', () => openPlace((currentPlace - 1 + TOTAL) % TOTAL));
+  if (sheetNext) sheetNext.addEventListener('click', () => openPlace((currentPlace + 1) % TOTAL));
+  window.addEventListener('hashchange', () => {
+    const idx = hashPlace();
+    if (idx !== null) {
+      if (!placeLayer || placeLayer.hidden || currentPlace !== idx) openPlace(idx);
+    } else if (placeLayer && !placeLayer.hidden) closeLayer();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!placeLayer || placeLayer.hidden) return;
+    if (document.querySelector('dialog[open]')) return;
+    const tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); openPlace((currentPlace - 1 + TOTAL) % TOTAL); }
+    else if (e.key === 'ArrowRight') { e.preventDefault(); openPlace((currentPlace + 1) % TOTAL); }
+  });
 
   if (placeLayer) {
     $$('[data-close-sheet]').forEach((btn) => btn.addEventListener('click', closeLayer));
@@ -808,6 +844,82 @@
   });
   updatePostcardCount(); syncPostcardChoosers();
 
+  /* ---------- 夜游小岛（原创 3D 镜头导览） ---------- */
+  const TOUR_DESC = [
+    '先从名字和生日开始。金旼炡，2001 年 1 月 1 日，釜山。',
+    '八段视频，从出道前到舞台。按类型筛，点开后才加载。',
+    '三首 solo：Spark、BLUE、Saddle Up。',
+    '从童年到现在的照片，按年份放好了。',
+    '2001 到 2026，按年份排的几条时间线。',
+    '生日是 1 月 1 日。这里也通向生日站。',
+    '3D 时间线、虚拟展馆和 GOLDEN 房间。',
+    '印章、几个小彩蛋，还有关于这个页面。'
+  ];
+  const tourWorldEl = $('.world');
+  const tourCard = $('#tourCard');
+  const tourKicker = $('#tourKicker');
+  const tourTitle = $('#tourTitle');
+  const tourDesc = $('#tourDesc');
+  const tourDots = $('#tourDots');
+  const tourPrev = $('#tourPrev');
+  const tourNext = $('#tourNext');
+  const tourExit = $('#tourExit');
+  const tourOpen = $('#tourOpen');
+  let touring = false;
+  let tourIndex = 0;
+
+  function updateTourCard() {
+    if (!tourCard) return;
+    const name = (PLACES[tourIndex] && PLACES[tourIndex].name) || '';
+    if (tourKicker) tourKicker.textContent = `NIGHT TOUR · ${pad2(tourIndex + 1)} / ${pad2(TOTAL)}`;
+    if (tourTitle) tourTitle.textContent = name;
+    if (tourDesc) tourDesc.textContent = TOUR_DESC[tourIndex] || '';
+    if (tourDots) {
+      tourDots.innerHTML = '';
+      for (let i = 0; i < TOTAL; i++) {
+        const d = document.createElement('i'); if (i === tourIndex) d.className = 'is-active'; tourDots.appendChild(d);
+      }
+    }
+    if (tourPrev) tourPrev.disabled = tourIndex === 0;
+    if (tourNext) tourNext.textContent = tourIndex === TOTAL - 1 ? '回到第一站 ↺' : '下一站 →';
+  }
+  function startTour() {
+    if (!worldApi || typeof worldApi.flyToPlace !== 'function' || !tourCard || !tourWorldEl) return;
+    touring = true; tourIndex = 0;
+    tourWorldEl.classList.add('is-touring');
+    tourCard.hidden = false;
+    updateTourCard(); selectPlace(tourIndex); worldApi.flyToPlace(tourIndex);
+  }
+  function stopTour(home = true) {
+    if (!touring) return;
+    touring = false;
+    if (tourWorldEl) tourWorldEl.classList.remove('is-touring');
+    if (tourCard) tourCard.hidden = true;
+    if (home && worldApi && typeof worldApi.flyHome === 'function') worldApi.flyHome();
+  }
+  function tourGo(index) {
+    if (!touring) return;
+    tourIndex = (index + TOTAL) % TOTAL;
+    selectPlace(tourIndex); updateTourCard();
+    if (worldApi && typeof worldApi.flyToPlace === 'function') worldApi.flyToPlace(tourIndex);
+  }
+  const startTourBtn = $('#startTour');
+  if (startTourBtn) startTourBtn.addEventListener('click', startTour);
+  if (tourNext) tourNext.addEventListener('click', () => tourGo(tourIndex + 1));
+  if (tourPrev) tourPrev.addEventListener('click', () => tourGo(tourIndex - 1));
+  if (tourExit) tourExit.addEventListener('click', () => stopTour(true));
+  if (tourOpen) tourOpen.addEventListener('click', () => {
+    const idx = tourIndex; stopTour(false);
+    window.requestAnimationFrame(() => openPlace(idx));
+  });
+  document.addEventListener('keydown', (e) => {
+    if (!touring) return;
+    if (document.querySelector('dialog[open]') || (placeLayer && !placeLayer.hidden)) return;
+    if (e.key === 'ArrowRight') { e.preventDefault(); tourGo(tourIndex + 1); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); tourGo(tourIndex - 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); stopTour(true); }
+  });
+
   /* ---------- 三题入坑向导（原创） ---------- */
   const GUIDE_QUESTIONS = [
     {
@@ -1027,7 +1139,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=15').then((mod) => {
+    import('./assets/world3d.js?v=16').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -1064,4 +1176,6 @@
   updateVisitedUI();
   syncTrackState();
   syncLock();
+  const initialPlaceFromHash = hashPlace();
+  if (initialPlaceFromHash !== null) openPlace(initialPlaceFromHash);
 })();

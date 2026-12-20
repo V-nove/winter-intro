@@ -1481,3 +1481,67 @@ html[data-mood="saddle"] .moon {
   .guide-route__go { margin-left: 36px; }
 }
 
+
+/* ================= v16：夜游小岛（3D 镜头导览，原创玩法） ================= */
+@media (min-width: 701px) {
+  .mood-switch { top: calc(50% - 232px); }
+}
+.world__copy, .preview, .world__tools, .mood-switch, .dock, .cam-tools, .world__hint, .pin-layer { transition: opacity .28s ease; }
+.world.is-touring .world__copy,
+.world.is-touring .preview,
+.world.is-touring .world__tools,
+.world.is-touring .mood-switch,
+.world.is-touring .dock,
+.world.is-touring .cam-tools,
+.world.is-touring .world__hint { opacity: 0 !important; pointer-events: none !important; }
+.world.is-touring .world__tools > *,
+.world.is-touring .preview *,
+.world.is-touring .pin-layer .pin { pointer-events: none !important; }
+.world.is-touring .pin-layer { opacity: .28; pointer-events: none; }
+.tour-card {
+  position: absolute; left: 50%; bottom: clamp(20px, 4vh, 38px); transform: translateX(-50%); z-index: 25;
+  width: min(760px, calc(100% - 32px)); padding: 20px 24px 18px; border-radius: 20px; color: #F4EFE4;
+  background: rgba(8, 24, 34, .86); border: 1px solid rgba(244, 231, 210, .22);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 24px 60px rgba(0, 0, 0, .45);
+  animation: tourIn .32s ease;
+}
+.tour-card__top { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.tour-card__kicker { font-size: 9.5px; font-weight: 700; letter-spacing: .22em; color: #E8B9A6; }
+.tour-card__dots { display: flex; gap: 6px; }
+.tour-card__dots i { display: block; width: 7px; height: 7px; border-radius: 50%; background: rgba(244, 231, 210, .25); }
+.tour-card__dots i.is-active { background: #F4E7D2; }
+.tour-card__title { font-family: var(--serif); font-size: clamp(24px, 2.6vw, 34px); font-weight: 600; margin: 0 0 6px; color: #F8F4EA; }
+.tour-card__desc { font-size: 13px; line-height: 1.8; color: rgba(244, 239, 228, .72); max-width: 580px; }
+.tour-card__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.tour-card__spacer { flex: 1 1 auto; }
+.tour-btn {
+  padding: 9px 16px; border-radius: 999px; border: 1px solid transparent; font-size: 12px; font-weight: 600;
+  cursor: pointer; transition: background .2s, color .2s, border-color .2s, transform .2s;
+}
+.tour-btn:hover { transform: translateY(-1px); }
+.tour-btn--ink { background: #F2E3C9; color: #1B2B35; }
+.tour-btn--ink:hover { background: #FBF2E2; }
+.tour-btn--ghost { background: transparent; border-color: rgba(244, 239, 228, .25); color: #F4EFE4; }
+.tour-btn--ghost:hover { background: rgba(255, 255, 255, .08); }
+.tour-btn:disabled { opacity: .35; cursor: default; transform: none; }
+@keyframes tourIn { from { opacity: 0; transform: translate(-50%, 14px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 700px) {
+  .tour-card { bottom: 14px; padding: 16px 16px 14px; border-radius: 18px; }
+  .tour-card__desc { font-size: 12px; }
+  .tour-card__actions { gap: 6px; }
+  .tour-btn { padding: 8px 12px; font-size: 11.5px; }
+  .tour-card__spacer { display: none; }
+}
+
+
+/* v16 章节深链与上一章/下一章 */
+.sheet__nav { display: flex; align-items: center; gap: 6px; }
+.sheet__nav button {
+  width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line);
+  background: transparent; cursor: pointer; font-size: 15px; line-height: 1; transition: border-color .2s, background .2s;
+}
+.sheet__nav button:hover { border-color: var(--ink); background: rgba(22, 37, 46, .06); }
+@media (max-width: 700px) {
+  .sheet__bar { gap: 6px; }
+  .sheet__nav button { width: 30px; height: 30px; }
+}

@@ -13,14 +13,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="WINTERLAND">
-  <meta property="og:image" content="assets/img/intro-og.webp?v=15">
+  <meta property="og:image" content="assets/img/intro-og.webp?v=16">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=15">
-  <script src="app.js?v=15" defer></script>
+  <link rel="stylesheet" href="style.css?v=16">
+  <script src="app.js?v=16" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -44,6 +44,9 @@
     </symbol>
     <symbol id="i-mail" viewBox="0 0 24 24">
       <path d="M3.5 6h17v12h-17zM3.8 6.5 12 13l8.2-6.5"/>
+    </symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="9"/><path d="m15.4 8.6-2.1 4.7-4.7 2.1 2.1-4.7z"/>
     </symbol>
   </svg>
 
@@ -356,6 +359,9 @@
         <button class="tool" type="button" data-open-postcard aria-label="做一张雪国明信片">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg><span class="tool__text">明信片</span>
         </button>
+        <button class="tool" type="button" id="startTour" aria-label="夜游小岛">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-compass"/></svg><span class="tool__text">夜游</span>
+        </button>
         <button class="tool" type="button" id="fullscreenBtn" aria-label="全屏">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-expand"/></svg><span class="tool__text">全屏</span>
         </button>
@@ -379,6 +385,21 @@
         <span class="dock__title" id="dockTitle">Spark</span>
         <span class="dock__artist">WINTER</span>
         <span class="dock__hint">点击试听</span>
+      </div>
+      <div class="tour-card" id="tourCard" hidden>
+        <div class="tour-card__top">
+          <span class="tour-card__kicker" id="tourKicker">NIGHT TOUR · 01 / 08</span>
+          <span class="tour-card__dots" id="tourDots" aria-hidden="true"></span>
+        </div>
+        <h2 class="tour-card__title" id="tourTitle" aria-live="polite"></h2>
+        <p class="tour-card__desc" id="tourDesc"></p>
+        <div class="tour-card__actions">
+          <button class="tour-btn tour-btn--ghost" id="tourExit" type="button">结束夜游</button>
+          <span class="tour-card__spacer"></span>
+          <button class="tour-btn tour-btn--ghost" id="tourPrev" type="button">上一站</button>
+          <button class="tour-btn tour-btn--ink" id="tourNext" type="button">下一站 →</button>
+          <button class="tour-btn tour-btn--ghost" id="tourOpen" type="button">打开这里</button>
+        </div>
       </div>
       <div class="cam-tools" aria-label="视角控制">
         <button type="button" id="zoomIn" aria-label="拉近">＋</button>
@@ -509,6 +530,10 @@
       <header class="sheet__bar">
         <button class="sheet__back" type="button" data-close-sheet><span aria-hidden="true">←</span> 返回地图</button>
         <span class="sheet__count" id="sheetCount">PLACE 01 / 08</span>
+        <div class="sheet__nav" aria-label="章节切换">
+          <button type="button" id="sheetPrev" aria-label="上一章">←</button>
+          <button type="button" id="sheetNext" aria-label="下一章">→</button>
+        </div>
         <button class="sheet__x" type="button" data-close-sheet aria-label="关闭地点">×</button>
       </header>
       <div class="sheet__scroll" id="sheetScroll">
