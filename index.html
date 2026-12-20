@@ -13,14 +13,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="WINTERLAND">
-  <meta property="og:image" content="assets/img/intro-og.webp?v=14">
+  <meta property="og:image" content="assets/img/intro-og.webp?v=15">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=14">
-  <script src="app.js?v=14" defer></script>
+  <link rel="stylesheet" href="style.css?v=15">
+  <script src="app.js?v=15" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -396,6 +396,13 @@
           <h2 id="hubTitle">想先看哪个？</h2>
           <p class="sec-lead">不想在地图上找，也可以从这里进。</p>
         </header>
+        <div class="hub-guide">
+          <div class="hub-guide__text">
+            <span class="hub-guide__kicker">FIRST VISIT</span>
+            <span>第一次来，不知道先看哪个？</span>
+          </div>
+          <button class="btn btn--ink hub-guide__btn" type="button" data-open-guide>回答三个问题，给我一条路线 <span aria-hidden="true">→</span></button>
+        </div>
         <div class="hub-grid">
           <button class="hub-card hub-card--ice" type="button" data-open-place="0">
             <span class="hub-card__top"><span class="hub-card__no">01</span><span class="hub-card__arrow" aria-hidden="true">→</span></span>
@@ -1103,6 +1110,34 @@
           <button class="btn btn--line" type="button" data-close>先不寄</button>
         </div>
         <p class="postcard-note">保存为 1200 × 800 的图片，只在你的浏览器里生成，不会上传。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 入坑向导（原创） -->
+  <dialog class="modal guide-modal" id="guideModal" aria-labelledby="guideTitle">
+    <div class="guide" id="guide">
+      <button class="modal__close guide__close" type="button" data-close aria-label="关闭入坑向导">×</button>
+      <div class="guide__quiz" id="guideQuiz">
+        <header class="guide__head">
+          <p class="guide__kicker" id="guideKicker">QUESTION 1 / 3</p>
+          <h2 id="guideTitle">先回答三个问题</h2>
+          <p class="guide__lead">没有标准答案，选你平时会点的那个就好。</p>
+          <div class="guide__progress"><span id="guideBar"></span></div>
+        </header>
+        <div class="guide__options" id="guideOptions" role="group" aria-label="回答选项"></div>
+      </div>
+      <div class="guide__result" id="guideResult" hidden>
+        <p class="guide__kicker">YOUR ROUTE</p>
+        <h2 id="guideResultTitle"></h2>
+        <p class="guide__result-desc" id="guideResultDesc"></p>
+        <ol class="guide-route" id="guideRoute"></ol>
+        <div class="guide__actions">
+          <button class="btn btn--ink" id="guideStart" type="button">从第一站开始</button>
+          <button class="btn btn--line" id="guideCopy" type="button">复制路线</button>
+          <button class="btn btn--line" id="guideAgain" type="button">重新选</button>
+        </div>
+        <p class="guide__note">路线只在这台设备上生成，不会上传。</p>
       </div>
     </div>
   </dialog>

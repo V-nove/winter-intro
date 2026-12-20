@@ -808,6 +808,167 @@
   });
   updatePostcardCount(); syncPostcardChoosers();
 
+  /* ---------- 三题入坑向导（原创） ---------- */
+  const GUIDE_QUESTIONS = [
+    {
+      title: '你最容易因为什么开始了解一个艺人？',
+      options: [
+        { label: '舞台和直拍', desc: '先看跳得怎么样，现场是什么感觉', scores: { stage: 2 } },
+        { label: '歌和声音', desc: '先听歌，再慢慢认识人', scores: { sound: 2 } },
+        { label: '照片和氛围', desc: '一张照片顺眼，就愿意多看两眼', scores: { photo: 2 } },
+        { label: '性格和经历', desc: '先知道她是谁、经历过什么', scores: { story: 2 } }
+      ]
+    },
+    {
+      title: '如果只有三分钟，你会先点开哪个？',
+      options: [
+        { label: '一段舞台', desc: '看完大概就知道她的舞台是什么样', scores: { stage: 2 } },
+        { label: '一首歌', desc: '戴上耳机听一首完整版', scores: { sound: 2 } },
+        { label: '几张照片', desc: '翻几张不同年份的照片', scores: { photo: 2 } },
+        { label: '个人介绍', desc: '先把名字、生日、出道时间对上', scores: { story: 2 } }
+      ]
+    },
+    {
+      title: '你平时更喜欢哪种内容？',
+      options: [
+        { label: '有现场感的', desc: '舞台、直拍、现场', scores: { stage: 1 } },
+        { label: '可以边听边做事的', desc: 'solo、歌单、翻唱', scores: { sound: 1 } },
+        { label: '能安静翻看的', desc: '照片、杂志图、花絮', scores: { photo: 1 } },
+        { label: '有时间线的', desc: '出道、回归、solo 的年份和节点', scores: { story: 1 } }
+      ]
+    }
+  ];
+  const GUIDE_ROUTES = {
+    stage: {
+      title: '先看舞台吧',
+      desc: '比起先听别人怎么介绍，你更容易被现场吸引。先看两段直拍，再听一首歌就够了。',
+      route: [
+        { place: 1, kicker: '雪国剧场', title: '先看 NEXT LEVEL', note: '2021 年的舞台，动作和表情都清楚。' },
+        { place: 2, kicker: '唱片店', title: '听 Saddle Up', note: '看完舞台，再听听她自己的歌。' },
+        { place: 4, kicker: '雪道', title: '看 2021 年之后的几个节点', note: '把舞台放回时间里看，会更好记。' }
+      ]
+    },
+    sound: {
+      title: '先从歌开始',
+      desc: '你更在意耳朵听到的东西。先听一首完整 solo，再顺着看舞台。',
+      route: [
+        { place: 2, kicker: '唱片店', title: '先听 BLUE', note: '一首完整的 solo，适合戴耳机听。' },
+        { place: 1, kicker: '雪国剧场', title: '看 THE WISH', note: '听完歌，再看一个舞台。' },
+        { place: 3, kicker: '相片馆', title: '翻 2024 年之后的照片', note: 'solo 时期的照片都在这。' }
+      ]
+    },
+    photo: {
+      title: '先翻照片',
+      desc: '照片更容易让你记住一个人。从不同年份挑几张看，比一次补完所有物料轻松。',
+      route: [
+        { place: 3, kicker: '相片馆', title: '从《初雪》开始', note: '先看一张顺眼的，再按年份翻。' },
+        { place: 0, kicker: '初见码头', title: '认识金旼炡', note: '名字、生日、出道时间，先对上。' },
+        { place: 1, kicker: '雪国剧场', title: '看 BLACK MAMBA', note: '出道舞台，和照片里的她不太一样。' }
+      ]
+    },
+    story: {
+      title: '先认识她是谁',
+      desc: '你喜欢先知道来龙去脉。把生日、出道、solo 的时间顺一遍，后面看舞台会更有意思。',
+      route: [
+        { place: 0, kicker: '初见码头', title: '先看基本资料', note: '名字、生日、出生地、出道时间。' },
+        { place: 4, kicker: '雪道', title: '从 2001 看到 2026', note: '按年份排的八条时间线。' },
+        { place: 5, kicker: '冬天小屋', title: '看 0101 倒计时', note: '生日是 1 月 1 日，这里也通向生日站。' }
+      ]
+    }
+  };
+  const guideModal = $('#guideModal');
+  const guideQuiz = $('#guideQuiz');
+  const guideResultEl = $('#guideResult');
+  const guideOptionsEl = $('#guideOptions');
+  const guideRouteList = $('#guideRoute');
+  let guideStep = 0;
+  let guideScores = { stage: 0, sound: 0, photo: 0, story: 0 };
+  let guideRoute = null;
+
+  function renderGuideQuestion() {
+    const q = GUIDE_QUESTIONS[guideStep];
+    if (!q) return;
+    const kicker = $('#guideKicker'); if (kicker) kicker.textContent = `QUESTION ${guideStep + 1} / ${GUIDE_QUESTIONS.length}`;
+    const title = $('#guideTitle'); if (title) title.textContent = q.title;
+    const bar = $('#guideBar'); if (bar) bar.style.width = `${((guideStep + 1) / GUIDE_QUESTIONS.length) * 100}%`;
+    if (!guideOptionsEl) return;
+    guideOptionsEl.innerHTML = '';
+    q.options.forEach((opt, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'guide-option';
+      b.innerHTML = `<span class="guide-option__key">${'ABCD'[i]}</span><span><strong>${opt.label}</strong><small>${opt.desc}</small></span>`;
+      b.addEventListener('click', () => {
+        Object.entries(opt.scores).forEach(([k, v]) => { guideScores[k] += v; });
+        if (guideStep < GUIDE_QUESTIONS.length - 1) { guideStep++; renderGuideQuestion(); }
+        else showGuideResult();
+      });
+      guideOptionsEl.appendChild(b);
+    });
+  }
+  function showGuideResult() {
+    const order = ['stage', 'sound', 'photo', 'story'];
+    let best = order[0];
+    for (const k of order) if (guideScores[k] > guideScores[best]) best = k;
+    guideRoute = GUIDE_ROUTES[best];
+    const rt = $('#guideResultTitle'); if (rt) rt.textContent = guideRoute.title;
+    const rd = $('#guideResultDesc'); if (rd) rd.textContent = guideRoute.desc;
+    if (guideRouteList) {
+      guideRouteList.innerHTML = '';
+      guideRoute.route.forEach((item, i) => {
+        const li = document.createElement('li');
+        li.innerHTML = `<span class="guide-route__no">${i + 1}</span><div class="guide-route__main"><span>${item.kicker}</span><strong>${item.title}</strong><small>${item.note}</small></div><button class="guide-route__go" type="button" data-guide-index="${i}">打开</button>`;
+        guideRouteList.appendChild(li);
+      });
+    }
+    if (guideQuiz) guideQuiz.hidden = true;
+    if (guideResultEl) guideResultEl.hidden = false;
+  }
+  function resetGuide() {
+    guideStep = 0; guideScores = { stage: 0, sound: 0, photo: 0, story: 0 }; guideRoute = null;
+    if (guideResultEl) guideResultEl.hidden = true;
+    if (guideQuiz) guideQuiz.hidden = false;
+    renderGuideQuestion();
+  }
+  function openGuide() {
+    if (!guideModal) return;
+    resetGuide(); guideModal.showModal(); syncLock();
+  }
+  $$('[data-open-guide]').forEach((btn) => btn.addEventListener('click', openGuide));
+  if (guideRouteList) guideRouteList.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-guide-index]');
+    if (!btn || !guideRoute || !guideModal) return;
+    const item = guideRoute.route[Number(btn.dataset.guideIndex)];
+    if (!item) return;
+    guideModal.close();
+    window.requestAnimationFrame(() => openPlace(item.place));
+  });
+  const guideStartBtn = $('#guideStart');
+  if (guideStartBtn) guideStartBtn.addEventListener('click', () => {
+    if (!guideRoute || !guideModal) return;
+    const item = guideRoute.route[0];
+    guideModal.close(); window.requestAnimationFrame(() => openPlace(item.place));
+  });
+  const guideCopyBtn = $('#guideCopy');
+  if (guideCopyBtn) guideCopyBtn.addEventListener('click', async () => {
+    if (!guideRoute) return;
+    const url = window.location.href.split('?')[0].split('#')[0];
+    const text = `我的 WINTERLAND 路线：${guideRoute.route.map((x, i) => `${i + 1}. ${x.kicker} · ${x.title}`).join('；')}。${url}`;
+    const markDone = () => { const old = guideCopyBtn.textContent; guideCopyBtn.textContent = '已复制 ✓'; window.setTimeout(() => { guideCopyBtn.textContent = old; }, 1500); };
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); markDone(); return; }
+      throw new Error('clipboard unavailable');
+    } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (err) { /* ignore */ }
+      ta.remove();
+      if (ok) markDone(); else window.prompt('复制这段路线：', text);
+    }
+  });
+  const guideAgainBtn = $('#guideAgain');
+  if (guideAgainBtn) guideAgainBtn.addEventListener('click', resetGuide);
+  renderGuideQuestion();
+
   /* ---------- 岛上彩蛋（原创） ---------- */
   const EGG_KEY = 'winterland-eggs-v1';
   const EGG_NAMES = { tree: '圣诞树', snowman: '雪人', stage: '剧场', lighthouse: '灯塔', windmill: '风车', moon: '月亮' };
@@ -866,7 +1027,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=14').then((mod) => {
+    import('./assets/world3d.js?v=15').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
