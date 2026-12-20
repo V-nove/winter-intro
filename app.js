@@ -1,4 +1,4 @@
-/* WINTERLAND · 雪国来信 — 独立安利站 app.js v4 */
+/* WINTERLAND · 冬季号 — 金旼炡粉丝小志 app.js v9 */
 (() => {
   'use strict';
 
@@ -117,7 +117,7 @@
     selectPlace(index);
     markVisited(index);
     contents.forEach((el) => { el.hidden = el.dataset.content !== String(index); });
-    if (sheetCount) sheetCount.textContent = `PLACE ${pad2(index + 1)} / ${pad2(TOTAL)}`;
+    if (sheetCount) sheetCount.textContent = `CHAPTER ${pad2(index + 1)} / ${pad2(TOTAL)}`;
     placeLayer.hidden = false;
     if (sheetScroll) sheetScroll.scrollTop = 0;
     syncLock();
@@ -419,11 +419,16 @@
     });
   }
 
-  /* ---------- 三色雪国天气（原创） ---------- */
+  /* ---------- 本期配色（原创） ---------- */
   const MOOD_NAMES = { snow: '雪夜', spark: 'Spark · 暖金', blue: 'BLUE · 冰蓝', saddle: 'Saddle Up · 暮粉' };
-  const MOOD_THEME = { snow: '#081C2B', spark: '#2A1620', blue: '#071B2E', saddle: '#26162C' };
+  const MOOD_HINTS = {
+    snow: '现在翻到的是「雪夜」——纸页是冷调的雪白。',
+    spark: '现在翻到的是「Spark」——整本小志变成暖金。',
+    blue: '现在翻到的是「BLUE」——纸页是冰蓝色。',
+    saddle: '现在翻到的是「Saddle Up」——纸页是暮粉色。'
+  };
+  const MOOD_THEME = { snow: '#F6F2E9', spark: '#F7F0E2', blue: '#EEF3F8', saddle: '#F6EEEC' };
   const MOOD_KEY = 'winterland-mood-v1';
-  let worldApi = null;
   let currentMood = 'snow';
   try {
     const savedMood = window.localStorage.getItem(MOOD_KEY);
@@ -439,14 +444,21 @@
       dot.classList.toggle('is-active', on);
       dot.setAttribute('aria-pressed', String(on));
     });
+    $$('[data-set-mood]').forEach((card) => {
+      const on = card.dataset.setMood === mood;
+      card.classList.toggle('is-active', on);
+      card.setAttribute('aria-pressed', String(on));
+    });
     const nameEl = $('#moodName');
     if (nameEl) nameEl.textContent = MOOD_NAMES[mood];
+    const hintEl = $('#moodHint');
+    if (hintEl) hintEl.textContent = MOOD_HINTS[mood] || MOOD_HINTS.snow;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.setAttribute('content', MOOD_THEME[mood]);
     if (persist) { try { window.localStorage.setItem(MOOD_KEY, mood); } catch (e) { /* ignore */ } }
-    if (worldApi && typeof worldApi.setMood === 'function') worldApi.setMood(mood);
   }
   $$('.mood-dot').forEach((dot) => dot.addEventListener('click', () => applyMood(dot.dataset.mood)));
+  $$('[data-set-mood]').forEach((card) => card.addEventListener('click', () => applyMood(card.dataset.setMood)));
 
   /* ---------- 一盒 WINTER（原创入坑礼包） ---------- */
   const BOX = {
@@ -649,28 +661,6 @@
     }
   }
   if (snowboxSaveBtn) snowboxSaveBtn.addEventListener('click', saveBoxCard);
-
-  /* ---------- 3D 雪国小岛 ---------- */
-  const islandCanvas = $('#islandCanvas');
-  const worldEl = $('.world');
-  if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=8').then((mod) => {
-      worldApi = mod.initWorld({
-        canvas: islandCanvas,
-        worldEl,
-        pins,
-        onReady() { worldEl.classList.add('has-3d'); }
-      });
-      applyMood(currentMood, false);
-      const api = worldApi;
-      const bindZoom = (sel, fn) => { const b = $(sel); if (b) b.addEventListener('click', fn); };
-      bindZoom('#zoomIn', () => api.zoomBy(0.9));
-      bindZoom('#zoomOut', () => api.zoomBy(1.1));
-      bindZoom('#resetView', () => api.reset());
-    }).catch((err) => {
-      console.warn('3D island fallback:', err);
-    });
-  }
 
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);
