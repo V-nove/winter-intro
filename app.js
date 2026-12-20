@@ -1,4 +1,4 @@
-/* WINTERLAND · 冬季号 — 金旼炡粉丝小志 app.js v9 */
+/* WINTERLAND · 雪国来信 — 独立安利站 app.js v4 */
 (() => {
   'use strict';
 
@@ -117,7 +117,7 @@
     selectPlace(index);
     markVisited(index);
     contents.forEach((el) => { el.hidden = el.dataset.content !== String(index); });
-    if (sheetCount) sheetCount.textContent = `CHAPTER ${pad2(index + 1)} / ${pad2(TOTAL)}`;
+    if (sheetCount) sheetCount.textContent = `PLACE ${pad2(index + 1)} / ${pad2(TOTAL)}`;
     placeLayer.hidden = false;
     if (sheetScroll) sheetScroll.scrollTop = 0;
     syncLock();
@@ -419,16 +419,11 @@
     });
   }
 
-  /* ---------- 本期配色（原创） ---------- */
+  /* ---------- 三色雪国天气（原创） ---------- */
   const MOOD_NAMES = { snow: '雪夜', spark: 'Spark · 暖金', blue: 'BLUE · 冰蓝', saddle: 'Saddle Up · 暮粉' };
-  const MOOD_HINTS = {
-    snow: '现在翻到的是「雪夜」——纸页是冷调的雪白。',
-    spark: '现在翻到的是「Spark」——整本小志变成暖金。',
-    blue: '现在翻到的是「BLUE」——纸页是冰蓝色。',
-    saddle: '现在翻到的是「Saddle Up」——纸页是暮粉色。'
-  };
-  const MOOD_THEME = { snow: '#F6F2E9', spark: '#F7F0E2', blue: '#EEF3F8', saddle: '#F6EEEC' };
+  const MOOD_THEME = { snow: '#081C2B', spark: '#2A1620', blue: '#071B2E', saddle: '#26162C' };
   const MOOD_KEY = 'winterland-mood-v1';
+  let worldApi = null;
   let currentMood = 'snow';
   try {
     const savedMood = window.localStorage.getItem(MOOD_KEY);
@@ -444,21 +439,14 @@
       dot.classList.toggle('is-active', on);
       dot.setAttribute('aria-pressed', String(on));
     });
-    $$('[data-set-mood]').forEach((card) => {
-      const on = card.dataset.setMood === mood;
-      card.classList.toggle('is-active', on);
-      card.setAttribute('aria-pressed', String(on));
-    });
     const nameEl = $('#moodName');
     if (nameEl) nameEl.textContent = MOOD_NAMES[mood];
-    const hintEl = $('#moodHint');
-    if (hintEl) hintEl.textContent = MOOD_HINTS[mood] || MOOD_HINTS.snow;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) themeMeta.setAttribute('content', MOOD_THEME[mood]);
     if (persist) { try { window.localStorage.setItem(MOOD_KEY, mood); } catch (e) { /* ignore */ } }
+    if (worldApi && typeof worldApi.setMood === 'function') worldApi.setMood(mood);
   }
   $$('.mood-dot').forEach((dot) => dot.addEventListener('click', () => applyMood(dot.dataset.mood)));
-  $$('[data-set-mood]').forEach((card) => card.addEventListener('click', () => applyMood(card.dataset.setMood)));
 
   /* ---------- 一盒 WINTER（原创入坑礼包） ---------- */
   const BOX = {
@@ -661,6 +649,158 @@
     }
   }
   if (snowboxSaveBtn) snowboxSaveBtn.addEventListener('click', saveBoxCard);
+
+  /* ---------- 雪国明信片工坊（原创） ---------- */
+  const POSTCARD_PHOTOS = [
+    { src: 'assets/img/gallery-first-snow.webp', label: '初雪' },
+    { src: 'assets/img/gallery-the-wish.webp', label: '烛光' },
+    { src: 'assets/img/gallery-stage-wide.webp', label: '舞台' },
+    { src: 'assets/img/about-winter.webp', label: 'WINTER' },
+    { src: 'assets/img/gallery-daylight.webp', label: '日光' }
+  ];
+  const POSTCARD_TONES = {
+    snow: { paper: '#F5EFE4', accent: '#BE6A78', ink: '#1B2B35' },
+    spark: { paper: '#F7EFDF', accent: '#C18449', ink: '#2B2222' },
+    blue: { paper: '#EDF3F8', accent: '#4B7FA8', ink: '#142430' },
+    saddle: { paper: '#F5EBEA', accent: '#B35E7C', ink: '#2A1E26' }
+  };
+  const postcardModal = $('#postcardModal');
+  const postcardCanvas = $('#postcardCanvas');
+  const postcardCtx = postcardCanvas ? postcardCanvas.getContext('2d') : null;
+  const postcardMessage = $('#postcardMessage');
+  const postcardSign = $('#postcardSign');
+  const postcardCount = $('#postcardCount');
+  const postcardSaveBtn = $('#postcardSave');
+  const postcardRandomBtn = $('#postcardRandom');
+  let postcardPhoto = 0;
+  let postcardTone = 'snow';
+  let postcardTimer = null;
+  let postcardDrawToken = 0;
+
+  function updatePostcardCount() {
+    if (postcardCount && postcardMessage) postcardCount.textContent = String(postcardMessage.value.length);
+  }
+  function syncPostcardChoosers() {
+    $$('.postcard-photo').forEach((b) => b.classList.toggle('is-active', Number(b.dataset.postcardPhoto) === postcardPhoto));
+    $$('.postcard-tone').forEach((b) => b.classList.toggle('is-active', b.dataset.postcardTone === postcardTone));
+  }
+  function wrapPostcardParagraph(ctx, text, maxWidth) {
+    const lines = [];
+    String(text || '').replace(/\r/g, '').split('\n').forEach((para) => {
+      if (!para.trim()) { lines.push(''); return; }
+      let line = '';
+      for (const ch of para) {
+        if (ctx.measureText(line + ch).width > maxWidth && line) { lines.push(line); line = ch; } else line += ch;
+      }
+      if (line) lines.push(line);
+    });
+    return lines;
+  }
+  async function drawPostcard() {
+    if (!postcardCanvas || !postcardCtx) return;
+    const token = ++postcardDrawToken;
+    const c = postcardCtx, W = postcardCanvas.width, H = postcardCanvas.height;
+    const tone = POSTCARD_TONES[postcardTone] || POSTCARD_TONES.snow;
+    const photo = POSTCARD_PHOTOS[postcardPhoto] || POSTCARD_PHOTOS[0];
+    const img = await loadBoxImage(photo.src);
+    if (token !== postcardDrawToken) return;
+    c.clearRect(0, 0, W, H); c.fillStyle = tone.paper; c.fillRect(0, 0, W, H);
+    const PW = 720;
+    c.save(); c.beginPath(); c.rect(0, 0, PW, H); c.clip(); c.fillStyle = '#0B1A24'; c.fillRect(0, 0, PW, H);
+    if (img) drawCover(c, img, 0, 0, PW, H);
+    else { const grad = c.createLinearGradient(0, 0, PW, H); grad.addColorStop(0, '#25445a'); grad.addColorStop(1, '#9bbccf'); c.fillStyle = grad; c.fillRect(0, 0, PW, H); }
+    const vg = c.createLinearGradient(0, 0, PW, 0);
+    vg.addColorStop(0, 'rgba(4,14,22,.10)'); vg.addColorStop(.45, 'rgba(4,14,22,0)'); vg.addColorStop(.86, 'rgba(4,14,22,.08)'); vg.addColorStop(1, 'rgba(4,14,22,.38)');
+    c.fillStyle = vg; c.fillRect(0, 0, PW, H);
+    c.fillStyle = 'rgba(255,255,255,.72)'; c.font = '600 15px "Segoe UI","Microsoft YaHei",sans-serif'; c.fillText('WINTER · 0101', 34, H - 30);
+    c.restore();
+    for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(30,40,50,${(0.015 + Math.random() * 0.035).toFixed(3)})`; c.fillRect(PW + 10 + Math.random() * (W - PW - 20), 10 + Math.random() * (H - 20), 1.2, 1.2); }
+    c.fillStyle = tone.accent; c.fillRect(PW - 5, 0, 5, H);
+    c.strokeStyle = tone.accent + '66'; c.lineWidth = 1.5; c.strokeRect(PW + 22, 24, W - PW - 46, H - 48);
+    c.fillStyle = tone.accent; c.font = '700 20px "Segoe UI","Microsoft YaHei",sans-serif'; c.fillText('WINTERLAND', PW + 44, 78);
+    c.fillStyle = tone.ink; c.font = '600 24px "SimSun","Songti SC",serif'; c.fillText('雪国来信 · POSTCARD', PW + 44, 112);
+    c.strokeStyle = tone.accent + '55'; c.lineWidth = 1; c.beginPath(); c.moveTo(PW + 44, 134); c.lineTo(W - 44, 134); c.stroke();
+    // postage stamp
+    const sx = W - 146, sy = 50, sw = 90, sh = 112;
+    c.fillStyle = tone.accent + '22'; c.fillRect(sx, sy, sw, sh);
+    c.strokeStyle = tone.accent; c.lineWidth = 2; c.setLineDash([5, 4]); c.strokeRect(sx, sy, sw, sh); c.setLineDash([]);
+    c.textAlign = 'center'; c.fillStyle = tone.accent; c.font = '700 36px "Bodoni MT","Didot","Times New Roman",serif'; c.fillText('0101', sx + sw / 2, sy + 58);
+    c.font = '600 11px "Segoe UI","Microsoft YaHei",sans-serif'; c.fillText('WINTER·ISSUE', sx + sw / 2, sy + 82);
+    c.font = '23px serif'; c.fillText('❄', sx + sw / 2, sy + 104); c.textAlign = 'left';
+    // postmark
+    c.save(); c.translate(W - 206, 188); c.rotate(-0.18); c.globalAlpha = 0.55; c.strokeStyle = tone.accent; c.lineWidth = 2.2;
+    c.beginPath(); c.arc(0, 0, 36, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.arc(0, 0, 28, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = tone.accent; c.textAlign = 'center'; c.font = '700 17px "Segoe UI","Microsoft YaHei",sans-serif'; c.fillText('0101', 0, 5); c.font = '700 6.5px "Segoe UI",sans-serif'; c.fillText('WINTERLAND', 0, -14);
+    for (let i = 0; i < 3; i++) { c.beginPath(); for (let x = -98; x <= -42; x += 3) { const y = (i - 1) * 10 + Math.sin(x * 0.35 + i) * 3; if (x === -98) c.moveTo(x, y); else c.lineTo(x, y); } c.lineWidth = 1.5; c.stroke(); }
+    c.restore(); c.textAlign = 'left'; c.globalAlpha = 1;
+    // message with auto-fit
+    const text = (postcardMessage ? postcardMessage.value : '').trim() || '愿你新的一年，也像雪一样自由。';
+    const maxW = W - PW - 88, areaTop = 252, areaBottom = 632;
+    let fontSize = 29, lines = [], lineH = 0;
+    do {
+      c.font = `500 ${fontSize}px "Noto Serif SC","Songti SC","STSong","SimSun",serif`;
+      lineH = Math.round(fontSize * 1.6); lines = wrapPostcardParagraph(c, text, maxW);
+      if (lines.length * lineH <= areaBottom - areaTop) break;
+      fontSize -= 2;
+    } while (fontSize >= 20);
+    c.fillStyle = tone.ink;
+    const maxLines = Math.floor((areaBottom - areaTop) / lineH);
+    lines.slice(0, maxLines).forEach((line, i) => c.fillText(line, PW + 44, areaTop + i * lineH));
+    // signature + footer
+    const sign = (postcardSign ? postcardSign.value : '').trim() || '—— 一个 MY';
+    c.font = 'italic 500 24px "Noto Serif SC","Songti SC","STSong","SimSun",serif'; c.fillStyle = tone.ink; c.textAlign = 'right'; c.fillText(sign, W - 44, 664); c.textAlign = 'left';
+    c.strokeStyle = tone.accent + '44'; c.beginPath(); c.moveTo(PW + 44, 710); c.lineTo(W - 44, 710); c.stroke();
+    c.fillStyle = tone.accent; c.font = '600 11px "Segoe UI","Microsoft YaHei",sans-serif'; c.fillText('FAN-MADE POSTCARD · WINTERLAND', PW + 44, 738);
+    c.fillStyle = tone.ink + '99'; c.font = '11px "Microsoft YaHei",sans-serif'; c.textAlign = 'right'; c.fillText('WINTER · 金旼炡 · ISSUE 0101', W - 44, 738); c.textAlign = 'left';
+  }
+  function schedulePostcard() { window.clearTimeout(postcardTimer); postcardTimer = window.setTimeout(drawPostcard, 100); }
+  function openPostcard() {
+    if (!postcardModal || postcardModal.open) return;
+    postcardTone = POSTCARD_TONES[currentMood] ? currentMood : 'snow';
+    syncPostcardChoosers(); updatePostcardCount();
+    postcardModal.showModal(); syncLock(); drawPostcard();
+  }
+  $$('[data-open-postcard]').forEach((btn) => btn.addEventListener('click', openPostcard));
+  $$('.postcard-photo').forEach((btn) => btn.addEventListener('click', () => { postcardPhoto = Number(btn.dataset.postcardPhoto) || 0; syncPostcardChoosers(); drawPostcard(); }));
+  $$('.postcard-tone').forEach((btn) => btn.addEventListener('click', () => { postcardTone = btn.dataset.postcardTone; syncPostcardChoosers(); drawPostcard(); }));
+  if (postcardMessage) postcardMessage.addEventListener('input', () => { updatePostcardCount(); schedulePostcard(); });
+  if (postcardSign) postcardSign.addEventListener('input', schedulePostcard);
+  if (postcardRandomBtn) postcardRandomBtn.addEventListener('click', () => {
+    postcardPhoto = Math.floor(Math.random() * POSTCARD_PHOTOS.length);
+    const keys = Object.keys(POSTCARD_TONES); postcardTone = keys[Math.floor(Math.random() * keys.length)];
+    syncPostcardChoosers(); drawPostcard();
+  });
+  if (postcardSaveBtn) postcardSaveBtn.addEventListener('click', async () => {
+    if (!postcardCanvas) return;
+    const blob = await new Promise((res) => postcardCanvas.toBlob(res, 'image/jpeg', 0.93));
+    if (!blob) return;
+    const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `winterland-postcard-${Date.now()}.jpg`;
+    document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+    const old = postcardSaveBtn.textContent; postcardSaveBtn.textContent = '已保存 ✓'; window.setTimeout(() => { postcardSaveBtn.textContent = old; }, 1600);
+  });
+  updatePostcardCount(); syncPostcardChoosers();
+
+  /* ---------- 3D 雪国小岛 ---------- */
+  const islandCanvas = $('#islandCanvas');
+  const worldEl = $('.world');
+  if (islandCanvas && worldEl) {
+    import('./assets/world3d.js?v=10').then((mod) => {
+      worldApi = mod.initWorld({
+        canvas: islandCanvas,
+        worldEl,
+        pins,
+        onReady() { worldEl.classList.add('has-3d'); }
+      });
+      applyMood(currentMood, false);
+      const api = worldApi;
+      const bindZoom = (sel, fn) => { const b = $(sel); if (b) b.addEventListener('click', fn); };
+      bindZoom('#zoomIn', () => api.zoomBy(0.9));
+      bindZoom('#zoomOut', () => api.zoomBy(1.1));
+      bindZoom('#resetView', () => api.reset());
+    }).catch((err) => {
+      console.warn('3D island fallback:', err);
+    });
+  }
 
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);
