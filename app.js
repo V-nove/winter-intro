@@ -1589,7 +1589,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=19').then((mod) => {
+    import('./assets/world3d.js?v=20').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
