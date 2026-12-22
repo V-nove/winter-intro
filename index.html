@@ -6,6 +6,8 @@
   <title>WINTERLAND · 金旼炡 — 舞台、歌声与照片</title>
   <meta name="description" content="金旼炡（WINTER）的粉丝整理页：八段影像、三首 solo、二十多张照片、时间线，还有生日站和 3D 展厅的入口。">
   <meta name="theme-color" content="#081C2B">
+  <meta name="winter-gift-contact" content="">
+  <meta name="winter-gift-url" content="">
   <script>try{var m=localStorage.getItem("winterland-mood-v1");if(m&&/^(snow|spark|blue|saddle)$/.test(m))document.documentElement.dataset.mood=m;}catch(e){}</script>
   <meta property="og:title" content="WINTERLAND · 金旼炡">
   <meta property="og:description" content="舞台、solo、照片和时间线，都整理在这里。">
@@ -13,14 +15,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="WINTERLAND">
-  <meta property="og:image" content="assets/img/intro-og.webp?v=18">
+  <meta property="og:image" content="assets/img/intro-og.webp?v=19">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=18">
-  <script src="app.js?v=18" defer></script>
+  <link rel="stylesheet" href="style.css?v=19">
+  <script src="app.js?v=19" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -1261,7 +1263,10 @@
               <span class="egg-badge" data-egg="windmill">风车<small>岛的右上</small></span>
               <span class="egg-badge" data-egg="moon">月亮<small>夜空右上</small></span>
             </div>
-            <p class="egg-all" id="eggAll" hidden>六个都找到了。</p>
+            <div class="egg-all" id="eggAll" hidden>
+              <span>六个都找到了。截图可以领一份小礼物。</span>
+              <button class="egg-all__btn" id="eggGiftOpen" type="button">查看领取方式 →</button>
+            </div>
           </div>
           <div class="notebook-note">
             <h3>关于这个页面</h3>
@@ -1349,6 +1354,28 @@
         </div>
         <p class="guide__note">路线只在这台设备上生成，不会上传。</p>
       </div>
+    </div>
+  </dialog>
+
+  <!-- 集齐彩蛋领取礼物 -->
+  <dialog class="modal egg-gift-modal" id="eggGiftModal" aria-labelledby="eggGiftTitle">
+    <div class="egg-gift">
+      <button class="modal__close egg-gift__close" type="button" data-close aria-label="关闭领取礼物">×</button>
+      <div class="egg-gift__icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use href="#i-gift"/></svg></div>
+      <p class="egg-gift__kicker">6 / 6 · FOUND</p>
+      <h2 id="eggGiftTitle">六个都找到了</h2>
+      <p class="egg-gift__lead" id="eggGiftLead">截图这一页，私信发布这个页面的账号，备注「六盏灯」，来领一份小礼物。</p>
+      <div class="egg-gift__list" id="eggGiftList" aria-label="找到的彩蛋"></div>
+      <div class="egg-gift__meta">
+        <span id="eggGiftDate">集齐于 --</span>
+        <span class="egg-gift__code">暗号：六盏灯</span>
+      </div>
+      <div class="egg-gift__actions">
+        <button class="btn btn--ink" id="eggGiftCopy" type="button">复制完成记录</button>
+        <a class="btn btn--line" id="eggGiftContact" href="#" target="_blank" rel="noopener" hidden>去私信 / 主页 →</a>
+        <button class="btn btn--line" id="eggGiftClose" type="button" data-close>关闭</button>
+      </div>
+      <p class="egg-gift__note">小礼物由页面作者准备，和 WINTER / aespa 官方无关。</p>
     </div>
   </dialog>
 

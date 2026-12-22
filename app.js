@@ -1452,7 +1452,13 @@
 
   /* ---------- 岛上彩蛋（原创） ---------- */
   const EGG_KEY = 'winterland-eggs-v1';
+  const EGG_DONE_KEY = 'winterland-eggs-done-v1';
+  const EGG_GIFT_CODE = '六盏灯';
   const EGG_NAMES = { tree: '圣诞树', snowman: '雪人', stage: '剧场', lighthouse: '灯塔', windmill: '风车', moon: '月亮' };
+  const eggGiftContactMeta = document.querySelector('meta[name="winter-gift-contact"]');
+  const eggGiftUrlMeta = document.querySelector('meta[name="winter-gift-url"]');
+  const EGG_GIFT_CONTACT = String(eggGiftContactMeta && eggGiftContactMeta.content || '').trim();
+  const EGG_GIFT_URL = String(eggGiftUrlMeta && eggGiftUrlMeta.content || '').trim();
   const foundEggs = new Set();
   try {
     const rawEggs = window.localStorage.getItem(EGG_KEY);
@@ -1470,7 +1476,80 @@
     $$('[data-egg]').forEach((el) => el.classList.toggle('is-found', foundEggs.has(el.dataset.egg)));
     const c = $('#eggCount'); if (c) c.textContent = String(foundEggs.size);
     const all = $('#eggAll'); if (all) all.hidden = foundEggs.size < 6;
+    syncEggGiftUI();
   }
+
+  function eggGiftRecord() {
+    const names = Object.keys(EGG_NAMES).filter((id) => foundEggs.has(id)).map((id) => EGG_NAMES[id]);
+    const url = window.location.href.split('#')[0].split('?')[0];
+    return `我在 WINTERLAND 集齐了 6 个彩蛋：${names.join('、')}。兑换暗号：${EGG_GIFT_CODE}。${url}`;
+  }
+
+  function syncEggGiftUI() {
+    const allFound = foundEggs.size >= 6;
+    const all = $('#eggAll'); if (all) all.hidden = !allFound;
+    if (!allFound) return;
+    let done = 0;
+    try {
+      done = Number(window.localStorage.getItem(EGG_DONE_KEY) || 0);
+      if (!done) { done = Date.now(); window.localStorage.setItem(EGG_DONE_KEY, String(done)); }
+    } catch (e) { done = done || Date.now(); }
+    const dateEl = $('#eggGiftDate');
+    if (dateEl) {
+      const d = new Date(done);
+      dateEl.textContent = `集齐于 ${d.getFullYear()}.${pad2(d.getMonth() + 1)}.${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+    }
+    const list = $('#eggGiftList');
+    if (list && !list.childElementCount) {
+      Object.keys(EGG_NAMES).forEach((id) => {
+        const item = document.createElement('span');
+        item.className = 'egg-gift__item'; item.textContent = EGG_NAMES[id];
+        list.appendChild(item);
+      });
+    }
+    const lead = $('#eggGiftLead');
+    if (lead) {
+      lead.textContent = EGG_GIFT_CONTACT
+        ? `截图这一页，私信 ${EGG_GIFT_CONTACT}，备注「${EGG_GIFT_CODE}」，来领一份小礼物。`
+        : `截图这一页，私信发布这个页面的账号，备注「${EGG_GIFT_CODE}」，来领一份小礼物。`;
+    }
+    const contact = $('#eggGiftContact');
+    if (contact) {
+      if (EGG_GIFT_URL) { contact.href = EGG_GIFT_URL; contact.hidden = false; }
+      else contact.hidden = true;
+    }
+  }
+
+  const eggGiftModal = $('#eggGiftModal');
+  function openEggGift() {
+    if (!eggGiftModal) return;
+    syncEggGiftUI();
+    if (!eggGiftModal.open) eggGiftModal.showModal();
+    syncLock();
+  }
+  const eggGiftOpenBtn = $('#eggGiftOpen');
+  if (eggGiftOpenBtn) eggGiftOpenBtn.addEventListener('click', openEggGift);
+  if (eggGiftModal) eggGiftModal.addEventListener('close', syncLock);
+  const eggGiftCopyBtn = $('#eggGiftCopy');
+  if (eggGiftCopyBtn) eggGiftCopyBtn.addEventListener('click', async () => {
+    const text = eggGiftRecord();
+    const done = () => {
+      const previous = eggGiftCopyBtn.textContent;
+      eggGiftCopyBtn.textContent = '已复制 ✓';
+      window.setTimeout(() => { eggGiftCopyBtn.textContent = previous; }, 1600);
+    };
+    try {
+      if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); done(); return; }
+      throw new Error('clipboard unavailable');
+    } catch (e) {
+      const ta = document.createElement('textarea'); ta.value = text;
+      ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (err) { /* ignore */ }
+      ta.remove();
+      if (ok) done(); else window.prompt('复制这段完成记录：', text);
+    }
+  });
   function collectEgg(id) {
     if (!EGG_NAMES[id]) return;
     if (!foundEggs.has(id)) {
@@ -1479,9 +1558,11 @@
       syncEggUI();
       showEggToast(`已发现 ${foundEggs.size} / 6：${EGG_NAMES[id]}`);
       if (foundEggs.size === 6) {
+        syncEggGiftUI();
         window.setTimeout(() => {
-          showEggToast('六个彩蛋都找到了');
+          showEggToast('六个彩蛋都找到了 · 截图领小礼物');
           if (worldApi && worldApi.shakeSnow) worldApi.shakeSnow();
+          if (!document.querySelector('dialog[open]') && (!placeLayer || placeLayer.hidden)) openEggGift();
         }, 1300);
       }
     } else {
@@ -1508,7 +1589,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=18').then((mod) => {
+    import('./assets/world3d.js?v=19').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,

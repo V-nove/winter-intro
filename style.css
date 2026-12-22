@@ -1755,3 +1755,46 @@ html[data-mood="saddle"] .moon {
 }
 
 
+
+/* ================= v19：集齐六个彩蛋领取小礼物 ================= */
+.egg-all {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  margin-top: 14px; padding: 12px 14px; border-radius: 12px; color: #fff;
+  font-size: 12.5px; font-weight: 600; letter-spacing: .03em;
+  background: linear-gradient(90deg, var(--berry), #D8A36D);
+}
+.egg-all[hidden] { display: none !important; }
+.egg-all__btn {
+  flex: 0 0 auto; padding: 7px 12px; border: 1px solid rgba(255,255,255,.45); border-radius: 999px;
+  background: rgba(255,255,255,.14); color: #fff; font-family: inherit; font-size: 11.5px;
+  font-weight: 600; white-space: nowrap; cursor: pointer; transition: background .2s;
+}
+.egg-all__btn:hover { background: rgba(255,255,255,.25); }
+.egg-gift-modal { width: min(540px, 92vw); }
+.egg-gift {
+  position: relative; padding: 30px 28px 22px; border-radius: 22px;
+  background: #FFFDF8; color: var(--ink); box-shadow: 0 34px 90px rgba(0,0,0,.5);
+}
+.egg-gift__close { background: rgba(22,37,46,.08); }
+.egg-gift__icon {
+  width: 46px; height: 46px; display: grid; place-items: center; margin-bottom: 14px; border-radius: 14px;
+  background: linear-gradient(145deg, var(--berry), #D8A36D); color: #fff; box-shadow: 0 10px 24px rgba(190,106,120,.28);
+}
+.egg-gift__icon .icon { width: 23px; height: 23px; }
+.egg-gift__kicker { margin: 0 0 8px !important; padding: 0; font-size: 9.5px; font-weight: 700; letter-spacing: .22em; color: var(--berry); }
+.egg-gift h2 { margin: 0 0 10px; font-family: var(--serif); font-size: clamp(26px, 3vw, 34px); font-weight: 600; line-height: 1.3; }
+.egg-gift__lead { margin: 0 0 14px !important; padding: 0; font-size: 13px; line-height: 1.85; color: var(--muted); }
+.egg-gift__list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; margin-bottom: 12px; }
+.egg-gift__item { padding: 7px 9px; border: 1px solid var(--line); border-radius: 9px; background: rgba(22,37,46,.025); color: var(--ink-2); font-size: 11px; text-align: center; }
+.egg-gift__meta { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; padding-top: 10px; border-top: 1px solid var(--line); color: var(--muted); font-size: 10.5px; }
+.egg-gift__code { color: var(--berry); font-weight: 600; letter-spacing: .05em; }
+.egg-gift__actions { display: flex; flex-wrap: wrap; gap: 9px; }
+.egg-gift__actions .btn { height: 40px; padding: 0 16px; font-size: 12px; }
+.egg-gift__note { margin: 12px 0 0 !important; padding: 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+@media (max-width: 600px) {
+  .egg-all { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .egg-all__btn { white-space: normal; }
+  .egg-gift { padding: 24px 18px 18px; }
+  .egg-gift__list { grid-template-columns: repeat(2, 1fr); }
+}
+
