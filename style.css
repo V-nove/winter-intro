@@ -1894,7 +1894,7 @@ a.os-icon { text-decoration: none; }
   0%   { transform: translate3d(-62vw, 16px, 0); opacity: 0; }
   6%   { opacity: .96; }
   88%  { opacity: .96; }
-  100% { transform: translate3d(112vw, 7vh, 0); opacity: 0; }
+  100% { transform: translate3d(112vw, -15vh, 0); opacity: 0; }
 }
 @media (max-width: 700px) {
   .santa-flight { top: clamp(76px, 13vh, 160px); width: 94vw; }

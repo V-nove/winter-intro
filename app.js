@@ -1928,10 +1928,10 @@
   const video = document.createElement('video');
   video.className = 'santa-flight';
   video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
-  video.poster = 'assets/img/santa-sleigh-poster.png';
+  video.poster = 'assets/img/santa-sleigh-poster.png?v=50';
   video.setAttribute('aria-hidden', 'true');
   const source = document.createElement('source');
-  source.src = 'assets/video/santa-sleigh.webm'; source.type = 'video/webm';
+  source.src = 'assets/video/santa-sleigh.webm?v=50'; source.type = 'video/webm';
   video.appendChild(source); world.appendChild(video);
   let loaded = false;
   const fly = () => {
