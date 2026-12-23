@@ -1570,7 +1570,7 @@ html[data-mood="saddle"] .moon {
 .os-boot__skip { position: absolute; right: 22px; bottom: 20px; border: 0; background: none; color: rgba(223,241,255,.55); font-size: 11px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
 
 .os-login { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
-.os-login__wall { position: absolute; inset: -24px; background: url("assets/img/house-exterior.webp?v=2") center/cover no-repeat; filter: blur(7px) saturate(.9) brightness(.62); transform: scale(1.04); }
+.os-login__wall { position: absolute; inset: -24px; background: url("assets/img/house-exterior.webp?v=3") center/cover no-repeat; filter: blur(7px) saturate(.9) brightness(.62); transform: scale(1.04); }
 .os-login__wall::after { content: ""; position: absolute; inset: 0; background: linear-gradient(135deg, rgba(8,38,62,.76), rgba(32,106,152,.36) 45%, rgba(6,25,42,.82)); }
 .os-login__card {
   position: relative; z-index: 1; width: min(360px, 88vw); padding: 26px 26px 20px; border-radius: 18px; text-align: center; color: #fff;
