@@ -1569,6 +1569,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
 
   /* ---------- Christmas sky: shooting stars + Santa sleigh (clickable easter egg) ---------- */
   const meteorNdcV = new THREE.Vector3();
+  const METEOR_DIST = 90; // well behind the island so buildings/trees occlude it instead of it drawing over them
+  const METEOR_SCALE = METEOR_DIST / 40;
   function meteorScreenPoint(nx, ny, dist) {
     meteorNdcV.set(nx, ny, 0.5).unproject(camera);
     meteorNdcV.sub(camera.position).normalize();
@@ -1579,20 +1581,22 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const m = meteorPool.find((x) => !x.active); if (!m) return;
     m.bright = Math.random() < 0.22;
     m.active = true;
-    m.maxLife = (m.bright ? 3.4 : 2.8) + Math.random() * (m.bright ? 0.8 : 0.6);
+    m.maxLife = (m.bright ? 4.2 : 3.6) + Math.random() * (m.bright ? 0.9 : 0.8);
     m.life = m.maxLife;
     const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
-    const angle = THREE.MathUtils.degToRad(25 + Math.random() * 4); // steeper diagonal, 25–29°
-    const startY = 0.78 + Math.random() * 0.10;
-    const dropY = 2.28 * aspect * Math.tan(angle);
-    m.start.copy(meteorScreenPoint(-1.14, startY, 40));
-    m.end.copy(meteorScreenPoint(1.14, startY - dropY, 40));
+    const angle = THREE.MathUtils.degToRad(24 + Math.random() * 4); // steep diagonal, 24–28°
+    const startX = -1.10;
+    const endX = 0.04 + Math.random() * 0.08; // only about half the screen, left → just past center
+    const startY = 0.84 + Math.random() * 0.10;
+    const dropY = (endX - startX) * aspect * Math.tan(angle);
+    m.start.copy(meteorScreenPoint(startX, startY, METEOR_DIST));
+    m.end.copy(meteorScreenPoint(endX, startY - dropY, METEOR_DIST));
     m.dir.copy(m.end).sub(m.start).normalize();
     const pathLen = m.start.distanceTo(m.end);
     m.trailLen = pathLen * (m.bright ? 0.34 : 0.26);
-    m.sprite.scale.set(m.trailLen, m.bright ? 1.20 : 0.92, 1);
-    m.flare.scale.setScalar(m.bright ? 1.15 : 0.86);
-    m.glow.scale.setScalar(m.bright ? 1.25 : 0.92);
+    m.sprite.scale.set(m.trailLen, (m.bright ? 1.20 : 0.92) * METEOR_SCALE, 1);
+    m.glow.scale.setScalar((m.bright ? 1.25 : 0.92) * METEOR_SCALE);
+    m.flare.scale.setScalar((m.bright ? 1.15 : 0.86) * METEOR_SCALE);
     m.glow.position.copy(m.start);
     m.flare.position.copy(m.start);
     m.sprite.position.copy(m.start).addScaledVector(m.dir, -m.trailLen * 0.5);
@@ -1765,7 +1769,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       return;
     }
     nextMeteorAt -= dt;
-    if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = 7 + Math.random() * 8; }
+    if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = 8 + Math.random() * 8; }
     for (const m of meteorPool) {
       if (!m.active) continue;
       m.life -= dt;
@@ -1795,7 +1799,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       m.sprite.material.rotation = rot;
       m.flare.material.rotation = rot;
       const pulse = 1 + Math.sin(u * Math.PI) * 0.05;
-      m.flare.scale.setScalar((m.bright ? 1.15 : 0.86) * pulse);
+      m.flare.scale.setScalar((m.bright ? 1.15 : 0.86) * METEOR_SCALE * pulse);
     }
     let phase = (t - 4) % 34; if (phase < 0) phase += 34;
     if (phase < 12) {
