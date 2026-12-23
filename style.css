@@ -1873,3 +1873,29 @@ a.os-icon { text-decoration: none; }
   .route-bar__spacer { display: none; }
   .route-bar__next, .route-bar__exit { height: 28px; padding: 0 10px; font-size: 10px; }
 }
+
+/* Pre-rendered 3D Santa sleigh flyover */
+.santa-flight {
+  position: absolute;
+  left: 0;
+  top: clamp(64px, 10.5vh, 118px);
+  width: min(54vw, 720px);
+  aspect-ratio: 1280 / 420;
+  height: auto;
+  z-index: 6;
+  pointer-events: none;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+  will-change: transform, opacity;
+}
+.santa-flight.is-flying { animation: santaFlight 14s linear both; }
+@keyframes santaFlight {
+  0%   { transform: translate3d(-62vw, 16px, 0); opacity: 0; }
+  6%   { opacity: .96; }
+  88%  { opacity: .96; }
+  100% { transform: translate3d(112vw, 7vh, 0); opacity: 0; }
+}
+@media (max-width: 700px) {
+  .santa-flight { top: clamp(76px, 13vh, 160px); width: 94vw; }
+}
