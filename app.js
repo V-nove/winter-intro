@@ -846,6 +846,249 @@
   });
   updatePostcardCount(); syncPostcardChoosers();
 
+  /* ---------- 初见纪念票（原创） ---------- */
+  const ticketModal = $('#ticketModal');
+  const ticketForm = $('#ticketForm');
+  const ticketPreview = $('#ticketPreview');
+  const ticketCanvas = $('#ticketCanvas');
+  const ticketError = $('#ticketError');
+  const ticketYear = $('#ticketYear');
+  const ticketFirst = $('#ticketFirst');
+  const ticketNote = $('#ticketNote');
+  const ticketName = $('#ticketName');
+  let ticketCoverPromise = null;
+  function loadTicketImage(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('ticket image load failed'));
+      img.src = src;
+    });
+  }
+
+  function ticketRoundRect(ctx, x, y, w, h, r) {
+    const radius = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.arcTo(x + w, y, x + w, y + h, radius);
+    ctx.arcTo(x + w, y + h, x, y + h, radius);
+    ctx.arcTo(x, y + h, x, y, radius);
+    ctx.arcTo(x, y, x + w, y, radius);
+    ctx.closePath();
+  }
+  function ticketSpaced(ctx, text, x, y, spacing) {
+    let cx = x;
+    for (const ch of String(text)) {
+      ctx.fillText(ch, cx, y);
+      cx += ctx.measureText(ch).width + spacing;
+    }
+  }
+  function ticketFontSize(ctx, text, weight, size, family, maxWidth) {
+    let fs = size;
+    for (; fs >= 15; fs -= 2) {
+      ctx.font = `${weight} ${fs}px ${family}`;
+      if (ctx.measureText(text).width <= maxWidth) return fs;
+    }
+    return 15;
+  }
+  function ticketWrap(ctx, text, maxWidth, maxLines) {
+    const lines = [];
+    let line = '';
+    for (const ch of String(text)) {
+      if (ch === '\n') { lines.push(line); line = ''; continue; }
+      if (line && ctx.measureText(line + ch).width > maxWidth) { lines.push(line); line = ch; }
+      else line += ch;
+    }
+    if (line) lines.push(line);
+    if (lines.length > maxLines) {
+      lines.length = maxLines;
+      lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + '…';
+    }
+    return lines;
+  }
+  function ticketHash(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i++) { h ^= text.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(16).toUpperCase().padStart(8, '0').slice(0, 4);
+  }
+
+  async function drawFirstTicket(info) {
+    if (!ticketCanvas) return;
+    const ctx = ticketCanvas.getContext('2d');
+    if (!ctx) return;
+    const W = 1200, H = 800;
+    ctx.clearRect(0, 0, W, H);
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#081C2B'); bg.addColorStop(.52, '#103449'); bg.addColorStop(1, '#06131F');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+    let glow = ctx.createRadialGradient(950, 70, 20, 950, 70, 520);
+    glow.addColorStop(0, 'rgba(122,196,238,.28)'); glow.addColorStop(1, 'rgba(122,196,238,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+    glow = ctx.createRadialGradient(140, 760, 20, 140, 760, 420);
+    glow.addColorStop(0, 'rgba(217,139,143,.16)'); glow.addColorStop(1, 'rgba(217,139,143,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+    let seed = (Number(info.year) || 2020) * 7919 + 104729;
+    const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+    for (let i = 0; i < 110; i++) {
+      const x = rnd() * 840, y = rnd() * H, r = 0.6 + rnd() * 1.8, a = 0.15 + rnd() * 0.35;
+      ctx.fillStyle = `rgba(235,246,255,${a.toFixed(3)})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,.055)'; ctx.fillRect(840, 0, 360, H);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(244,234,219,.32)'; ctx.lineWidth = 2; ctx.setLineDash([8, 8]);
+    ctx.beginPath(); ctx.moveTo(840, 36); ctx.lineTo(840, 764); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#06131F';
+    ctx.beginPath(); ctx.arc(840, 0, 22, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(840, H, 22, 0, Math.PI * 2); ctx.fill();
+
+    if (!ticketCoverPromise) ticketCoverPromise = loadTicketImage('assets/img/about-winter.webp').catch(() => null);
+    const img = await ticketCoverPromise;
+    const px = 58, py = 148, pw = 220, ph = 292;
+    ctx.save();
+    ticketRoundRect(ctx, px, py, pw, ph, 18); ctx.clip();
+    if (img && img.width) {
+      const targetAspect = pw / ph, srcAspect = img.width / img.height;
+      let sw = img.width, sh = img.height, sx = 0, sy = 0;
+      if (srcAspect > targetAspect) { sw = img.height * targetAspect; sx = (img.width - sw) / 2; }
+      else { sh = img.width / targetAspect; sy = (img.height - sh) * 0.22; }
+      ctx.drawImage(img, sx, sy, sw, sh, px, py, pw, ph);
+    } else {
+      const pg = ctx.createLinearGradient(px, py, px + pw, py + ph);
+      pg.addColorStop(0, '#2C6D91'); pg.addColorStop(1, '#0C2639');
+      ctx.fillStyle = pg; ctx.fillRect(px, py, pw, ph);
+      ctx.fillStyle = 'rgba(244,234,219,.8)'; ctx.font = '600 80px Georgia,serif';
+      ctx.textAlign = 'center'; ctx.fillText('W', px + pw / 2, py + 180); ctx.textAlign = 'left';
+    }
+    ctx.restore();
+    ctx.strokeStyle = 'rgba(244,234,219,.3)'; ctx.lineWidth = 1.5;
+    ticketRoundRect(ctx, px, py, pw, ph, 18); ctx.stroke();
+
+    ctx.fillStyle = '#DCC19B'; ctx.font = '600 22px Georgia,"Times New Roman",serif'; ctx.fillText('WINTER', px, 474);
+    ctx.fillStyle = 'rgba(244,234,219,.58)'; ctx.font = '400 14px "Microsoft YaHei","PingFang SC",sans-serif'; ctx.fillText('0101 · aespa', px, 498);
+
+    ctx.fillStyle = '#D9B7A7'; ctx.font = '700 16px "Microsoft YaHei","PingFang SC",sans-serif';
+    ticketSpaced(ctx, 'WINTERLAND · FIRST MEETING TICKET', 316, 88, 2);
+    ctx.fillStyle = '#F7F0E4'; ctx.font = '600 112px Georgia,"Times New Roman",serif'; ctx.fillText(String(info.year), 310, 208);
+    ctx.fillStyle = 'rgba(244,234,219,.58)'; ctx.font = '400 19px "Microsoft YaHei","PingFang SC",sans-serif'; ctx.fillText('认识金旼炡的那一年', 316, 246);
+
+    ctx.fillStyle = '#D9B7A7'; ctx.font = '700 14px "Microsoft YaHei","PingFang SC",sans-serif';
+    ticketSpaced(ctx, 'FIRST SONG / STAGE', 316, 302, 1.6);
+    const fam = 'Georgia,"Times New Roman","Songti SC","SimSun",serif';
+    const firstSize = ticketFontSize(ctx, info.first, '600', 32, fam, 494);
+    ctx.fillStyle = '#F7F0E4'; ctx.font = `600 ${firstSize}px ${fam}`; ctx.fillText(info.first, 316, 344);
+
+    ctx.strokeStyle = 'rgba(244,234,219,.16)'; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(316, 376); ctx.lineTo(806, 376); ctx.stroke();
+    ctx.fillStyle = '#D9B7A7'; ctx.font = '700 14px "Microsoft YaHei","PingFang SC",sans-serif';
+    ticketSpaced(ctx, 'A LINE FROM THAT TIME', 316, 408, 1.6);
+    ctx.fillStyle = 'rgba(244,234,219,.86)'; ctx.font = '400 22px "Microsoft YaHei","PingFang SC",sans-serif';
+    const noteLines = ticketWrap(ctx, info.note || '在冬天，第一次认识了她。', 490, 3);
+    noteLines.forEach((line, i) => ctx.fillText(line, 316, 442 + i * 34));
+
+    ctx.fillStyle = '#F7F0E4'; ctx.font = '500 22px "Microsoft YaHei","PingFang SC",sans-serif';
+    ctx.fillText(`署名 — ${info.name}`, 316, 696);
+    ctx.fillStyle = 'rgba(244,234,219,.52)'; ctx.font = '400 13px "Microsoft YaHei","PingFang SC",sans-serif';
+    ticketSpaced(ctx, 'WINTERLAND · 金旼炡 · 粉丝自制纪念票', 316, 736, 0.6);
+
+    ctx.fillStyle = '#D9B7A7'; ctx.font = '700 15px "Microsoft YaHei","PingFang SC",sans-serif';
+    ticketSpaced(ctx, 'ADMIT ONE', 872, 64, 2.2);
+    ctx.fillStyle = '#F7F0E4'; ctx.font = '600 50px "SimSun","Songti SC",serif';
+    ['初', '见', '纪', '念', '票'].forEach((ch, i) => ctx.fillText(ch, 985, 150 + i * 74));
+
+    ctx.save(); ctx.translate(985, 548); ctx.strokeStyle = 'rgba(244,234,219,.45)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 6; i++) {
+      ctx.rotate(Math.PI / 3);
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -22); ctx.moveTo(0, -12); ctx.lineTo(-5, -17); ctx.moveTo(0, -12); ctx.lineTo(5, -17); ctx.stroke();
+    }
+    ctx.restore();
+
+    const serial = ticketHash(`${info.year}|${info.first}|${info.name}|${info.note}`);
+    ctx.fillStyle = '#F4EADB';
+    let bx = 872, bs = (Number(info.year) || 2020) * 131 + 37;
+    const brnd = () => { bs = (bs * 9301 + 49297) % 233280; return bs / 233280; };
+    while (bx < 1162) {
+      const bw = 2 + Math.floor(brnd() * 4);
+      if (brnd() > 0.42) ctx.fillRect(bx, 608, bw, 62);
+      bx += bw + 2 + Math.floor(brnd() * 3);
+    }
+    ctx.fillStyle = 'rgba(244,234,219,.8)'; ctx.font = '400 14px "Courier New",monospace';
+    ctx.fillText(`No. WN-${info.year}-${serial}`, 872, 700);
+    ctx.fillStyle = 'rgba(244,234,219,.55)'; ctx.font = '400 14px "Microsoft YaHei","PingFang SC",sans-serif';
+    ctx.fillText('只作纪念 · 不可入场', 872, 728);
+  }
+
+  function openTicketModal() {
+    if (!ticketModal) return;
+    if (ticketForm) ticketForm.hidden = false;
+    if (ticketPreview) ticketPreview.hidden = true;
+    if (ticketError) ticketError.textContent = '';
+    if (!ticketModal.open) ticketModal.showModal();
+    syncLock();
+  }
+  const openFirstTicketBtn = $('#openFirstTicket');
+  if (openFirstTicketBtn) openFirstTicketBtn.addEventListener('click', openTicketModal);
+  if (ticketModal) ticketModal.addEventListener('close', syncLock);
+
+  if (ticketForm) {
+    ticketForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (ticketError) ticketError.textContent = '';
+      if (ticketYear) ticketYear.classList.remove('is-invalid');
+      const year = ticketYear ? ticketYear.value : '';
+      if (!year) {
+        if (ticketError) ticketError.textContent = '先选一年，再生成纪念票。';
+        if (ticketYear) { ticketYear.classList.add('is-invalid'); ticketYear.focus(); }
+        return;
+      }
+      const info = {
+        year,
+        first: (ticketFirst && ticketFirst.value || '').trim().slice(0, 40) || '还没想起来',
+        note: (ticketNote && ticketNote.value || '').trim().slice(0, 70),
+        name: (ticketName && ticketName.value || '').trim().slice(0, 18) || '一位粉丝'
+      };
+      try {
+        await drawFirstTicket(info);
+        ticketForm.hidden = true;
+        if (ticketPreview) ticketPreview.hidden = false;
+        const dl = $('#ticketDownload'); if (dl) dl.focus({ preventScroll: true });
+      } catch (err) {
+        console.warn('[FirstTicket]', err);
+        if (ticketError) ticketError.textContent = '纪念票生成失败，请再试一次。';
+      }
+    });
+  }
+  const ticketResetBtn = $('#ticketReset');
+  if (ticketResetBtn) ticketResetBtn.addEventListener('click', () => {
+    if (ticketForm) ticketForm.reset();
+    if (ticketError) ticketError.textContent = '';
+    if (ticketYear) ticketYear.classList.remove('is-invalid');
+    if (ticketPreview) ticketPreview.hidden = true;
+    if (ticketForm) ticketForm.hidden = false;
+  });
+  const ticketEditBtn = $('#ticketEdit');
+  if (ticketEditBtn) ticketEditBtn.addEventListener('click', () => {
+    if (ticketPreview) ticketPreview.hidden = true;
+    if (ticketForm) ticketForm.hidden = false;
+    if (ticketYear) ticketYear.focus();
+  });
+  const ticketDownloadBtn = $('#ticketDownload');
+  if (ticketDownloadBtn) ticketDownloadBtn.addEventListener('click', () => {
+    if (!ticketCanvas) return;
+    ticketCanvas.toBlob((blob) => {
+      if (!blob) return;
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = `winter-first-ticket-${ticketYear && ticketYear.value || '0101'}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }, 'image/png');
+  });
+
   /* ---------- 夜游小岛（原创 3D 镜头导览） ---------- */
   const TOUR_DESC = [
     '先从名字和生日开始。金旼炡，2001 年 1 月 1 日，釜山。',
@@ -1589,7 +1832,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=20').then((mod) => {
+    import('./assets/world3d.js?v=21').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,

@@ -1798,3 +1798,44 @@ html[data-mood="saddle"] .moon {
   .egg-gift__list { grid-template-columns: repeat(2, 1fr); }
 }
 
+
+/* ================= v21：初见纪念票（原创） ================= */
+.ticket-modal { width: min(1080px, 94vw); }
+.ticket-studio {
+  position: relative; max-height: 92vh; overflow: auto; padding: clamp(20px, 3vw, 34px);
+  background: #FFFDF8; color: var(--ink); border-radius: 24px; box-shadow: 0 34px 90px rgba(0, 0, 0, .5);
+}
+.ticket-studio__kicker { margin: 0 0 8px; color: var(--berry); font-size: 9.5px; font-weight: 700; letter-spacing: .22em; }
+.ticket-studio h2 { margin: 0 0 8px; font-family: var(--serif); font-size: clamp(26px, 3vw, 36px); font-weight: 600; line-height: 1.3; }
+.ticket-studio__lead { margin: 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.ticket-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; }
+.ticket-field { display: flex; flex-direction: column; gap: 6px; min-width: 0; color: var(--muted); font-size: 11.5px; }
+.ticket-field--wide { grid-column: 1 / -1; }
+.ticket-field--half { grid-column: 1 / 2; }
+.ticket-field select, .ticket-field input, .ticket-field textarea {
+  width: 100%; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+  background: rgba(255, 255, 255, .72); color: var(--ink); font-family: inherit; font-size: 13px; outline: none;
+}
+.ticket-field textarea { resize: vertical; min-height: 72px; line-height: 1.7; }
+.ticket-field select:focus, .ticket-field input:focus, .ticket-field textarea:focus {
+  border-color: var(--berry); box-shadow: 0 0 0 3px rgba(190, 106, 120, .14);
+}
+.ticket-field select.is-invalid { border-color: #C05A66; }
+.ticket-form__error { grid-column: 1 / -1; min-height: 1em; margin: 0; color: #B44854; font-size: 11.5px; }
+.ticket-form__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; margin-top: 2px; }
+.ticket-form__actions .btn { height: 40px; padding: 0 18px; font-size: 12.5px; }
+.ticket-preview { text-align: center; }
+.ticket-preview #ticketCanvas {
+  display: block; width: 100%; height: auto; border-radius: 14px; background: #071a2a;
+  box-shadow: 0 20px 50px rgba(7, 22, 32, .28);
+}
+.ticket-preview__actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 14px; }
+.ticket-preview__actions .btn { height: 40px; padding: 0 18px; font-size: 12.5px; }
+.ticket-preview__note { margin: 9px 0 0; color: var(--muted); font-size: 10.5px; }
+.ticket-studio__close { background: rgba(22, 37, 46, .08); }
+@media (max-width: 620px) {
+  .ticket-form { grid-template-columns: 1fr; }
+  .ticket-field--half { grid-column: auto; }
+  .ticket-studio { padding: 20px 15px 16px; }
+}
+

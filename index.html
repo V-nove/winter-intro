@@ -15,14 +15,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="WINTERLAND">
-  <meta property="og:image" content="assets/img/intro-og.webp?v=20">
+  <meta property="og:image" content="assets/img/intro-og.webp?v=21">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=20">
-  <script src="app.js?v=20" defer></script>
+  <link rel="stylesheet" href="style.css?v=21">
+  <script src="app.js?v=21" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -70,6 +70,9 @@
     </symbol>
     <symbol id="i-power" viewBox="0 0 24 24">
       <path d="M12 3v9"/><path d="M6.3 6.8a8 8 0 1 0 11.4 0"/>
+    </symbol>
+    <symbol id="i-ticket" viewBox="0 0 24 24">
+      <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v3a2 2 0 0 0 0 4v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-3a2 2 0 0 0 0-4z"/><path d="M14 5v14" stroke-dasharray="2 2"/>
     </symbol>
   </svg>
 
@@ -379,6 +382,9 @@
         </button>
         <button class="tool" type="button" data-open-snowbox aria-label="开一盒 WINTER">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-gift"/></svg><span class="tool__text">开一盒</span>
+        </button>
+        <button class="tool" type="button" id="openFirstTicket" aria-label="做一张初见纪念票">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-ticket"/></svg><span class="tool__text">初见票</span>
         </button>
         <button class="tool" type="button" data-open-postcard aria-label="做一张雪国明信片">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mail"/></svg><span class="tool__text">明信片</span>
@@ -1281,6 +1287,65 @@
   </div>
 
   <!-- 雪国明信片工坊（原创） -->
+  <!-- 初见纪念票（原创） -->
+  <dialog class="modal ticket-modal" id="ticketModal" aria-labelledby="ticketTitle">
+    <div class="ticket-studio">
+      <button class="modal__close ticket-studio__close" type="button" data-close aria-label="关闭初见纪念票">×</button>
+      <p class="ticket-studio__kicker">FIRST MEETING TICKET</p>
+      <h2 id="ticketTitle">初见纪念票</h2>
+      <p class="ticket-studio__lead">你是哪一年认识金旼炡的？填完会生成一张可以保存的纪念票。</p>
+      <form class="ticket-form" id="ticketForm" novalidate>
+        <label class="ticket-field"><span>哪一年认识她</span>
+          <select id="ticketYear" required>
+            <option value="">选一年</option>
+            <option value="2020">2020</option>
+            <option value="2021">2021</option>
+            <option value="2022">2022</option>
+            <option value="2023">2023</option>
+            <option value="2024">2024</option>
+            <option value="2025">2025</option>
+            <option value="2026">2026</option>
+          </select>
+        </label>
+        <label class="ticket-field"><span>第一首记住的歌 / 舞台</span>
+          <input id="ticketFirst" list="ticketFirstOptions" maxlength="40" placeholder="比如：BLACK MAMBA / Spark / NEXT LEVEL">
+          <datalist id="ticketFirstOptions">
+            <option value="BLACK MAMBA"></option>
+            <option value="NEXT LEVEL"></option>
+            <option value="SAVAGE"></option>
+            <option value="GIRLS"></option>
+            <option value="SPICY"></option>
+            <option value="DRAMA"></option>
+            <option value="SUPERNOVA"></option>
+            <option value="Spark"></option>
+            <option value="BLUE"></option>
+            <option value="Saddle Up"></option>
+            <option value="PREDEBUT DANCE FILM"></option>
+          </datalist>
+        </label>
+        <label class="ticket-field ticket-field--wide"><span>当时的一句话（选填）</span>
+          <textarea id="ticketNote" rows="2" maxlength="70" placeholder="想对刚认识她的自己说点什么……"></textarea>
+        </label>
+        <label class="ticket-field ticket-field--half"><span>署名（选填）</span>
+          <input id="ticketName" maxlength="18" placeholder="留空就是「一位粉丝」">
+        </label>
+        <p class="ticket-form__error" id="ticketError" role="alert"></p>
+        <div class="ticket-form__actions">
+          <button class="btn btn--ink" id="ticketGenerate" type="submit">生成纪念票</button>
+          <button class="btn btn--line" id="ticketReset" type="button">重新填写</button>
+        </div>
+      </form>
+      <div class="ticket-preview" id="ticketPreview" hidden>
+        <canvas id="ticketCanvas" width="1200" height="800" aria-label="初见纪念票预览"></canvas>
+        <div class="ticket-preview__actions">
+          <button class="btn btn--ink" id="ticketDownload" type="button">保存图片</button>
+          <button class="btn btn--line" id="ticketEdit" type="button">修改</button>
+        </div>
+        <p class="ticket-preview__note">只保存在这台设备，不会上传。</p>
+      </div>
+    </div>
+  </dialog>
+
   <dialog class="modal postcard-modal" id="postcardModal" aria-labelledby="postcardTitle">
     <div class="postcard-studio">
       <button class="modal__close" type="button" data-close aria-label="关闭明信片工坊">×</button>
