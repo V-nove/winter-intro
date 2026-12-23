@@ -6,17 +6,17 @@
 
   /* ---------- data ---------- */
   const ALBUMS = [
-    { title: 'BLACK MAMBA', artist: 'aespa', date: '2020.11.17', type: '出道单曲', colors: ['#0B1B2A', '#3E6F88'], note: 'aespa 的出道单曲。WINTER 以 aespa 成员身份出道。' },
-    { title: 'FOREVER', artist: 'aespa', date: '2021.02.05', type: '单曲', colors: ['#3A2A31', '#C08D86'], note: 'aespa 的第二支单曲。' },
-    { title: 'NEXT LEVEL', artist: 'aespa', date: '2021.05.17', type: '单曲', colors: ['#12202B', '#5F9E9A'], note: 'aespa 的单曲，2021 年发行。' },
-    { title: 'SAVAGE', artist: 'aespa', date: '2021.10.05', type: '第一张迷你专辑', colors: ['#1B1A2E', '#6D5A9E'], note: 'aespa 第一张迷你专辑。' },
-    { title: 'GIRLS', artist: 'aespa', date: '2022.07.08', type: '第二张迷你专辑', colors: ['#291B20', '#B36A63'], note: 'aespa 第二张迷你专辑。' },
-    { title: 'MY WORLD', artist: 'aespa', date: '2023.05.08', type: '第三张迷你专辑', colors: ['#16242B', '#7CA88F'], note: 'aespa 第三张迷你专辑。' },
-    { title: 'DRAMA', artist: 'aespa', date: '2023.11.10', type: '第四张迷你专辑', colors: ['#1D1828', '#9A6E8A'], note: 'aespa 第四张迷你专辑。' },
-    { title: 'SUPERNOVA', artist: 'aespa', date: '2024.05.13', type: '单曲', colors: ['#0E1B2A', '#4F7FB4'], note: 'aespa 单曲，收录于首张正规专辑《Armageddon》。' },
-    { title: 'ARMAGEDDON', artist: 'aespa', date: '2024.05.27', type: '首张正规专辑', colors: ['#1A131A', '#8B5B4B'], note: 'aespa 首张正规专辑。' },
+    { title: 'BLACK MAMBA', artist: 'aespa', date: '2020.11.17', type: '出道单曲', cover: 'assets/img/archive/covers/black-mamba.webp', colors: ['#0B1B2A', '#3E6F88'], note: 'aespa 的出道单曲。WINTER 以 aespa 成员身份出道。' },
+    { title: 'FOREVER', artist: 'aespa', date: '2021.02.05', type: '单曲', cover: 'assets/img/archive/covers/forever.webp', colors: ['#3A2A31', '#C08D86'], note: 'aespa 的第二支单曲。' },
+    { title: 'NEXT LEVEL', artist: 'aespa', date: '2021.05.17', type: '单曲', cover: 'assets/img/archive/covers/next-level.webp', colors: ['#12202B', '#5F9E9A'], note: 'aespa 的单曲，2021 年发行。' },
+    { title: 'SAVAGE', artist: 'aespa', date: '2021.10.05', type: '第一张迷你专辑', cover: 'assets/img/archive/covers/savage.webp', colors: ['#1B1A2E', '#6D5A9E'], note: 'aespa 第一张迷你专辑。' },
+    { title: 'GIRLS', artist: 'aespa', date: '2022.07.08', type: '第二张迷你专辑', cover: 'assets/img/archive/covers/girls.webp', colors: ['#291B20', '#B36A63'], note: 'aespa 第二张迷你专辑。' },
+    { title: 'MY WORLD', artist: 'aespa', date: '2023.05.08', type: '第三张迷你专辑', cover: 'assets/img/archive/covers/my-world.webp', colors: ['#16242B', '#7CA88F'], note: 'aespa 第三张迷你专辑。' },
+    { title: 'DRAMA', artist: 'aespa', date: '2023.11.10', type: '第四张迷你专辑', cover: 'assets/img/archive/covers/drama.webp', colors: ['#1D1828', '#9A6E8A'], note: 'aespa 第四张迷你专辑。' },
+    { title: 'SUPERNOVA', artist: 'aespa', date: '2024.05.13', type: '单曲', cover: 'assets/img/archive/covers/supernova.webp', colors: ['#0E1B2A', '#4F7FB4'], note: 'aespa 单曲，收录于首张正规专辑《Armageddon》。' },
+    { title: 'ARMAGEDDON', artist: 'aespa', date: '2024.05.27', type: '首张正规专辑', cover: 'assets/img/archive/covers/armageddon.webp', colors: ['#1A131A', '#8B5B4B'], note: 'aespa 首张正规专辑。' },
     { title: 'Spark', artist: 'WINTER', date: '2024.10.09', type: 'SOLO 01 · 单曲', cover: 'assets/img/spark-cover.webp', audio: 'assets/audio/solo-spark.mp3', colors: ['#5A2D40', '#D8A36D'], note: 'WINTER 的第一支 solo 曲。' },
-    { title: 'WHIPLASH', artist: 'aespa', date: '2024.10.21', type: '第五张迷你专辑', colors: ['#121B27', '#5F86A6'], note: 'aespa 第五张迷你专辑。' },
+    { title: 'WHIPLASH', artist: 'aespa', date: '2024.10.21', type: '第五张迷你专辑', cover: 'assets/img/archive/covers/whiplash.webp', colors: ['#121B27', '#5F86A6'], note: 'aespa 第五张迷你专辑。' },
     { title: 'BLUE', artist: 'WINTER', date: '2025.11.17', type: 'SOLO 02 · 单曲', cover: 'assets/img/solo-blue.webp', audio: 'assets/audio/solo-blue.mp3', colors: ['#0B2A4A', '#6EB6E8'], note: 'WINTER 的第二支 solo 曲，收录于《SYNK : aeXIS LINE》。' },
     { title: 'Saddle Up', artist: 'WINTER', date: '2026.09.14', type: 'SOLO 03 · 单曲', cover: 'assets/img/solo-saddle.webp', audio: 'assets/audio/solo-saddle-up.mp3', colors: ['#3E2633', '#D7B88D'], note: 'WINTER 的第三支 solo 曲，收录于《SYNK : COMPLæXITY》。' }
   ].sort((a, b) => a.date.localeCompare(b.date));
