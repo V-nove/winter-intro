@@ -398,7 +398,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   let treeGroup = null, snowmanGroup = null, stageGroup = null, lighthouseGroup = null, windmillGroup = null;
   let santaGroup = null, santaHit = null, santaCooldown = 0;
   const meteorPool = [];
-  let nextMeteorAt = 2.0;
+  let nextMeteorAt = 7.5;
   let treeLight = null;
   let treeBoost = 0, snowmanBoost = 0, stageBoost = 0, lighthouseBoost = 0, windmillBoost = 0;
   const bursts = [];
@@ -1569,34 +1569,35 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
 
   /* ---------- Christmas sky: shooting stars + Santa sleigh (clickable easter egg) ---------- */
   function spawnMeteor() {
+    if (meteorPool.some((x) => x.active)) return;
     const m = meteorPool.find((x) => !x.active); if (!m) return;
-    m.active = true; m.maxLife = 1.0 + Math.random() * 0.45; m.life = m.maxLife;
-    m.sprite.position.set(10 + Math.random() * 14, 8 + Math.random() * 4, -8 + Math.random() * 6);
-    m.vel.set(-14 - Math.random() * 6, -4.5 - Math.random() * 2.5, (Math.random() - 0.5) * 2.0);
-    m.sprite.material.rotation = -0.55 + (Math.random() - 0.5) * 0.25;
+    m.active = true; m.maxLife = 0.55 + Math.random() * 0.35; m.life = m.maxLife;
+    m.sprite.position.set(4 + Math.random() * 12, 8.2 + Math.random() * 2.2, -7 + Math.random() * 3.5);
+    m.vel.set(-9 - Math.random() * 4, -3.0 - Math.random() * 2.0, (Math.random() - 0.5) * 0.6);
+    m.sprite.material.rotation = 0;
     m.sprite.material.opacity = 0; m.sprite.visible = true;
   }
   (() => {
     const makeStreakTex = () => {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+      const c = document.createElement('canvas'); c.width = 256; c.height = 32;
       const g = c.getContext('2d');
-      const grad = g.createLinearGradient(0, 0, 256, 0);
-      grad.addColorStop(0, 'rgba(120,170,255,0)');
-      grad.addColorStop(0.42, 'rgba(150,200,255,.25)');
-      grad.addColorStop(0.72, 'rgba(255,255,255,.95)');
-      grad.addColorStop(0.86, 'rgba(255,246,220,1)');
-      grad.addColorStop(1, 'rgba(255,220,170,0)');
-      g.fillStyle = grad;
-      g.beginPath(); g.moveTo(0, 32); g.lineTo(190, 27); g.lineTo(236, 32); g.lineTo(190, 37); g.closePath(); g.fill();
-      const head = g.createRadialGradient(222, 32, 0, 222, 32, 24);
-      head.addColorStop(0, 'rgba(255,255,255,1)'); head.addColorStop(0.25, 'rgba(255,248,225,.9)'); head.addColorStop(1, 'rgba(255,230,180,0)');
-      g.fillStyle = head; g.beginPath(); g.arc(222, 32, 24, 0, Math.PI * 2); g.fill();
+      const tail = g.createLinearGradient(0, 0, 256, 0);
+      tail.addColorStop(0, 'rgba(150,190,255,0)');
+      tail.addColorStop(0.35, 'rgba(175,210,255,.10)');
+      tail.addColorStop(0.68, 'rgba(215,232,255,.46)');
+      tail.addColorStop(0.88, 'rgba(255,255,255,.95)');
+      tail.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = tail;
+      g.beginPath(); g.moveTo(0, 16); g.lineTo(204, 15.2); g.lineTo(232, 16); g.lineTo(204, 16.8); g.closePath(); g.fill();
+      const head = g.createRadialGradient(216, 16, 0, 216, 16, 8);
+      head.addColorStop(0, 'rgba(255,255,255,1)'); head.addColorStop(0.32, 'rgba(240,248,255,.92)'); head.addColorStop(1, 'rgba(180,215,255,0)');
+      g.fillStyle = head; g.beginPath(); g.arc(216, 16, 8, 0, Math.PI * 2); g.fill();
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
     const streakTex = makeStreakTex();
-    for (let i = 0; i < 3; i++) {
-      const mat = new THREE.SpriteMaterial({ map: streakTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      const sp = new THREE.Sprite(mat); sp.visible = false; sp.scale.set(3.4, 0.72, 1); sp.renderOrder = 6; scene.add(sp);
+    for (let i = 0; i < 2; i++) {
+      const mat = new THREE.SpriteMaterial({ map: streakTex, color: 0xdbe8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      const sp = new THREE.Sprite(mat); sp.visible = false; sp.scale.set(2.1, 0.30, 1); sp.renderOrder = 6; scene.add(sp);
       meteorPool.push({ sprite: sp, active: false, life: 0, maxLife: 1, vel: new THREE.Vector3() });
     }
     // Santa sleigh: forward is +X
@@ -1664,6 +1665,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     window.dispatchEvent(new CustomEvent('winter-santa'));
   }
 
+  const meteorScratchA = new THREE.Vector3(), meteorScratchB = new THREE.Vector3();
+
   function updateChristmasSky(t, dt) {
     if (!santaGroup) return;
     if (reduceMotion) {
@@ -1672,14 +1675,22 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       return;
     }
     nextMeteorAt -= dt;
-    if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = 2.6 + Math.random() * 4.2; }
+    if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = 11 + Math.random() * 15; }
     for (const m of meteorPool) {
       if (!m.active) continue;
       m.life -= dt;
       if (m.life <= 0) { m.active = false; m.sprite.visible = false; continue; }
       m.sprite.position.addScaledVector(m.vel, dt);
       const age = 1 - m.life / m.maxLife;
-      m.sprite.material.opacity = Math.sin(Math.min(1, age) * Math.PI) * 0.95;
+      const fadeIn = Math.min(1, age / 0.10);
+      const fadeOut = Math.max(0, 1 - Math.max(0, (age - 0.15) / 0.85));
+      m.sprite.material.opacity = fadeIn * Math.pow(fadeOut, 1.35) * 0.92;
+      meteorScratchA.copy(m.sprite.position).project(camera);
+      meteorScratchB.copy(m.sprite.position).addScaledVector(m.vel, 0.12).project(camera);
+      m.sprite.material.rotation = Math.atan2(
+        (meteorScratchB.y - meteorScratchA.y) * canvas.clientHeight,
+        (meteorScratchB.x - meteorScratchA.x) * canvas.clientWidth
+      );
     }
     let phase = (t - 4) % 34; if (phase < 0) phase += 34;
     if (phase < 12) {
