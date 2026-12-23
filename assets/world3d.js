@@ -1,6 +1,7 @@
 // WINTERLAND — procedural 3D snow island (Three.js)
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
+import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   const smallScreen = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
@@ -1812,13 +1813,51 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const flare = new THREE.Sprite(flareMat); flare.visible = false; flare.renderOrder = 7; scene.add(flare);
       meteorPool.push({ sprite: sp, glow, flare, start: new THREE.Vector3(), end: new THREE.Vector3(), active: false, life: 0, maxLife: 1, dir: new THREE.Vector3(), bright: false, trailLen: 10 });
     }
+    // ---------- Santa sleigh: one Blender-built 3D GLB in the live Three.js scene + sparkle trail ----------
+    const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
+    g.scale.setScalar(1.18);
+    const sRim = new THREE.DirectionalLight(0xb8d7f2, 3.1);
+    sRim.position.set(-3, 4, -4); g.add(sRim);
+    const sRimTarget = new THREE.Object3D(); g.add(sRimTarget); sRim.target = sRimTarget;
+    const sFill = new THREE.DirectionalLight(0x7fa3c8, 0.7);
+    sFill.position.set(4, 2, 6); g.add(sFill);
+    const S_TRAIL = 90;
+    const stPos = new Float32Array(S_TRAIL * 3), stCol = new Float32Array(S_TRAIL * 3);
+    for (let i = 0; i < S_TRAIL; i++) stPos[i * 3 + 1] = -9999;
+    const stGeo = new THREE.BufferGeometry();
+    stGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3));
+    stGeo.setAttribute('color', new THREE.BufferAttribute(stCol, 3));
+    const stMat = new THREE.PointsMaterial({ map: coolGlowTex, size: 0.34, transparent: true, opacity: 0.9, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true, toneMapped: false });
+    const stPoints = new THREE.Points(stGeo, stMat); stPoints.frustumCulled = false; stPoints.visible = false; stPoints.renderOrder = 6; scene.add(stPoints);
+    const stState = Array.from({ length: S_TRAIL }, () => ({ life: 0, max: 1, vx: 0, vy: 0, vz: 0 }));
+    g.userData.trail = { geo: stGeo, points: stPoints, pos: stPos, col: stCol, state: stState, cursor: 0, acc: 0 };
+    g.userData.size = new THREE.Vector3(7, 2, 1.5);
+    g.userData.loaded = false;
+    const sleighLoader = new GLTFLoader();
+    sleighLoader.load('assets/models/sleigh/santa-sleigh.glb?v=51', (gltf) => {
+      const model = gltf.scene;
+      const box = new THREE.Box3().setFromObject(model);
+      const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+      model.position.sub(c);
+      g.userData.size.copy(sz);
+      model.traverse((o) => {
+        if (!o.isMesh) return;
+        o.castShadow = false; o.receiveShadow = false; o.frustumCulled = false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        mats.forEach((m) => { if (m) { if ('metalness' in m) m.metalness = Math.min(m.metalness, 0.12); if ('roughness' in m) m.roughness = Math.max(m.roughness, 0.45); } });
+      });
+      g.add(model); g.userData.loaded = true;
+    }, undefined, (err) => { console.warn('sleigh GLB load failed', err); });
+
   })();
 
   const meteorScratchA = new THREE.Vector3(), meteorScratchB = new THREE.Vector3();
+  const santaFwd = new THREE.Vector3(), santaUp = new THREE.Vector3(), santaSide = new THREE.Vector3(), santaLocal = new THREE.Vector3(), santaBasis = new THREE.Matrix4();
 
   function updateChristmasSky(t, dt) {
     if (reduceMotion) {
       for (const m of meteorPool) { m.active = false; [m.sprite, m.glow, m.flare].forEach((o) => { if (o) o.visible = false; }); }
+      if (santaGroup) { santaGroup.visible = false; const tr0 = santaGroup.userData.trail; if (tr0) tr0.points.visible = false; }
       return;
     }
     nextMeteorAt -= dt;
@@ -1858,6 +1897,58 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const pulse = 1 + Math.sin(u * Math.PI) * 0.04;
       m.flare.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE * pulse);
     }
+    // ---------- NORAD-style flyover: real-time 3D group, moving through the scene + particle trail ----------
+    let sPhase = (t - 4) % 34; if (sPhase < 0) sPhase += 34;
+    const sFlying = sPhase < 13 && santaGroup && santaGroup.userData.loaded;
+    if (santaGroup) {
+      santaGroup.visible = !!sFlying;
+      const tr = santaGroup.userData.trail;
+      if (sFlying) {
+        const sp = sPhase / 13;
+        const nx = -1.16 + sp * 2.32;
+        const ny = 0.12 + sp * 0.70 + Math.sin(sp * Math.PI * 2) * 0.018;
+        const headPos = meteorScreenPoint(nx, ny, 66);
+        santaGroup.position.copy(headPos);
+        santaGroup.position.y += Math.sin(t * 2.4) * 0.16;
+        const ahead = meteorScreenPoint(nx + 0.025, ny + 0.00754, 66);
+        santaFwd.copy(ahead).sub(headPos).normalize();
+        santaUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+        santaUp.addScaledVector(santaFwd, -santaUp.dot(santaFwd)).normalize();
+        santaSide.crossVectors(santaFwd, santaUp).normalize();
+        santaBasis.makeBasis(santaFwd, santaUp, santaSide);
+        santaGroup.quaternion.setFromRotationMatrix(santaBasis);
+        santaGroup.updateMatrixWorld();
+        tr.points.visible = true;
+        tr.acc += dt * 26;
+        while (tr.acc >= 1) {
+          tr.acc -= 1;
+          const n = tr.pos.length / 3;
+          const i = tr.cursor; tr.cursor = (tr.cursor + 1) % n;
+          const sz = santaGroup.userData.size;
+          santaLocal.set(-sz.x * 0.50 - Math.random() * sz.x * 0.16, -sz.y * 0.28 + (Math.random() - 0.5) * sz.y * 0.5, (Math.random() - 0.5) * sz.z * 0.8);
+          santaLocal.applyMatrix4(santaGroup.matrixWorld);
+          tr.pos[i * 3] = santaLocal.x; tr.pos[i * 3 + 1] = santaLocal.y; tr.pos[i * 3 + 2] = santaLocal.z;
+          const st = tr.state[i];
+          st.max = 1.1 + Math.random() * 1.4; st.life = st.max;
+          st.vx = (Math.random() - 0.5) * 0.22; st.vy = -0.05 - Math.random() * 0.2; st.vz = (Math.random() - 0.5) * 0.22;
+        }
+      } else {
+        tr.points.visible = tr.state.some((s) => s.life > 0);
+      }
+      const pos = tr.pos, col = tr.col;
+      for (let i = 0; i < tr.state.length; i++) {
+        const st = tr.state[i];
+        if (st.life <= 0) { col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; continue; }
+        st.life -= dt;
+        if (st.life <= 0) { col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; pos[i * 3 + 1] = -9999; continue; }
+        pos[i * 3] += st.vx * dt; pos[i * 3 + 1] += st.vy * dt; pos[i * 3 + 2] += st.vz * dt;
+        const f = st.life / st.max;
+        col[i * 3] = 0.52 * f; col[i * 3 + 1] = 0.72 * f; col[i * 3 + 2] = 1.0 * f;
+      }
+      tr.geo.attributes.position.needsUpdate = true;
+      tr.geo.attributes.color.needsUpdate = true;
+    }
+
   }
 
   /* ---------- loop ---------- */

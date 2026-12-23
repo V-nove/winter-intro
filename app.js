@@ -1871,7 +1871,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=48').then((mod) => {
+    import('./assets/world3d.js?v=51').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -1915,36 +1915,4 @@
       if (typeof openTicketModal === 'function' && !document.querySelector('dialog[open]')) openTicketModal();
     }, 360);
   }
-})();
-
-
-/* ---------- pre-rendered cinematic 3D Santa flyover ---------- */
-(() => {
-  const world = document.querySelector('.world');
-  if (!world) return;
-  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  const test = document.createElement('video');
-  if (!test.canPlayType || !test.canPlayType('video/webm; codecs="vp9"')) return;
-  const video = document.createElement('video');
-  video.className = 'santa-flight';
-  video.muted = true; video.loop = true; video.playsInline = true; video.preload = 'none';
-  video.poster = 'assets/img/santa-sleigh-poster.png?v=50';
-  video.setAttribute('aria-hidden', 'true');
-  const source = document.createElement('source');
-  source.src = 'assets/video/santa-sleigh.webm?v=50'; source.type = 'video/webm';
-  video.appendChild(source); world.appendChild(video);
-  let loaded = false;
-  const fly = () => {
-    if (document.hidden || !world.offsetParent || video.classList.contains('is-flying')) return;
-    if (!loaded) { loaded = true; video.load(); }
-    try { video.currentTime = 0; const p = video.play(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* ignore */ }
-    void video.offsetWidth;
-    video.classList.add('is-flying');
-  };
-  video.addEventListener('animationend', () => {
-    video.classList.remove('is-flying');
-    try { video.pause(); } catch (err) { /* ignore */ }
-  });
-  window.setTimeout(fly, 5600);
-  window.setInterval(() => { if (!video.classList.contains('is-flying')) fly(); }, 30000);
 })();
