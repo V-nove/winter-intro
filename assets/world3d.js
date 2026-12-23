@@ -1834,7 +1834,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     g.userData.size = new THREE.Vector3(7, 2, 1.5);
     g.userData.loaded = false;
     const sleighLoader = new GLTFLoader();
-    sleighLoader.load('assets/models/sleigh/santa-sleigh.glb?v=53', (gltf) => {
+    sleighLoader.load('assets/models/sleigh/santa-sleigh.glb?v=54', (gltf) => {
       const model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
