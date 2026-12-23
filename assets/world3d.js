@@ -1577,78 +1577,90 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   function spawnMeteor() {
     if (meteorPool.some((x) => x.active)) return;
     const m = meteorPool.find((x) => !x.active); if (!m) return;
-    m.bright = Math.random() < 0.25;
+    m.bright = Math.random() < 0.22;
     m.active = true;
-    m.maxLife = (m.bright ? 1.35 : 1.0) + Math.random() * (m.bright ? 0.40 : 0.30);
+    m.maxLife = (m.bright ? 3.2 : 2.6) + Math.random() * (m.bright ? 0.8 : 0.6);
     m.life = m.maxLife;
-    const startY = 0.52 + Math.random() * 0.12;
-    const endY = startY - (0.16 + Math.random() * 0.09);
-    const start = meteorScreenPoint(-1.16, startY, 40);
-    const end = meteorScreenPoint(1.16, endY, 40);
-    m.head.position.copy(start);
+    const startY = 0.54 + Math.random() * 0.06;
+    const endY = startY - (0.13 + Math.random() * 0.05);
+    const start = meteorScreenPoint(-1.14, startY, 40);
+    const end = meteorScreenPoint(1.14, endY, 40);
     m.glow.position.copy(start);
     m.vel.copy(end).sub(start).divideScalar(m.maxLife);
-    m.trailLen = start.distanceTo(end) * (m.bright ? 0.24 : 0.16);
-    m.stars.material.size = m.bright ? 1.65 : 1.25;
-    m.dust.material.size = m.bright ? 0.82 : 0.62;
-    m.head.scale.setScalar(m.bright ? 0.86 : 0.58);
-    m.glow.scale.setScalar(m.bright ? 1.7 : 1.05);
-    m.head.material.opacity = 0; m.glow.material.opacity = 0;
-    m.stars.material.opacity = 0; m.dust.material.opacity = 0;
-    m.head.visible = true; m.glow.visible = true; m.stars.visible = true; m.dust.visible = true;
-    // precompute trail colors once per spawn
-    const sc = m.stars.geometry.attributes.color.array, dc = m.dust.geometry.attributes.color.array;
-    const N = m.stars.geometry.attributes.position.count, M = m.dust.geometry.attributes.position.count;
-    for (let i = 0; i < N; i++) {
-      const k = (i + 1) / N; const b = (0.30 + 0.70 * Math.pow(1 - k, 1.7)) * (m.bright ? 1.0 : 0.92);
-      sc[i * 3] = 0.72 * b; sc[i * 3 + 1] = 0.89 * b; sc[i * 3 + 2] = 1.0 * b;
-    }
-    for (let i = 0; i < M; i++) {
-      const k = (i + 1) / M; const b = (0.16 + 0.55 * Math.pow(1 - k, 2.0)) * (m.bright ? 1.0 : 0.88);
-      dc[i * 3] = 0.55 * b; dc[i * 3 + 1] = 0.78 * b; dc[i * 3 + 2] = 1.0 * b;
-    }
-    m.stars.geometry.attributes.color.needsUpdate = true;
-    m.dust.geometry.attributes.color.needsUpdate = true;
+    m.dir.copy(m.vel).normalize();
+    const pathLen = start.distanceTo(end);
+    m.trailLen = pathLen * (m.bright ? 0.31 : 0.23);
+    m.sprite.scale.set(m.trailLen, m.bright ? 1.12 : 0.86, 1);
+    m.glow.scale.setScalar(m.bright ? 1.15 : 0.82);
+    m.sprite.position.copy(start).addScaledVector(m.dir, -m.trailLen * 0.5);
+    m.sprite.material.opacity = 0; m.glow.material.opacity = 0;
+    m.sprite.visible = true; m.glow.visible = true;
   }
   (() => {
-    const makeStarTex = () => {
-      const c = document.createElement('canvas'); c.width = c.height = 64;
+    const makeTrailTex = () => {
+      const W = 1024, H = 96;
+      const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
-      const halo = g.createRadialGradient(32, 32, 0, 32, 32, 30);
-      halo.addColorStop(0, 'rgba(255,255,255,.95)');
-      halo.addColorStop(0.24, 'rgba(210,238,255,.55)');
-      halo.addColorStop(0.62, 'rgba(130,195,255,.14)');
-      halo.addColorStop(1, 'rgba(100,160,255,0)');
-      g.fillStyle = halo; g.fillRect(0, 0, 64, 64);
-      // four-point sparkle; long horizontal + short vertical rays
-      g.fillStyle = 'rgba(255,255,255,.98)';
+      // broad soft halo, tapering to the tail
+      const halo = g.createLinearGradient(0, 0, W, 0);
+      halo.addColorStop(0, 'rgba(120,165,255,0)');
+      halo.addColorStop(0.32, 'rgba(135,180,255,.035)');
+      halo.addColorStop(0.58, 'rgba(160,200,255,.09)');
+      halo.addColorStop(0.80, 'rgba(190,220,255,.20)');
+      halo.addColorStop(0.93, 'rgba(225,240,255,.38)');
+      halo.addColorStop(1, 'rgba(255,255,255,0)');
+      g.save(); g.filter = 'blur(4px)'; g.fillStyle = halo;
       g.beginPath();
-      g.moveTo(1, 32); g.lineTo(28, 30); g.lineTo(32, 4); g.lineTo(36, 30); g.lineTo(63, 32);
-      g.lineTo(36, 34); g.lineTo(32, 60); g.lineTo(28, 34); g.closePath(); g.fill();
-      const core = g.createRadialGradient(32, 32, 0, 32, 32, 7);
-      core.addColorStop(0, 'rgba(255,255,255,1)'); core.addColorStop(0.5, 'rgba(255,255,255,.75)'); core.addColorStop(1, 'rgba(200,232,255,0)');
-      g.fillStyle = core; g.beginPath(); g.arc(32, 32, 7, 0, Math.PI * 2); g.fill();
+      g.moveTo(0, 48);
+      g.quadraticCurveTo(560, 44, 900, 23);
+      g.quadraticCurveTo(982, 40, 986, 48);
+      g.quadraticCurveTo(982, 56, 900, 73);
+      g.quadraticCurveTo(560, 52, 0, 48);
+      g.closePath(); g.fill(); g.restore();
+      // thin smooth core, continuous from tail to head
+      const core = g.createLinearGradient(0, 0, W, 0);
+      core.addColorStop(0, 'rgba(180,210,255,0)');
+      core.addColorStop(0.30, 'rgba(185,215,255,.12)');
+      core.addColorStop(0.58, 'rgba(210,230,255,.34)');
+      core.addColorStop(0.80, 'rgba(238,246,255,.68)');
+      core.addColorStop(0.94, 'rgba(255,255,255,.92)');
+      core.addColorStop(1, 'rgba(255,255,255,0)');
+      g.save(); g.filter = 'blur(1px)'; g.fillStyle = core;
+      g.beginPath();
+      g.moveTo(30, 48);
+      g.quadraticCurveTo(560, 45.5, 928, 43.5);
+      g.quadraticCurveTo(954, 48, 928, 52.5);
+      g.quadraticCurveTo(560, 50.5, 30, 48);
+      g.closePath(); g.fill(); g.restore();
+      // compact soft head
+      const hx = 940, hy = 48;
+      const head = g.createRadialGradient(hx, hy, 0, hx, hy, 34);
+      head.addColorStop(0, 'rgba(255,255,255,.95)');
+      head.addColorStop(0.16, 'rgba(235,244,255,.78)');
+      head.addColorStop(0.44, 'rgba(175,210,255,.22)');
+      head.addColorStop(1, 'rgba(120,170,255,0)');
+      g.fillStyle = head; g.beginPath(); g.arc(hx, hy, 34, 0, Math.PI * 2); g.fill();
+      const dot = g.createRadialGradient(hx, hy, 0, hx, hy, 9);
+      dot.addColorStop(0, 'rgba(255,255,255,1)'); dot.addColorStop(0.55, 'rgba(255,255,255,.80)'); dot.addColorStop(1, 'rgba(210,232,255,0)');
+      g.fillStyle = dot; g.beginPath(); g.arc(hx, hy, 9, 0, Math.PI * 2); g.fill();
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
-    const starTex = makeStarTex();
+    const trailTex = makeTrailTex();
+    // separate cool-white glow texture for the head (no warm tint)
+    const makeCoolGlow = () => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d'); const gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+      gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.22, 'rgba(215,235,255,.55)'); gr.addColorStop(0.55, 'rgba(150,195,255,.14)'); gr.addColorStop(1, 'rgba(100,155,255,0)');
+      g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    };
+    const coolGlowTex = makeCoolGlow();
     for (let i = 0; i < 2; i++) {
-      const starsGeo = new THREE.BufferGeometry();
-      starsGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(7 * 3), 3));
-      starsGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(7 * 3), 3));
-      const starsMat = new THREE.PointsMaterial({ map: starTex, size: 1.25, sizeAttenuation: true, transparent: true, opacity: 0, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      const stars = new THREE.Points(starsGeo, starsMat); stars.frustumCulled = false; stars.visible = false; stars.renderOrder = 6; scene.add(stars);
-
-      const dustGeo = new THREE.BufferGeometry();
-      dustGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(13 * 3), 3));
-      dustGeo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(13 * 3), 3));
-      const dustMat = new THREE.PointsMaterial({ map: glowTex, size: 0.62, sizeAttenuation: true, transparent: true, opacity: 0, vertexColors: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      const dust = new THREE.Points(dustGeo, dustMat); dust.frustumCulled = false; dust.visible = false; dust.renderOrder = 6; scene.add(dust);
-
-      const headMat = new THREE.SpriteMaterial({ map: starTex, color: 0xf1f8ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
-      const head = new THREE.Sprite(headMat); head.visible = false; head.renderOrder = 7; scene.add(head);
-      const glowMat2 = new THREE.SpriteMaterial({ map: glowTex, color: 0xd9eeff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      const mat = new THREE.SpriteMaterial({ map: trailTex, color: 0xdcebff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
+      const sp = new THREE.Sprite(mat); sp.visible = false; sp.scale.set(10, 0.86, 1); sp.renderOrder = 6; scene.add(sp);
+      const glowMat2 = new THREE.SpriteMaterial({ map: coolGlowTex, color: 0xd9e9ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
       const glow = new THREE.Sprite(glowMat2); glow.visible = false; glow.renderOrder = 5; scene.add(glow);
-      meteorPool.push({ stars, dust, head, glow, active: false, life: 0, maxLife: 1, vel: new THREE.Vector3(), bright: false, trailLen: 2.4 });
+      meteorPool.push({ sprite: sp, glow, active: false, life: 0, maxLife: 1, vel: new THREE.Vector3(), dir: new THREE.Vector3(), bright: false, trailLen: 10 });
     }
     // Santa sleigh: forward is +X
     const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
@@ -1721,52 +1733,31 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     if (!santaGroup) return;
     if (reduceMotion) {
       santaGroup.visible = false;
-      for (const m of meteorPool) { m.active = false; [m.head, m.glow, m.stars, m.dust].forEach((o) => { if (o) o.visible = false; }); }
+      for (const m of meteorPool) { m.active = false; [m.sprite, m.glow].forEach((o) => { if (o) o.visible = false; }); }
       return;
     }
     nextMeteorAt -= dt;
-    if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = 6 + Math.random() * 8; }
+    if (nextMeteorAt <= 0) { spawnMeteor(); nextMeteorAt = 7 + Math.random() * 8; }
     for (const m of meteorPool) {
       if (!m.active) continue;
       m.life -= dt;
-      if (m.life <= 0) {
-        m.active = false; m.head.visible = false; m.glow.visible = false; m.stars.visible = false; m.dust.visible = false;
-        continue;
-      }
-      m.head.position.addScaledVector(m.vel, dt);
-      m.glow.position.copy(m.head.position);
-      const age = 1 - m.life / m.maxLife;
-      const fadeIn = Math.min(1, age / 0.08);
-      const fadeOut = Math.max(0, 1 - Math.max(0, (age - 0.12) / 0.88));
-      const glow = fadeIn * Math.pow(fadeOut, 1.25);
-      m.head.material.opacity = glow * (m.bright ? 1.0 : 0.94);
-      m.glow.material.opacity = glow * (m.bright ? 0.58 : 0.42);
-      m.stars.material.opacity = glow * (m.bright ? 1.0 : 0.92);
-      m.dust.material.opacity = glow * (m.bright ? 0.85 : 0.70);
-      const pulse = 1 + Math.sin(age * 48) * 0.08 * fadeOut;
-      m.head.scale.setScalar((m.bright ? 0.86 : 0.58) * pulse);
-      m.head.material.rotation += dt * (m.bright ? 1.5 : 1.1);
-      // trail sparkle positions, straight behind the head
+      if (m.life <= 0) { m.active = false; m.sprite.visible = false; m.glow.visible = false; continue; }
+      // advance the whole continuous streak; head is half a trail ahead of the sprite center
+      m.sprite.position.addScaledVector(m.vel, dt);
       const len = m.vel.length() || 1;
-      const dx = m.vel.x / len, dy = m.vel.y / len, dz = m.vel.z / len;
-      const hx = m.head.position.x, hy = m.head.position.y, hz = m.head.position.z;
-      const sa = m.stars.geometry.attributes.position.array, da = m.dust.geometry.attributes.position.array;
-      const N = 7, M = 13;
-      for (let i = 0; i < N; i++) {
-        const k = (i + 1) / N; const dist = m.trailLen * k;
-        sa[i * 3] = hx - dx * dist;
-        sa[i * 3 + 1] = hy - dy * dist + Math.sin(age * 55 + i * 1.7) * 0.035 * k;
-        sa[i * 3 + 2] = hz - dz * dist + Math.sin(age * 43 + i * 1.1) * 0.06 * k;
-      }
-      for (let i = 0; i < M; i++) {
-        const k = (i + 1) / M; const dist = m.trailLen * k * 1.12;
-        const side = (i % 2 ? 1 : -1) * (0.06 + 0.12 * Math.sin(i * 2.1 + age * 30));
-        da[i * 3] = hx - dx * dist + side * 0.5;
-        da[i * 3 + 1] = hy - dy * dist + Math.sin(age * 50 + i * 1.3) * 0.09 * k;
-        da[i * 3 + 2] = hz - dz * dist + side;
-      }
-      m.stars.geometry.attributes.position.needsUpdate = true;
-      m.dust.geometry.attributes.position.needsUpdate = true;
+      m.glow.position.copy(m.sprite.position).addScaledVector(m.vel, (m.trailLen * 0.5) / len);
+      const age = 1 - m.life / m.maxLife;
+      const fadeIn = Math.min(1, age / 0.12);
+      const fadeOut = Math.max(0, 1 - Math.max(0, (age - 0.18) / 0.82));
+      const fade = fadeIn * Math.pow(fadeOut, 1.15);
+      m.sprite.material.opacity = fade * (m.bright ? 0.90 : 0.72);
+      m.glow.material.opacity = fade * (m.bright ? 0.55 : 0.40);
+      meteorScratchA.copy(m.glow.position).project(camera);
+      meteorScratchB.copy(m.glow.position).addScaledVector(m.vel, 0.12).project(camera);
+      m.sprite.material.rotation = Math.atan2(
+        (meteorScratchB.y - meteorScratchA.y) * canvas.clientHeight,
+        (meteorScratchB.x - meteorScratchA.x) * canvas.clientWidth
+      );
     }
     let phase = (t - 4) % 34; if (phase < 0) phase += 34;
     if (phase < 12) {
@@ -1903,7 +1894,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     window.__winterMeteorScreen = () => {
       const m = meteorPool.find((x) => x.active);
       if (!m) return null;
-      const v = new THREE.Vector3(); m.head.getWorldPosition(v); v.project(camera);
+      const v = new THREE.Vector3(); m.glow.getWorldPosition(v); v.project(camera);
       const rect = canvas.getBoundingClientRect();
       return { x: Math.round(rect.left + (v.x * 0.5 + 0.5) * rect.width), y: Math.round(rect.top + (-v.y * 0.5 + 0.5) * rect.height), vy: Number((m.vel.y / m.maxLife).toFixed(2)) };
     };
