@@ -235,3 +235,36 @@ body.ar-page {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; }
 }
+
+
+/* House tour */
+.ar-house { padding: clamp(28px, 4.5vw, 58px) clamp(16px, 4vw, 56px) clamp(18px, 3vw, 30px); }
+.ar-house__frame {
+  position: relative; max-width: 1120px; margin: 0 auto; overflow: hidden; border-radius: 22px;
+  background: #0B1F2F; box-shadow: 0 24px 60px rgba(13,37,53,.2);
+}
+.ar-house__frame > img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.house-spot {
+  position: absolute; left: var(--x); top: var(--y); z-index: 2; width: 28px; height: 28px;
+  display: grid; place-items: center; transform: translate(-50%, -50%); border: 2px solid rgba(255,255,255,.9);
+  border-radius: 50%; background: rgba(13,37,53,.55); box-shadow: 0 4px 14px rgba(0,0,0,.3); backdrop-filter: blur(3px);
+}
+.house-spot::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 10px rgba(255,255,255,.8); }
+.house-spot::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 1px solid rgba(255,255,255,.65); animation: housePulse 2.6s ease-out infinite; }
+.house-spot:hover, .house-spot:focus-visible { outline: none; border-color: #fff; background: var(--ar-berry); }
+.house-spot span {
+  position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); z-index: 3;
+  padding: 6px 10px; border-radius: 999px; background: rgba(13,37,53,.9); color: #fff; font-size: 11px;
+  white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .18s;
+}
+.house-spot:hover span, .house-spot:focus-visible span { opacity: 1; }
+@keyframes housePulse { 0% { transform: scale(.75); opacity: .8; } 70% { transform: scale(1.5); opacity: 0; } 100% { opacity: 0; } }
+.ar-house__legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 960px; margin: 18px auto 0; }
+.ar-house__legend a { padding: 7px 12px; border: 1px solid var(--ar-line); border-radius: 999px; background: rgba(255,253,248,.6); font-size: 11px; color: var(--ar-ink2); }
+.ar-house__legend a:hover { border-color: var(--ar-berry); color: var(--ar-berry); background: #fff; }
+.ar-house .ar-footnote { max-width: 860px; margin: 14px auto 0; text-align: center; }
+@media (max-width: 760px) {
+  .house-spot { width: 24px; height: 24px; }
+  .house-spot span { display: none; }
+  .ar-house__legend { justify-content: flex-start; }
+}

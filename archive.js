@@ -229,7 +229,7 @@
 
   /* ---------- scroll spy ---------- */
   const spyLinks = $$('.ar-nav a[data-spy]');
-  const spySections = ['top', 'music', 'stage', 'honors', 'tour'].map((id) => document.getElementById(id)).filter(Boolean);
+  const spySections = ['top', 'house', 'music', 'stage', 'honors', 'tour'].map((id) => document.getElementById(id)).filter(Boolean);
   if (spyLinks.length && spySections.length && 'IntersectionObserver' in window) {
     const setActive = (id) => {
       spyLinks.forEach((a) => a.classList.toggle('is-active', a.dataset.spy === id));
