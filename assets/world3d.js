@@ -1433,94 +1433,9 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     }
     addGlow(scene, sgx, sgy + 1.4, sgz + 0.2, 3.2, 0xffc178, 0.22);
 
-    // plush-toy Santa — same soft rounded shapes, cream plush and bead eyes as the reference teddy
-    const pCream = M(0xd8c3a4, 0.97);
-    const pCreamLight = M(0xe8dcc6, 0.96);
-    const pRed = M(0xb94e52, 0.94);
-    const pRedDeep = M(0x9a3d42, 0.93);
-    const pWhite = M(0xf2ede2, 0.97);
-    const pBrown = M(0x5e4434, 0.94);
-    const pBlue = M(0x9fc0d4, 0.92);
-    const pGold = M(0xd5b57d, 0.82);
-    const pEye = M(0x2a201b, 0.32);
-    const pPink = M(0xdca69d, 0.95);
-    const santa = new THREE.Group();
-    const santy = terrainY(0.55, 4.05) - 0.02;
-    santa.position.set(0.55, santy, 4.05); santa.rotation.y = -0.14; santa.scale.setScalar(1.05); scene.add(santa);
-    ball(santa, 0.46, snowMat, 0, 0.02, 0, 1.25, 0.18, 1.05, 18);
-    // short plush legs and boots, resting on the snow mound
-    [-1, 1].forEach((d) => {
-      cap(santa, 0.095, 0.14, pRedDeep, d * 0.12, 0.34, 0.01);
-      ball(santa, 0.125, pBrown, d * 0.12, 0.17, 0.07, 1.05, 0.85, 1.25, 18);
-      ball(santa, 0.095, pCreamLight, d * 0.12, 0.08, 0.165, 0.95, 0.55, 0.85, 16);
-      ball(santa, 0.12, pWhite, d * 0.12, 0.295, 0.01, 1.05, 0.3, 0.95, 16);
-    });
-    // round soft coat body and cream tummy
-    ball(santa, 0.28, pRed, 0, 0.62, 0, 1.05, 1.05, 0.86, 26);
-    ball(santa, 0.155, pCreamLight, 0, 0.62, 0.175, 1.0, 1.05, 0.42, 18);
-    ball(santa, 0.29, pWhite, 0, 0.40, 0, 1.03, 0.15, 0.88, 22);
-    ball(santa, 0.215, pWhite, 0, 0.91, 0, 1.11, 0.25, 0.9, 18);
-    // soft belt with rounded buckle and plush buttons
-    const pBelt = new THREE.Mesh(new THREE.TorusGeometry(0.263, 0.045, 10, 26), pBrown);
-    pBelt.rotation.x = Math.PI / 2; pBelt.position.y = 0.59; santa.add(pBelt);
-    ball(santa, 0.072, pGold, 0, 0.59, 0.258, 1.25, 1.05, 0.45, 14);
-    [0.72, 0.815, 0.90].forEach((y) => ball(santa, 0.024, pGold, 0, y, 0.247, 1, 1, 0.6, 10));
-    // soft plush arms; one raised in a gentle wave
-    const armL = cap(santa, 0.08, 0.20, pRed, -0.32, 0.68, 0.02); armL.rotation.z = 0.55;
-    ball(santa, 0.095, pWhite, -0.395, 0.56, 0.025, 1, 0.55, 0.95, 16);
-    ball(santa, 0.078, pCream, -0.45, 0.47, 0.035, 0.95, 1, 1, 16);
-    const armR = cap(santa, 0.08, 0.19, pRed, 0.32, 0.73, 0.02); armR.rotation.z = -0.8;
-    ball(santa, 0.095, pWhite, 0.405, 0.79, 0.025, 1, 0.55, 0.95, 16);
-    ball(santa, 0.078, pCream, 0.465, 0.84, 0.035, 0.95, 1, 1, 16);
-    // big round plush head with small round ears
-    ball(santa, 0.21, pCream, 0, 1.12, 0.01, 1.0, 0.96, 0.94, 30);
-    [-1, 1].forEach((d) => {
-      ball(santa, 0.066, pCream, d * 0.19, 1.19, 0, 1, 0.95, 0.68, 18);
-      ball(santa, 0.036, pCreamLight, d * 0.195, 1.19, 0.036, 1, 0.9, 0.45, 14);
-    });
-    // bead eyes with white glints and rosy cheeks
-    [-1, 1].forEach((d) => {
-      ball(santa, 0.030, pEye, d * 0.08, 1.165, 0.19, 0.95, 1.15, 0.65, 16);
-      ball(santa, 0.0085, pWhite, d * 0.072, 1.176, 0.207, 1, 1, 0.6, 10);
-      ball(santa, 0.038, pPink, d * 0.118, 1.10, 0.17, 1, 0.7, 0.45, 14);
-    });
-    // tiny plush nose and stitched mouth
-    ball(santa, 0.040, pBrown, 0, 1.10, 0.212, 1.25, 0.8, 0.7, 18);
-    [-1, 1].forEach((d) => ball(santa, 0.008, pEye, d * 0.030, 1.055, 0.205, 1.3, 0.7, 0.5, 8));
-    // beard made of soft layered plush lobes
-    ball(santa, 0.155, pWhite, 0, 0.955, 0.085, 1.08, 1.02, 0.8, 22);
-    [-1, 1].forEach((d) => {
-      ball(santa, 0.086, pWhite, d * 0.105, 0.925, 0.12, 0.95, 1.05, 0.72, 18);
-      ball(santa, 0.052, pWhite, d * 0.115, 0.835, 0.14, 0.9, 1.0, 0.7, 14);
-    });
-    ball(santa, 0.082, pWhite, 0, 0.835, 0.135, 0.95, 1.10, 0.72, 18);
-    [-1, 1].forEach((d) => ball(santa, 0.048, pWhite, d * 0.06, 1.045, 0.212, 1.4, 0.55, 0.55, 16));
-    // tiny pale-blue bow under the beard — the blue bow from the reference bear
-    [-1, 1].forEach((d) => { const b = ball(santa, 0.055, pBlue, d * 0.06, 0.80, 0.24, 1.25, 0.65, 0.55, 14); b.rotation.z = d * 0.25; });
-    ball(santa, 0.028, pBlue, 0, 0.80, 0.263, 1, 1, 0.8, 12);
-    // soft floppy plush hat (rounded, no sharp cone)
-    ball(santa, 0.225, pRed, 0, 1.27, 0, 1.08, 0.64, 1.02, 26);
-    ball(santa, 0.15, pRed, 0.035, 1.415, -0.01, 1, 0.88, 0.95, 22);
-    ball(santa, 0.09, pRed, 0.09, 1.50, -0.02, 1, 0.85, 0.9, 18);
-    ball(santa, 0.05, pWhite, 0.14, 1.545, -0.02, 1, 1, 0.9, 14);
-    const pBrim = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.07, 12, 30), pWhite);
-    pBrim.rotation.x = Math.PI / 2; pBrim.position.y = 1.215; santa.add(pBrim);
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2;
-      ball(santa, 0.047, pWhite, Math.cos(a) * 0.20, 1.215, Math.sin(a) * 0.20, 1, 1, 1, 10);
-    }
-    // soft plush gift sack, tied with a cord, and a small gift box
-    ball(santa, 0.21, pCream, 0.47, 0.30, -0.09, 0.9, 1.05, 0.85, 24);
-    ball(santa, 0.07, pBrown, 0.47, 0.53, -0.09, 1, 0.8, 0.9, 14);
-    const pTie = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 8, 18), pGold);
-    pTie.rotation.x = Math.PI / 2; pTie.position.set(0.47, 0.57, -0.09); santa.add(pTie);
-    addBox(santa, 0.20, 0.17, 0.20, pRed, 0.73, 0.09, 0.14, false);
-    addBox(santa, 0.035, 0.175, 0.21, pWhite, 0.73, 0.09, 0.14, false);
-    addBox(santa, 0.21, 0.175, 0.035, pWhite, 0.73, 0.09, 0.14, false);
-    addGlow(santa, 0.05, 0.96, 0.34, 1.2, 0xffc680, 0.24);
   })();
 
-  /* ---------- snow particles ---------- */  /* ---------- snow particles ---------- */
+  /* ---------- snow particles ---------- */
   const snowCount = smallScreen ? 360 : 520;
   let snowBoost = 0;
   const snowPos = new Float32Array(snowCount * 3);
