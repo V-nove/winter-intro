@@ -642,6 +642,28 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     for (let i = -2; i <= 2; i++) {
       addCyl(g, 0.14, 0.16, 0.18, 8, M(0x6a7f8c, 0.9), i * 0.62, 0.04, 2.35 + Math.abs(i) * 0.08, false);
     }
+    // Christmas roof lights + front wreath with red ribbon
+    const xRed = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 0.27, 0.23), toneMapped: false });
+    const xGreen = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.2, 0.6), toneMapped: false });
+    const xGold = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.05, 0.48), toneMapped: false });
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2;
+      const em = i % 3 === 0 ? xRed : (i % 3 === 1 ? xGreen : xGold);
+      const bx = Math.cos(a) * 1.98, bz = Math.sin(a) * 1.98;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.062, 7, 5), em);
+      b.position.set(bx, 2.11, bz); g.add(b);
+      if (i % 6 === 0) addGlow(g, bx, 2.11, bz, 0.72, i % 3 === 0 ? 0xff6658 : 0xffd58a, 0.52);
+    }
+    const stageWreath = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.08, 8, 20), M(0x1e5a42, 0.85));
+    stageWreath.position.set(0, 1.56, 2.0); g.add(stageWreath);
+    [-1, 1].forEach((d) => {
+      const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), M(0xc92f36, 0.55));
+      lobe.scale.set(1.45, 0.82, 0.45); lobe.position.set(d * 0.11, 1.92, 2.08); lobe.rotation.z = d * 0.35; g.add(lobe);
+    });
+    [-0.16, 0.16].forEach((dx) => {
+      const o = new THREE.Mesh(new THREE.SphereGeometry(0.06, 7, 5), M(dx < 0 ? 0xe2ba6d : 0xe6eee8, 0.3, 0.4));
+      o.position.set(dx, 1.4, 2.07); g.add(o);
+    });
   })();
 
   /* 2 — record shop (round listening kiosk) */
@@ -681,6 +703,24 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     addBox(g, 0.22, 0.035, 0.05, M(0x2f5166, 0.8), 0.08, base + 0.95, 1.065, false);
     addGlow(g, 0.08, base + 0.98, 1.24, 1.0, 0xffd9a0, 0.45);
     addGlow(g, 0.05, base + 1.95, 0.2, 1.6, 0xffd9a0, 0.28);
+    // Christmas roof lights + wreath on the door
+    const rRed = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 0.27, 0.23), toneMapped: false });
+    const rGreen = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.2, 0.6), toneMapped: false });
+    const rGold = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.4, 1.05, 0.48), toneMapped: false });
+    for (let i = 0; i < 18; i++) {
+      const a = (i / 18) * Math.PI * 2;
+      const em = i % 3 === 0 ? rRed : (i % 3 === 1 ? rGreen : rGold);
+      const bx = Math.cos(a) * 1.04, bz = Math.sin(a) * 1.04;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.055, 7, 5), em);
+      b.position.set(bx, base + 1.24, bz); g.add(b);
+      if (i % 6 === 0) addGlow(g, bx, base + 1.24, bz, 0.66, i % 3 === 0 ? 0xff6658 : 0xffd58a, 0.48);
+    }
+    const doorWreath = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.042, 6, 14), M(0x1e5a42, 0.85));
+    doorWreath.position.set(0, base + 0.42, 0.075); dgroup.add(doorWreath);
+    [-1, 1].forEach((d) => {
+      const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.055, 7, 5), M(0xc92f36, 0.55));
+      lobe.scale.set(1.5, 0.8, 0.4); lobe.position.set(d * 0.055, base + 0.58, 0.09); lobe.rotation.z = d * 0.35; dgroup.add(lobe);
+    });
   })();
 
   /* 3 — photo gallery (glass atelier) */
@@ -1316,6 +1356,142 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const bow = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6), red);
       bow.position.set(ax - 0.08, terrainY(ax, az + dz) + 1.48, az + dz); bow.scale.set(0.8, 0.65, 1.25); scene.add(bow);
     });
+  })();
+
+  /* ---------- Christmas village: banner, Santa, illuminated reindeer, giant baubles, mini trees ---------- */
+  (() => {
+    const cRed = M(0xc02f36, 0.55, 0.10, 0x5a1418, 0.22);
+    const cDarkRed = M(0x8f1f27, 0.72);
+    const cGreen = M(0x1e5a42, 0.85);
+    const cWhite = M(0xf4f0e6, 0.62);
+    const cGold = M(0xd9b36a, 0.32, 0.55);
+    const cSkin = M(0xe5b38e, 0.72);
+    const cDark = M(0x251b18, 0.82);
+    const cWood = M(0x4a2f24, 0.88);
+    const emissiveRed = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.28, 0.23), toneMapped: false });
+    const emissiveGreen = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.35, 1.25, 0.6), toneMapped: false });
+    const emissiveGold = new THREE.MeshBasicMaterial({ color: new THREE.Color(1.45, 1.08, 0.48), toneMapped: false });
+    const glossyRed = M(0xc62f36, 0.22, 0.4, 0x4a0e12, 0.22);
+    const glossyGold = M(0xd9b36a, 0.24, 0.55, 0x5a4010, 0.18);
+    const glossyGreen = M(0x23644a, 0.25, 0.25, 0x103223, 0.2);
+    const glossyBlue = M(0x5d8fb2, 0.22, 0.35, 0x173044, 0.2);
+
+    // red ribbon bows on the lampposts
+    const bowAt = (parent, x, y, z, sc) => {
+      [-1, 1].forEach((d) => {
+        const lobe = new THREE.Mesh(new THREE.SphereGeometry(0.10 * sc, 8, 6), cRed);
+        lobe.scale.set(1.55, 0.82, 0.45); lobe.position.set(x + d * 0.11 * sc, y, z); lobe.rotation.z = d * 0.35; parent.add(lobe);
+      });
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.055 * sc, 8, 6), cRed); knot.position.set(x, y, z + 0.03 * sc); parent.add(knot);
+      [-1, 1].forEach((d) => {
+        const tail = new THREE.Mesh(new THREE.SphereGeometry(0.09 * sc, 7, 5), cRed);
+        tail.scale.set(0.5, 1.4, 0.32); tail.position.set(x + d * 0.075 * sc, y - 0.16 * sc, z); tail.rotation.z = d * 0.3; parent.add(tail);
+      });
+    };
+    lampPts.forEach(([x, z]) => bowAt(scene, x, terrainY(x, z) + 0.72, z, 1.0));
+
+    // giant glossy baubles on the snow (very visible Christmas red/gold/green)
+    const bauble = (x, z, r, ballMat, capMat) => {
+      const gy = terrainY(x, z);
+      const ball = new THREE.Mesh(new THREE.SphereGeometry(r, 20, 16), ballMat);
+      ball.position.set(x, gy + r * 0.94, z); ball.castShadow = true; ball.receiveShadow = true; scene.add(ball);
+      addCyl(scene, r * 0.16, r * 0.20, r * 0.22, 10, capMat, x, gy + r * 1.94, z, false);
+      const loop = new THREE.Mesh(new THREE.TorusGeometry(r * 0.19, r * 0.045, 6, 14), capMat);
+      loop.position.set(x, gy + r * 2.10, z); scene.add(loop);
+    };
+    bauble(5.75, -2.65, 0.48, glossyRed, cGold);
+    bauble(1.15, -0.55, 0.40, glossyGold, cGold);
+    bauble(2.25, 1.35, 0.34, glossyGreen, cGold);
+    bauble(7.35, -0.35, 0.44, glossyRed, cGold);
+    bauble(-4.55, 2.25, 0.32, glossyBlue, cGold);
+
+    // mini decorated Christmas trees scattered around the paths
+    const miniTree = (x, z, h) => {
+      const gy = terrainY(x, z); const g = new THREE.Group(); g.position.set(x, gy, z); g.rotation.y = 0.4; scene.add(g);
+      addCyl(g, h * 0.045, h * 0.06, h * 0.30, 7, cWood, 0, h * 0.15, 0, false);
+      [[h * 0.36, h * 0.44, h * 0.34], [h * 0.28, h * 0.38, h * 0.60], [h * 0.20, h * 0.32, h * 0.86]].forEach(([r, hh, y]) => {
+        const c = new THREE.Mesh(new THREE.ConeGeometry(r, hh, 11), cGreen); c.position.y = y; c.castShadow = true; c.receiveShadow = true; g.add(c);
+      });
+      const om = [glossyRed, glossyGold, glossyBlue, cWhite];
+      for (let i = 0; i < 14; i++) {
+        const t = (i + 0.4) / 14; const y = h * (0.24 + t * 0.66); const rad = h * 0.30 * (1 - t * 0.86); const a = i * 2.3;
+        const o = new THREE.Mesh(new THREE.SphereGeometry(Math.max(0.045, h * 0.032), 7, 5), om[i % om.length]);
+        o.position.set(Math.cos(a) * rad, y, Math.sin(a) * rad); g.add(o);
+      }
+      const st = new THREE.Mesh(new THREE.OctahedronGeometry(h * 0.055, 0), emissiveGold);
+      st.position.y = h * 1.04; st.scale.set(1, 1.6, 0.55); g.add(st);
+      addGlow(g, 0, h * 1.04, 0, h * 0.52, 0xffd58a, 0.65);
+    };
+    miniTree(5.9, 2.5, 1.8); miniTree(2.0, 2.95, 1.65); miniTree(-4.9, 5.35, 2.0);
+    miniTree(9.0, -2.35, 1.9); miniTree(-1.8, -3.55, 1.6); miniTree(8.3, 4.3, 1.75);
+
+    // lit "MERRY CHRISTMAS" sign near the plaza
+    const sgx = -2.05, sgz = 4.15, sgy = terrainY(sgx, sgz);
+    const sc = document.createElement('canvas'); sc.width = 1024; sc.height = 288; const sg = sc.getContext('2d');
+    const rr = (x, y, w, h, r) => { sg.beginPath(); sg.moveTo(x + r, y); sg.arcTo(x + w, y, x + w, y + h, r); sg.arcTo(x + w, y + h, x, y + h, r); sg.arcTo(x, y + h, x, y, r); sg.arcTo(x, y, x + w, y, r); sg.closePath(); };
+    sg.fillStyle = '#5e1a22'; rr(8, 8, 1008, 272, 28); sg.fill();
+    sg.lineWidth = 10; sg.strokeStyle = '#d9b36a'; rr(14, 14, 996, 260, 24); sg.stroke();
+    sg.lineWidth = 2; sg.strokeStyle = 'rgba(255,230,170,.55)'; rr(30, 30, 964, 228, 16); sg.stroke();
+    sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillStyle = '#f9edda'; sg.font = 'bold 86px Georgia, "Times New Roman", serif';
+    sg.fillText('MERRY CHRISTMAS', 512, 122);
+    sg.fillStyle = '#e6bf78'; sg.font = '600 27px Georgia, "Times New Roman", serif';
+    sg.fillText('W I N T E R L A N D   ·   0 1 0 1', 512, 214);
+    const signTex = new THREE.CanvasTexture(sc); signTex.colorSpace = THREE.SRGBColorSpace;
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(2.95, 0.83), new THREE.MeshBasicMaterial({ map: signTex, transparent: true, side: THREE.DoubleSide, toneMapped: false }));
+    sign.position.set(sgx, sgy + 1.62, sgz); sign.rotation.y = 0.08; scene.add(sign);
+    [-1.36, 1.36].forEach((dx) => {
+      addCyl(scene, 0.07, 0.09, 2.08, 7, cWood, sgx + dx, sgy + 1.04, sgz - 0.04, true);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.18, 8), snowMat); cap.position.set(sgx + dx, sgy + 2.16, sgz - 0.04); scene.add(cap);
+    });
+    for (let i = 0; i < 17; i++) {
+      const t = i / 16, x = sgx - 1.36 + t * 2.72, y = sgy + 2.05 - Math.sin(t * Math.PI) * 0.10;
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.048, 6, 5), i % 3 === 0 ? emissiveRed : (i % 3 === 1 ? emissiveGold : emissiveGreen));
+      b.position.set(x, y, sgz + 0.03); scene.add(b);
+      if (i % 4 === 0) addGlow(scene, x, y, sgz + 0.1, 0.62, i % 3 === 0 ? 0xff6658 : 0xffd58a, 0.5);
+    }
+    addGlow(scene, sgx, sgy + 1.4, sgz + 0.2, 3.2, 0xffc178, 0.22);
+
+    // standing Santa beside the sign — always visible, not only in the sleigh
+    const santa = new THREE.Group(); santa.position.set(0.55, terrainY(0.55, 4.05), 4.05); santa.rotation.y = -0.16; scene.add(santa);
+    [-0.11, 0.11].forEach((dx) => {
+      addCyl(santa, 0.065, 0.075, 0.24, 7, cDark, dx, 0.15, 0, true);
+      addBox(santa, 0.16, 0.07, 0.26, cDark, dx, 0.035, 0.04, true);
+    });
+    addCyl(santa, 0.20, 0.29, 0.62, 12, cRed, 0, 0.56, 0, true);
+    addCyl(santa, 0.292, 0.30, 0.06, 14, cWhite, 0, 0.265, 0, false);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.255, 0.045, 6, 18), cDark); belt.rotation.x = Math.PI / 2; belt.position.y = 0.50; santa.add(belt);
+    addBox(santa, 0.115, 0.105, 0.035, cGold, 0, 0.50, 0.245, false);
+    [-1, 1].forEach((d) => {
+      const arm = addCyl(santa, 0.065, 0.08, 0.48, 7, cRed, d * 0.28, 0.62, 0.02, false); arm.rotation.z = d * 0.75;
+      const cuff = addCyl(santa, 0.087, 0.087, 0.07, 8, cWhite, d * 0.43, 0.43, 0.02, false); cuff.rotation.z = d * 0.75;
+      const hand = new THREE.Mesh(new THREE.SphereGeometry(0.075, 8, 6), cWhite); hand.position.set(d * 0.52, 0.34, 0.03); santa.add(hand);
+    });
+    const sHead = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 9), cSkin); sHead.position.y = 1.02; santa.add(sHead);
+    const sBeard = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), cWhite); sBeard.scale.set(1.05, 1.15, 0.85); sBeard.position.set(0, 0.93, 0.08); santa.add(sBeard);
+    const sHat = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.34, 12), cRed); sHat.position.set(-0.015, 1.29, 0); sHat.rotation.z = -0.12; sHat.castShadow = true; santa.add(sHat);
+    const sBrim = new THREE.Mesh(new THREE.TorusGeometry(0.165, 0.042, 6, 16), cWhite); sBrim.rotation.x = Math.PI / 2; sBrim.position.y = 1.13; santa.add(sBrim);
+    const sPom = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), cWhite); sPom.position.set(-0.075, 1.45, 0); santa.add(sPom);
+    [-0.055, 0.055].forEach((dx) => { const e = new THREE.Mesh(new THREE.SphereGeometry(0.02, 6, 5), cDark); e.position.set(dx, 1.06, 0.14); santa.add(e); });
+    const sack = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), M(0x7b5a3c, 0.9)); sack.scale.set(0.9, 1.05, 0.85); sack.position.set(0.48, 0.28, -0.08); santa.add(sack);
+    addGlow(santa, 0, 0.8, 0.32, 1.35, 0xffc680, 0.32);
+
+    // illuminated golden reindeer (holiday light sculpture)
+    const lightGold = M(0xf0d08c, 0.38, 0.25, 0xffc76a, 0.9);
+    const lightReindeer = (x, z, rot, sc) => {
+      const g = new THREE.Group(); g.position.set(x, terrainY(x, z), z); g.rotation.y = rot; g.scale.setScalar(sc); scene.add(g);
+      const body = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 8), lightGold); body.scale.set(1.3, 0.82, 0.78); body.position.y = 0.62; body.castShadow = true; g.add(body);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.38, 8), lightGold); neck.position.set(0.31, 0.86, 0); neck.rotation.z = -0.5; g.add(neck);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 9, 7), lightGold); head.scale.set(1.3, 0.9, 0.85); head.position.set(0.51, 1.04, 0); g.add(head);
+      [-0.10, 0.10].forEach((zz) => {
+        const a = addCyl(g, 0.012, 0.018, 0.28, 5, emissiveGold, 0.49, 1.28, zz, false); a.rotation.z = 0.2;
+        const b2 = addCyl(g, 0.010, 0.015, 0.16, 5, emissiveGold, 0.55, 1.37, zz, false); b2.rotation.z = -0.55;
+      });
+      [[-0.19, -0.16], [-0.19, 0.16], [0.2, -0.16], [0.2, 0.16]].forEach(([lx, lz]) => addCyl(g, 0.028, 0.035, 0.42, 5, lightGold, lx, 0.26, lz, false));
+      const collar = new THREE.Mesh(new THREE.TorusGeometry(0.15, 0.035, 6, 14), cRed); collar.rotation.x = Math.PI / 2; collar.position.set(0.33, 1.05, 0); g.add(collar);
+      addGlow(g, 0.2, 0.7, 0, 1.22, 0xffd58a, 0.46);
+    };
+    lightReindeer(0.75, -2.85, -0.55, 0.95);
+    lightReindeer(-4.9, -1.5, 0.5, 0.85);
   })();
 
   /* ---------- snow particles ---------- */
