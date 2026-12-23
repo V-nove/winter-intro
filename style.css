@@ -1431,6 +1431,8 @@ html[data-mood="saddle"] .moon {
 .hub-guide__text { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--ink-2); }
 .hub-guide__kicker { font-size: 9px; font-weight: 700; letter-spacing: .22em; color: var(--berry); }
 .hub-guide__btn { height: 40px; padding: 0 18px; font-size: 12.5px; white-space: nowrap; }
+.hub-guide__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 9px; }
+@media (max-width: 700px) { .hub-guide__actions { width: 100%; justify-content: flex-start; } }
 .guide-modal { width: min(760px, 94vw); }
 .guide {
   position: relative; max-height: 92vh; overflow: auto; padding: clamp(22px, 3.6vw, 40px);

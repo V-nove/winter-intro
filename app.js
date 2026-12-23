@@ -1832,7 +1832,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=21').then((mod) => {
+    import('./assets/world3d.js?v=22').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -1871,4 +1871,9 @@
   syncLock();
   const initialPlaceFromHash = hashPlace();
   if (initialPlaceFromHash !== null) openPlace(initialPlaceFromHash);
+  if (/[?&]ticket=1(?:&|$)/.test(window.location.search)) {
+    window.setTimeout(() => {
+      if (typeof openTicketModal === 'function' && !document.querySelector('dialog[open]')) openTicketModal();
+    }, 360);
+  }
 })();
