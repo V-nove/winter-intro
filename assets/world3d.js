@@ -1584,10 +1584,10 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     m.maxLife = (m.bright ? 8.2 : 7.2) + Math.random() * (m.bright ? 1.4 : 1.4);
     m.life = m.maxLife;
     const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
-    const angle = THREE.MathUtils.degToRad(20 + Math.random() * 4); // 20–24° diagonal
+    const angle = THREE.MathUtils.degToRad(19 + Math.random() * 3); // 19–22° diagonal
     const startX = -1.12;
-    const endX = 1.12; // full width: left edge off-screen → right edge off-screen
-    const startY = 0.78 + Math.random() * 0.08;
+    const endX = 1.12; // full width
+    const startY = 1.12 + Math.random() * 0.06; // starts above the top edge — from the sky
     const dropY = (endX - startX) * aspect * Math.tan(angle);
     m.start.copy(meteorScreenPoint(startX, startY, METEOR_DIST));
     m.end.copy(meteorScreenPoint(endX, startY - dropY, METEOR_DIST));
