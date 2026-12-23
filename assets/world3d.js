@@ -1706,12 +1706,17 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const endX = 1.12; // full width
     const startY = 1.12 + Math.random() * 0.06; // starts above the top edge — from the sky
     const dropY = (endX - startX) * aspect * Math.tan(angle);
+    // Keep the path in screen space. Every frame it is re-projected through the current camera,
+    // so orbiting / zooming / flying to a place never makes the streak drift or cross the island oddly.
+    m.sx = startX; m.sy = startY; m.ex = endX; m.ey = startY - dropY;
+    m.trailFactor = m.bright ? 0.38 : 0.30;
+    m.scaleY = (m.bright ? 0.85 : 0.68) * METEOR_SCALE;
     m.start.copy(meteorScreenPoint(startX, startY, METEOR_DIST));
     m.end.copy(meteorScreenPoint(endX, startY - dropY, METEOR_DIST));
     m.dir.copy(m.end).sub(m.start).normalize();
     const pathLen = m.start.distanceTo(m.end);
-    m.trailLen = pathLen * (m.bright ? 0.38 : 0.30);
-    m.sprite.scale.set(m.trailLen, (m.bright ? 0.85 : 0.68) * METEOR_SCALE, 1);
+    m.trailLen = pathLen * m.trailFactor;
+    m.sprite.scale.set(m.trailLen, m.scaleY, 1);
     m.glow.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE);
     m.flare.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE);
     m.glow.position.copy(m.start);
@@ -1894,6 +1899,13 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const u = 1 - m.life / m.maxLife;
       // gentle ease-in-out sine: slow graceful sweep across the whole screen
       const e = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      // re-project the stored screen-space path through the live camera every frame
+      m.start.copy(meteorScreenPoint(m.sx, m.sy, METEOR_DIST));
+      m.end.copy(meteorScreenPoint(m.ex, m.ey, METEOR_DIST));
+      m.dir.copy(m.end).sub(m.start).normalize();
+      const pathLen = m.start.distanceTo(m.end);
+      m.trailLen = pathLen * m.trailFactor;
+      m.sprite.scale.x = m.trailLen;
       m.glow.position.copy(m.start).lerp(m.end, e);
       m.flare.position.copy(m.glow.position);
       m.sprite.position.copy(m.glow.position).addScaledVector(m.dir, -m.trailLen * 0.5);
