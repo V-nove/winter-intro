@@ -1754,7 +1754,6 @@
     eggToastEl.textContent = text; eggToastEl.classList.add('is-show');
     window.clearTimeout(eggToastTimer); eggToastTimer = window.setTimeout(() => eggToastEl.classList.remove('is-show'), 2600);
   }
-  window.addEventListener('winter-santa', () => { showEggToast('抓到了路过的圣诞老人 · 圣诞快乐'); });
   function syncEggUI() {
     $$('[data-egg]').forEach((el) => el.classList.toggle('is-found', foundEggs.has(el.dataset.egg)));
     const c = $('#eggCount'); if (c) c.textContent = String(foundEggs.size);
@@ -1872,7 +1871,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=47').then((mod) => {
+    import('./assets/world3d.js?v=48').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,

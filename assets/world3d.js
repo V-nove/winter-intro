@@ -1,7 +1,6 @@
 // WINTERLAND — procedural 3D snow island (Three.js)
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   const smallScreen = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
@@ -1497,10 +1496,6 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     tapVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
     raycaster.setFromCamera(tapVec, camera);
-    if (santaGroup && santaGroup.visible && santaHit) {
-      const santaHits = raycaster.intersectObject(santaHit, false);
-      if (santaHits.length) { triggerSanta(); return; }
-    }
     const hits = raycaster.intersectObjects(eggHits, false);
     if (!hits.length) return;
     const id = hits[0].object.userData.egg;
@@ -1817,71 +1812,12 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const flare = new THREE.Sprite(flareMat); flare.visible = false; flare.renderOrder = 7; scene.add(flare);
       meteorPool.push({ sprite: sp, glow, flare, start: new THREE.Vector3(), end: new THREE.Vector3(), active: false, life: 0, maxLife: 1, dir: new THREE.Vector3(), bright: false, trailLen: 10 });
     }
-    // Flying Santa: real low-poly 3D sled, six reindeer and Santa.
-    // Models: Kenney Holiday Kit (CC0) sled-long + reindeer; MiniPoly Santa (CC-BY 3.0, via Poly Pizza).
-    // Rendered as moonlit shadow volumes: dark blue standard material + cool rim light.
-    const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
-    g.scale.setScalar(1.45);
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(2.8, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-    hit.position.set(1.75, 0.95, 0); g.add(hit); santaHit = hit;
-    g.userData.santa = true;
-    g.userData.reindeer = [];
-    const shadowMat = new THREE.MeshStandardMaterial({ color: 0x142b3e, roughness: 0.52, metalness: 0.1, emissive: 0x07131f, emissiveIntensity: 0.6 });
-    const reinMat = new THREE.MeshBasicMaterial({ color: 0x0c1c2a, toneMapped: false });
-    const fillLight = new THREE.DirectionalLight(0x88abc8, 0.85);
-    fillLight.position.set(5, 3, 8); g.add(fillLight);
-    const rimLight = new THREE.DirectionalLight(0xb2d2f0, 3.4);
-    rimLight.position.set(-3, 5, -4); rimLight.target.position.set(1.2, 0.8, 0); g.add(rimLight); g.add(rimLight.target);
-    addGlow(g, 1.9, 1.1, -1.2, 10.5, 0x9fc4e8, 0.055);
-    const gltfLoader = new GLTFLoader();
-    const loadGlb = (url) => new Promise((resolve, reject) => gltfLoader.load(url, resolve, undefined, reject));
-    Promise.all([
-      loadGlb('assets/models/sleigh/sled-long.glb'),
-      loadGlb('assets/models/sleigh/reindeer.glb'),
-      loadGlb('assets/models/sleigh/santa.glb')
-    ]).then(([sledGltf, deerGltf, santaGltf]) => {
-      const dress = (obj) => obj.traverse((o) => { if (o.isMesh) { o.material = shadowMat; o.castShadow = false; o.receiveShadow = false; } });
-      const sled = sledGltf.scene;
-      dress(sled); sled.rotation.y = Math.PI / 2; sled.scale.setScalar(2.35); sled.position.set(-0.2, 0.35, 0); g.add(sled);
-      const santa = santaGltf.scene;
-      dress(santa); santa.rotation.y = Math.PI / 2; santa.scale.setScalar(0.58); santa.position.set(-0.15, 0.6, 0.02); g.add(santa);
-      const deerSrc = deerGltf.scene;
-      dress(deerSrc);
-      const deerPositions = [[2.25, -0.43], [2.25, 0.43], [3.52, -0.43], [3.52, 0.43], [4.79, -0.43], [4.79, 0.43]];
-      deerPositions.forEach(([dx, dz], i) => {
-        const deer = i === 0 ? deerSrc : deerSrc.clone(true);
-        deer.rotation.y = Math.PI / 2; deer.scale.setScalar(1.06); deer.position.set(dx, 0.42, dz);
-        deer.userData.baseY = 0.42;
-        g.add(deer); g.userData.reindeer.push(deer);
-      });
-      // thin reins linking the sleigh to the front pairs
-      [-1, 1].forEach((side) => {
-        const pts = [
-          new THREE.Vector3(0.95, 1.15, side * 0.25),
-          new THREE.Vector3(1.65, 1.1, side * 0.34),
-          new THREE.Vector3(2.4, 1.0, side * 0.43),
-          new THREE.Vector3(3.6, 0.98, side * 0.43),
-          new THREE.Vector3(5.25, 0.98, side * 0.43)
-        ];
-        const tube = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.016, 5, false), reinMat);
-        g.add(tube);
-      });
-    }).catch((err) => { console.warn('sleigh model load failed', err); });
   })();
-
-  function triggerSanta() {
-    if (!santaGroup || !santaGroup.visible || santaCooldown > 0) return;
-    santaCooldown = 1.8;
-    snowBoost = Math.max(snowBoost, 0.85);
-    window.dispatchEvent(new CustomEvent('winter-santa'));
-  }
 
   const meteorScratchA = new THREE.Vector3(), meteorScratchB = new THREE.Vector3();
 
   function updateChristmasSky(t, dt) {
-    if (!santaGroup) return;
     if (reduceMotion) {
-      santaGroup.visible = false;
       for (const m of meteorPool) { m.active = false; [m.sprite, m.glow, m.flare].forEach((o) => { if (o) o.visible = false; }); }
       return;
     }
@@ -1922,24 +1858,6 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const pulse = 1 + Math.sin(u * Math.PI) * 0.04;
       m.flare.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE * pulse);
     }
-    let phase = (t - 4) % 34; if (phase < 0) phase += 34;
-    if (phase < 12) {
-      const p = phase / 12;
-      santaGroup.visible = true;
-      santaGroup.position.set(-16 + p * 28, 7.6 + Math.sin(p * Math.PI) * 0.85, -5.0 + Math.sin(p * Math.PI * 2) * 0.35);
-      santaGroup.rotation.z = Math.sin(p * Math.PI) * 0.04;
-      const deerList = santaGroup.userData.reindeer;
-      if (deerList) {
-        for (let i = 0; i < deerList.length; i++) {
-          const deer = deerList[i];
-          deer.position.y = deer.userData.baseY + Math.sin(t * 4.4 + i * 1.7) * 0.055 + Math.sin(p * Math.PI) * 0.035;
-          deer.rotation.z = Math.sin(t * 3.8 + i * 1.15) * 0.035;
-        }
-      }
-    } else {
-      santaGroup.visible = false;
-    }
-    santaCooldown = Math.max(0, santaCooldown - dt);
   }
 
   /* ---------- loop ---------- */
