@@ -1844,7 +1844,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 6, 14), white); hatBrim.rotation.x = Math.PI / 2; hatBrim.position.y = 0.43; santa.add(hatBrim);
     const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 5), white); hatPom.position.set(-0.055, 0.67, 0); santa.add(hatPom);
     const arm = addCyl(santa, 0.035, 0.045, 0.26, 6, red, 0.16, 0.2, 0.05, false); arm.rotation.z = -0.85;
-    addGlow(g, 0.5, -0.2, 0.1, 2.5, 0xff8a6a, 0.32);
+
 
     // reindeer
     const reindeer = (x, z, lead) => {
@@ -1855,7 +1855,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const snout = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), M(0xd5b08d, 0.8)); snout.position.set(0.66, 0.37, 0); r.add(snout);
       const noseMat = lead ? new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }) : dark;
       const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), noseMat); nose.position.set(0.73, 0.375, 0); r.add(nose);
-      if (lead) addGlow(r, 0.76, 0.375, 0.1, 0.62, 0xff513c, 0.85);
+
       [-0.10, 0.10].forEach((zz) => {
         const antler = addCyl(r, 0.012, 0.018, 0.28, 5, M(0xd7b98f, 0.75), 0.50, 0.66, zz, false); antler.rotation.z = 0.2;
         const branch = addCyl(r, 0.010, 0.015, 0.16, 5, M(0xd7b98f, 0.75), 0.56, 0.75, zz, false); branch.rotation.z = -0.55;
@@ -1868,6 +1868,18 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     reindeer(1.35, 0.14, false);
     reindeer(2.10, -0.12, true);
     g.scale.setScalar(1.12);
+    // Moonlit silhouette: only the outline reads against the night sky.
+    // Flat dark materials, no bright red/gold internals; just a very faint cold halo behind it.
+    const silDark = new THREE.MeshBasicMaterial({ color: 0x06121c, toneMapped: false });
+    const silSoft = new THREE.MeshBasicMaterial({ color: 0x0d1f2d, toneMapped: false });
+    g.traverse((o) => {
+      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+      const col = o.material.color;
+      if (!col) return;
+      const hsl = { h: 0, s: 0, l: 0 }; col.getHSL(hsl);
+      o.material = hsl.l > 0.32 ? silSoft : silDark;
+    });
+    addGlow(g, 0.2, 0.2, 0, 3.4, 0x9fc4e8, 0.10);
     // clickable invisible hit area
     const hit = new THREE.Mesh(new THREE.SphereGeometry(1.75, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
     hit.position.set(0.8, 0.05, 0); g.add(hit); santaHit = hit;
