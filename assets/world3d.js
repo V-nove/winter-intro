@@ -1834,7 +1834,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     g.userData.size = new THREE.Vector3(7, 2, 1.5);
     g.userData.loaded = false;
     const sleighLoader = new GLTFLoader();
-    sleighLoader.load('assets/models/sleigh/santa-sleigh.glb?v=51', (gltf) => {
+    sleighLoader.load('assets/models/sleigh/santa-sleigh.glb?v=52', (gltf) => {
       const model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
@@ -1846,6 +1846,15 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         mats.forEach((m) => { if (m) { if ('metalness' in m) m.metalness = Math.min(m.metalness, 0.12); if ('roughness' in m) m.roughness = Math.max(m.roughness, 0.45); } });
       });
+      if (gltf.animations && gltf.animations.length) {
+        const mixer = new THREE.AnimationMixer(model);
+        gltf.animations.forEach((clip) => {
+          const action = mixer.clipAction(clip);
+          action.setLoop(THREE.LoopRepeat, Infinity);
+          action.play();
+        });
+        g.userData.mixer = mixer;
+      }
       g.add(model); g.userData.loaded = true;
     }, undefined, (err) => { console.warn('sleigh GLB load failed', err); });
 
@@ -1902,6 +1911,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const sFlying = sPhase < 13 && santaGroup && santaGroup.userData.loaded;
     if (santaGroup) {
       santaGroup.visible = !!sFlying;
+      if (sFlying && santaGroup.userData.mixer) santaGroup.userData.mixer.update(dt);
       const tr = santaGroup.userData.trail;
       if (sFlying) {
         const sp = sPhase / 13;
