@@ -1816,73 +1816,20 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const flare = new THREE.Sprite(flareMat); flare.visible = false; flare.renderOrder = 7; scene.add(flare);
       meteorPool.push({ sprite: sp, glow, flare, start: new THREE.Vector3(), end: new THREE.Vector3(), active: false, life: 0, maxLife: 1, dir: new THREE.Vector3(), bright: false, trailLen: 10 });
     }
-    // Santa sleigh: forward is +X
+    // Flying Santa sleigh silhouette — classic sleigh-and-reindeer cut-out.
+    // Artwork adapted from seaspotter/openwb-simple-display (MIT), tools/images/source/sleigh-flyover.svg.
     const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
-    const red = M(0xb53031, 0.7), white = M(0xf4efe4, 0.62), gold = M(0xd8b36a, 0.35, 0.45), brown = M(0x8a5a3c, 0.85);
-    const skin = M(0xe4b18d, 0.75), dark = M(0x2b1d18, 0.85), green = M(0x2c6d53, 0.8);
-    // sleigh
-    addBox(g, 1.10, 0.28, 0.46, red, 0, 0.0, 0, true);
-    addBox(g, 0.16, 0.44, 0.46, red, -0.52, 0.22, 0, true);
-    addBox(g, 1.2, 0.05, 0.5, gold, -0.02, -0.15, 0, false);
-    [-0.26, 0.26].forEach((z) => {
-      const runner = addCyl(g, 0.036, 0.036, 1.25, 6, gold, -0.02, -0.32, z, false); runner.rotation.z = Math.PI / 2;
-      const front = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.036, 6, 12, Math.PI * 0.8), gold);
-      front.position.set(0.62, -0.24, z); front.rotation.y = Math.PI / 2; g.add(front);
-    });
-    // gifts in the back
-    addBox(g, 0.32, 0.26, 0.28, green, 0.16, 0.26, -0.04, false);
-    addBox(g, 0.32, 0.045, 0.30, M(0xf2ddb0, 0.75), 0.16, 0.39, -0.04, false);
-    addBox(g, 0.26, 0.24, 0.24, gold, -0.24, 0.25, 0.05, false);
-    addBox(g, 0.28, 0.04, 0.26, M(0xb53031, 0.75), -0.24, 0.37, 0.05, false);
-    // Santa
-    const santa = new THREE.Group(); santa.position.set(-0.18, 0.38, 0); g.add(santa);
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8), red); body.scale.set(1.0, 1.25, 1.0); body.position.y = 0.1; santa.add(body);
-    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.035, 6, 14), dark); belt.rotation.x = Math.PI / 2; belt.position.y = 0.04; santa.add(belt);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 8), skin); head.position.y = 0.38; santa.add(head);
-    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.10, 8, 6), white); beard.scale.set(1.0, 1.15, 0.8); beard.position.set(0, 0.30, 0.04); santa.add(beard);
-    const hatCone = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.25, 10), red); hatCone.position.set(-0.015, 0.54, 0); hatCone.rotation.z = -0.16; santa.add(hatCone);
-    const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 6, 14), white); hatBrim.rotation.x = Math.PI / 2; hatBrim.position.y = 0.43; santa.add(hatBrim);
-    const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.045, 7, 5), white); hatPom.position.set(-0.055, 0.67, 0); santa.add(hatPom);
-    const arm = addCyl(santa, 0.035, 0.045, 0.26, 6, red, 0.16, 0.2, 0.05, false); arm.rotation.z = -0.85;
-
-
-    // reindeer
-    const reindeer = (x, z, lead) => {
-      const r = new THREE.Group(); r.position.set(x, 0, z); g.add(r);
-      const body = new THREE.Mesh(new THREE.SphereGeometry(0.30, 10, 8), brown); body.scale.set(1.25, 0.8, 0.78); body.position.y = 0.02; body.castShadow = true; r.add(body);
-      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.36, 8), brown); neck.position.set(0.32, 0.24, 0); neck.rotation.z = -0.5; r.add(neck);
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.155, 9, 7), brown); head.scale.set(1.3, 0.9, 0.85); head.position.set(0.52, 0.42, 0); r.add(head);
-      const snout = new THREE.Mesh(new THREE.SphereGeometry(0.08, 8, 6), M(0xd5b08d, 0.8)); snout.position.set(0.66, 0.37, 0); r.add(snout);
-      const noseMat = lead ? new THREE.MeshBasicMaterial({ color: 0xff3a2a, toneMapped: false }) : dark;
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), noseMat); nose.position.set(0.73, 0.375, 0); r.add(nose);
-
-      [-0.10, 0.10].forEach((zz) => {
-        const antler = addCyl(r, 0.012, 0.018, 0.28, 5, M(0xd7b98f, 0.75), 0.50, 0.66, zz, false); antler.rotation.z = 0.2;
-        const branch = addCyl(r, 0.010, 0.015, 0.16, 5, M(0xd7b98f, 0.75), 0.56, 0.75, zz, false); branch.rotation.z = -0.55;
-      });
-      [[-0.19, -0.16], [-0.19, 0.16], [0.2, -0.16], [0.2, 0.16]].forEach(([lx, lz]) => {
-        const leg = addCyl(r, 0.028, 0.035, 0.38, 5, brown, lx, -0.24, lz, false);
-      });
-      r.rotation.z = -0.15;
-    };
-    reindeer(1.35, 0.14, false);
-    reindeer(2.10, -0.12, true);
-    g.scale.setScalar(1.12);
-    // Moonlit silhouette: only the outline reads against the night sky.
-    // Flat dark materials, no bright red/gold internals; just a very faint cold halo behind it.
-    const silDark = new THREE.MeshBasicMaterial({ color: 0x06121c, toneMapped: false });
-    const silSoft = new THREE.MeshBasicMaterial({ color: 0x0d1f2d, toneMapped: false });
-    g.traverse((o) => {
-      if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
-      const col = o.material.color;
-      if (!col) return;
-      const hsl = { h: 0, s: 0, l: 0 }; col.getHSL(hsl);
-      o.material = hsl.l > 0.32 ? silSoft : silDark;
-    });
-    addGlow(g, 0.2, 0.2, 0, 3.4, 0x9fc4e8, 0.10);
+    const shadowTex = new THREE.TextureLoader().load('assets/img/santa-sleigh-silhouette.png');
+    shadowTex.colorSpace = THREE.SRGBColorSpace;
+    const shadowSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: shadowTex, color: 0x07141f, transparent: true, opacity: 0.96, depthWrite: false, depthTest: true, toneMapped: false }));
+    shadowSpr.scale.set(8.8, 8.8 * (667 / 1280), 1);
+    shadowSpr.position.set(0.2, 0.4, 0);
+    shadowSpr.renderOrder = 6;
+    g.add(shadowSpr);
+    addGlow(g, 0.2, 0.55, 0, 6.0, 0x9fc4e8, 0.06);
     // clickable invisible hit area
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(1.75, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
-    hit.position.set(0.8, 0.05, 0); g.add(hit); santaHit = hit;
+    const hit = new THREE.Mesh(new THREE.SphereGeometry(2.1, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, colorWrite: false }));
+    hit.position.set(0.2, 0.4, 0.0); g.add(hit); santaHit = hit;
     g.userData.santa = true;
   })();
 
