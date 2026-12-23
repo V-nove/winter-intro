@@ -763,7 +763,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
 
   /* 5 — winter cabin (A-frame chalet) */
   (() => {
-    const g = makeHouse({ x: 7.3, z: 1.6, rot: -0.06, w: 1.95, h: 0.78, d: 1.55, body: 0x7c5c45, roof: 0x50392b, roofH: 1.72, glow: 2.4, windows: 1, wood: true, porch: true, chimney: false, shutters: false });
+    const g = makeHouse({ x: 7.3, z: 1.6, rot: -0.06, w: 1.95, h: 0.78, d: 1.55, body: 0xD6C4AC, roof: 0x2A4A5E, roofH: 1.72, glow: 2.2, windows: 1, wood: false, porch: true, chimney: false, shutters: false });
     const base = 0.32, h = 0.78, d = 1.55;
     const zf = d * 1.2 / 2 + 0.02;
     const ty = base + h + 0.12;
