@@ -15,14 +15,14 @@
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="WINTERLAND">
-  <meta property="og:image" content="assets/img/intro-og.webp?v=26">
+  <meta property="og:image" content="assets/img/intro-og.webp?v=28">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=27">
-  <script src="app.js?v=26" defer></script>
+  <link rel="stylesheet" href="style.css?v=28">
+  <script src="app.js?v=28" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -1405,19 +1405,38 @@
   <dialog class="modal guide-modal" id="guideModal" aria-labelledby="guideTitle">
     <div class="guide" id="guide">
       <button class="modal__close guide__close" type="button" data-close aria-label="关闭入坑向导">×</button>
-      <div class="guide__quiz" id="guideQuiz">
+      <div class="guide__welcome" id="guideWelcome">
+        <p class="guide__kicker">FIRST VISIT · 入坑向导</p>
+        <h2>不知道从哪开始？</h2>
+        <p class="guide__lead">三道题，给你一条不用补完所有物料的路线。可以按顺序走，也可以只挑感兴趣的。</p>
+        <ul class="guide__facts">
+          <li>30 秒</li>
+          <li>不用登录</li>
+          <li>路线可复制</li>
+        </ul>
+        <div class="guide__actions">
+          <button class="btn btn--ink" id="guideBegin" type="button">开始选路线</button>
+          <button class="btn btn--line" id="guideSkip" type="button">先自己逛</button>
+        </div>
+        <p class="guide__note">想直接看所有作品，也可以去 <a href="archive.html">作品年表 →</a></p>
+      </div>
+      <div class="guide__quiz" id="guideQuiz" hidden>
         <header class="guide__head">
           <p class="guide__kicker" id="guideKicker">QUESTION 1 / 3</p>
           <h2 id="guideTitle">先回答三个问题</h2>
-          <p class="guide__lead">没有标准答案，选你平时会点的那个就好。</p>
+          <p class="guide__lead" id="guideQLead">没有标准答案，选你平时会点的那个就好。</p>
           <div class="guide__progress"><span id="guideBar"></span></div>
         </header>
         <div class="guide__options" id="guideOptions" role="group" aria-label="回答选项"></div>
+        <div class="guide__nav">
+          <button class="btn btn--line" id="guideBack" type="button" hidden>← 上一题</button>
+        </div>
       </div>
       <div class="guide__result" id="guideResult" hidden>
         <p class="guide__kicker">YOUR ROUTE</p>
         <h2 id="guideResultTitle"></h2>
         <p class="guide__result-desc" id="guideResultDesc"></p>
+        <p class="guide__meta" id="guideResultMeta"></p>
         <ol class="guide-route" id="guideRoute"></ol>
         <div class="guide__actions">
           <button class="btn btn--ink" id="guideStart" type="button">从第一站开始</button>

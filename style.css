@@ -1843,3 +1843,13 @@ html[data-mood="saddle"] .moon {
 
 
 a.os-icon { text-decoration: none; }
+
+
+/* v28 guide welcome + back + meta */
+.guide [hidden] { display: none !important; }
+.guide__facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; padding: 0; list-style: none; }
+.guide__facts li { padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px; background: rgba(255,255,255,.45); color: var(--muted); font-size: 11px; }
+.guide__nav { display: flex; margin-top: 14px; }
+.guide__nav .btn { height: 36px; padding: 0 14px; font-size: 11.5px; }
+.guide__meta { margin: -8px 0 14px; color: var(--berry); font-size: 11px; letter-spacing: .04em; line-height: 1.6; }
+.guide__note a { color: var(--berry); border-bottom: 1px solid currentColor; }

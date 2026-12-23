@@ -1168,50 +1168,53 @@
   /* ---------- 三题入坑向导（原创） ---------- */
   const GUIDE_QUESTIONS = [
     {
-      title: '你最容易因为什么开始了解一个艺人？',
+      title: '你现在最想看什么？',
+      lead: '先按兴趣选，路线后面还可以自己改。',
       options: [
-        { label: '舞台和直拍', desc: '先看跳得怎么样，现场是什么感觉', scores: { stage: 2 } },
-        { label: '歌和声音', desc: '先听歌，再慢慢认识人', scores: { sound: 2 } },
-        { label: '照片和氛围', desc: '一张照片顺眼，就愿意多看两眼', scores: { photo: 2 } },
-        { label: '性格和经历', desc: '先知道她是谁、经历过什么', scores: { story: 2 } }
+        { label: '舞台和直拍', desc: '先看现场和动作', scores: { stage: 3 } },
+        { label: '听歌', desc: '先从 solo 和声音开始', scores: { sound: 3 } },
+        { label: '照片', desc: '先翻几张不同年份的图', scores: { photo: 3 } },
+        { label: '时间线和故事', desc: '先知道她是谁、经历过什么', scores: { story: 3 } }
       ]
     },
     {
-      title: '如果只有三分钟，你会先点开哪个？',
+      title: '你现在有多少时间？',
+      lead: '时间会决定给你几站，不会硬塞一整条长路线。',
       options: [
-        { label: '一段舞台', desc: '看完大概就知道她的舞台是什么样', scores: { stage: 2 } },
-        { label: '一首歌', desc: '戴上耳机听一首完整版', scores: { sound: 2 } },
-        { label: '几张照片', desc: '翻几张不同年份的照片', scores: { photo: 2 } },
-        { label: '个人介绍', desc: '先把名字、生日、出道时间对上', scores: { story: 2 } }
+        { label: '3 分钟', desc: '只想先看两眼', budget: 2 },
+        { label: '10 分钟左右', desc: '看两三站刚好', budget: 3 },
+        { label: '半小时以上', desc: '可以慢慢翻完', budget: 4 }
       ]
     },
     {
-      title: '你平时更喜欢哪种内容？',
+      title: '你是第一次认识 WINTER 吗？',
+      lead: '如果是，我会把“她是谁”放在第一站。',
       options: [
-        { label: '有现场感的', desc: '舞台、直拍、现场', scores: { stage: 1 } },
-        { label: '可以边听边做事的', desc: 'solo、歌单、翻唱', scores: { sound: 1 } },
-        { label: '能安静翻看的', desc: '照片、杂志图、花絮', scores: { photo: 1 } },
-        { label: '有时间线的', desc: '出道、回归、solo 的年份和节点', scores: { story: 1 } }
+        { label: '刚认识', desc: '先把名字、生日、出道时间对上', newbie: true },
+        { label: '认识一阵了', desc: '跳过基础，直接看作品和舞台', newbie: false },
+        { label: '只是随便看看', desc: '给我最短的一条就行', newbie: false, quick: true }
       ]
     }
   ];
   const GUIDE_ROUTES = {
     stage: {
       title: '先看舞台吧',
-      desc: '比起先听别人怎么介绍，你更容易被现场吸引。先看两段直拍，再听一首歌就够了。',
+      desc: '比起先听别人怎么介绍，你更容易被现场吸引。先看两段，再听一首歌就够了。',
       route: [
         { place: 1, kicker: '雪国剧场', title: '先看 NEXT LEVEL', note: '2021 年的舞台，动作和表情都清楚。' },
         { place: 2, kicker: '唱片店', title: '听 Saddle Up', note: '看完舞台，再听听她自己的歌。' },
-        { place: 4, kicker: '雪道', title: '看 2021 年之后的几个节点', note: '把舞台放回时间里看，会更好记。' }
+        { place: 4, kicker: '雪道', title: '看 2021 年之后的几个节点', note: '把舞台放回时间里看，会更好记。' },
+        { place: 3, kicker: '相片馆', title: '翻 2024 年后的照片', note: '把刚才看到的舞台和 solo 时期对上。' }
       ]
     },
     sound: {
       title: '先从歌开始',
-      desc: '你更在意耳朵听到的东西。先听一首完整 solo，再顺着看舞台。',
+      desc: '你更在意耳朵听到的东西。先听一首完整 solo，再顺着看舞台和照片。',
       route: [
         { place: 2, kicker: '唱片店', title: '先听 BLUE', note: '一首完整的 solo，适合戴耳机听。' },
         { place: 1, kicker: '雪国剧场', title: '看 THE WISH', note: '听完歌，再看一个舞台。' },
-        { place: 3, kicker: '相片馆', title: '翻 2024 年之后的照片', note: 'solo 时期的照片都在这。' }
+        { place: 3, kicker: '相片馆', title: '翻 2024 年之后的照片', note: 'solo 时期的照片都在这。' },
+        { place: 4, kicker: '雪道', title: '把时间和作品对上', note: '从 2001 年到 2026 年，按年份看一遍。' }
       ]
     },
     photo: {
@@ -1220,7 +1223,8 @@
       route: [
         { place: 3, kicker: '相片馆', title: '从《初雪》开始', note: '先看一张顺眼的，再按年份翻。' },
         { place: 0, kicker: '初见码头', title: '认识金旼炡', note: '名字、生日、出道时间，先对上。' },
-        { place: 1, kicker: '雪国剧场', title: '看 BLACK MAMBA', note: '出道舞台，和照片里的她不太一样。' }
+        { place: 1, kicker: '雪国剧场', title: '看 BLACK MAMBA', note: '出道舞台，和照片里的她不太一样。' },
+        { place: 2, kicker: '唱片店', title: '听一首 Spark', note: '照片看顺眼了，再听听她自己的歌。' }
       ]
     },
     story: {
@@ -1229,25 +1233,33 @@
       route: [
         { place: 0, kicker: '初见码头', title: '先看基本资料', note: '名字、生日、出生地、出道时间。' },
         { place: 4, kicker: '雪道', title: '从 2001 看到 2026', note: '按年份排的八条时间线。' },
-        { place: 5, kicker: '冬天小屋', title: '看 0101 倒计时', note: '生日是 1 月 1 日，这里也通向生日站。' }
+        { place: 5, kicker: '冬天小屋', title: '看 0101 倒计时', note: '生日是 1 月 1 日，这里也通向生日站。' },
+        { place: 2, kicker: '唱片店', title: '听一首 BLUE', note: '把时间和歌对上，会记得更牢。' }
       ]
     }
   };
   const guideModal = $('#guideModal');
+  const guideWelcome = $('#guideWelcome');
   const guideQuiz = $('#guideQuiz');
   const guideResultEl = $('#guideResult');
   const guideOptionsEl = $('#guideOptions');
   const guideRouteList = $('#guideRoute');
+  const guideBackBtn = $('#guideBack');
   let guideStep = 0;
   let guideScores = { stage: 0, sound: 0, photo: 0, story: 0 };
+  let guideBudget = 3;
+  let guideNewbie = null;
+  let guideHistory = [];
   let guideRoute = null;
 
   function renderGuideQuestion() {
     const q = GUIDE_QUESTIONS[guideStep];
     if (!q) return;
-    const kicker = $('#guideKicker'); if (kicker) kicker.textContent = `QUESTION ${guideStep + 1} / ${GUIDE_QUESTIONS.length}`;
+    const kicker = $('#guideKicker'); if (kicker) kicker.textContent = `STEP ${guideStep + 1} / ${GUIDE_QUESTIONS.length}`;
     const title = $('#guideTitle'); if (title) title.textContent = q.title;
+    const qlead = $('#guideQLead'); if (qlead) qlead.textContent = q.lead || '';
     const bar = $('#guideBar'); if (bar) bar.style.width = `${((guideStep + 1) / GUIDE_QUESTIONS.length) * 100}%`;
+    if (guideBackBtn) guideBackBtn.hidden = guideStep === 0;
     if (!guideOptionsEl) return;
     guideOptionsEl.innerHTML = '';
     q.options.forEach((opt, i) => {
@@ -1255,20 +1267,41 @@
       b.type = 'button'; b.className = 'guide-option';
       b.innerHTML = `<span class="guide-option__key">${'ABCD'[i]}</span><span><strong>${opt.label}</strong><small>${opt.desc}</small></span>`;
       b.addEventListener('click', () => {
-        Object.entries(opt.scores).forEach(([k, v]) => { guideScores[k] += v; });
+        guideHistory.push({ step: guideStep, scores: { ...guideScores }, budget: guideBudget, newbie: guideNewbie });
+        Object.entries(opt.scores || {}).forEach(([k, v]) => { guideScores[k] += v; });
+        if (typeof opt.budget === 'number') guideBudget = opt.budget;
+        if (opt.quick) guideBudget = Math.min(guideBudget, 2);
+        if (opt.newbie !== undefined) guideNewbie = opt.newbie;
         if (guideStep < GUIDE_QUESTIONS.length - 1) { guideStep++; renderGuideQuestion(); }
         else showGuideResult();
       });
       guideOptionsEl.appendChild(b);
     });
   }
+  function goGuideBack() {
+    if (!guideHistory.length) return;
+    const snap = guideHistory.pop();
+    guideStep = snap.step; guideScores = snap.scores; guideBudget = snap.budget; guideNewbie = snap.newbie;
+    if (guideWelcome) guideWelcome.hidden = true;
+    if (guideQuiz) guideQuiz.hidden = false;
+    if (guideResultEl) guideResultEl.hidden = true;
+    renderGuideQuestion();
+  }
   function showGuideResult() {
     const order = ['stage', 'sound', 'photo', 'story'];
     let best = order[0];
     for (const k of order) if (guideScores[k] > guideScores[best]) best = k;
-    guideRoute = GUIDE_ROUTES[best];
+    let base = GUIDE_ROUTES[best].route.slice();
+    if (guideNewbie === false) base = base.filter((x) => x.place !== 0);
+    if (guideNewbie === true && !base.some((x) => x.place === 0)) {
+      base = [{ place: 0, kicker: '初见码头', title: '先认识金旼炡', note: '名字、生日和出道时间，先对上。' }, ...base];
+    }
+    const stops = base.slice(0, Math.max(2, Math.min(guideBudget, 4)));
+    guideRoute = { ...GUIDE_ROUTES[best], route: stops };
     const rt = $('#guideResultTitle'); if (rt) rt.textContent = guideRoute.title;
     const rd = $('#guideResultDesc'); if (rd) rd.textContent = guideRoute.desc;
+    const rm = $('#guideResultMeta');
+    if (rm) rm.textContent = `${stops.length} 站 · ${guideNewbie === true ? '先认识她是谁' : (guideNewbie === false ? '跳过基础，直接看作品' : '按兴趣排的路线')} · 可随时退出`;
     if (guideRouteList) {
       guideRouteList.innerHTML = '';
       guideRoute.route.forEach((item, i) => {
@@ -1280,10 +1313,18 @@
     if (guideQuiz) guideQuiz.hidden = true;
     if (guideResultEl) guideResultEl.hidden = false;
   }
-  function resetGuide() {
-    guideStep = 0; guideScores = { stage: 0, sound: 0, photo: 0, story: 0 }; guideRoute = null;
+  function startGuideQuiz() {
+    guideStep = 0; guideScores = { stage: 0, sound: 0, photo: 0, story: 0 }; guideBudget = 3; guideNewbie = null; guideHistory = []; guideRoute = null;
+    if (guideWelcome) guideWelcome.hidden = true;
     if (guideResultEl) guideResultEl.hidden = true;
     if (guideQuiz) guideQuiz.hidden = false;
+    renderGuideQuestion();
+  }
+  function resetGuide() {
+    guideStep = 0; guideScores = { stage: 0, sound: 0, photo: 0, story: 0 }; guideBudget = 3; guideNewbie = null; guideHistory = []; guideRoute = null;
+    if (guideWelcome) guideWelcome.hidden = false;
+    if (guideResultEl) guideResultEl.hidden = true;
+    if (guideQuiz) guideQuiz.hidden = true;
     renderGuideQuestion();
   }
   function openGuide() {
@@ -1291,6 +1332,11 @@
     resetGuide(); guideModal.showModal(); syncLock();
   }
   $$('[data-open-guide]').forEach((btn) => btn.addEventListener('click', openGuide));
+  const guideBeginBtn = $('#guideBegin');
+  if (guideBeginBtn) guideBeginBtn.addEventListener('click', startGuideQuiz);
+  const guideSkipBtn = $('#guideSkip');
+  if (guideSkipBtn) guideSkipBtn.addEventListener('click', () => { if (guideModal) { guideModal.close(); syncLock(); } });
+  if (guideBackBtn) guideBackBtn.addEventListener('click', goGuideBack);
   if (guideRouteList) guideRouteList.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-guide-index]');
     if (!btn || !guideRoute || !guideModal) return;
@@ -1832,7 +1878,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=26').then((mod) => {
+    import('./assets/world3d.js?v=28').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
