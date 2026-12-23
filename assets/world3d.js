@@ -1568,17 +1568,27 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   }
 
   /* ---------- Christmas sky: shooting stars + Santa sleigh (clickable easter egg) ---------- */
+  const meteorNdcV = new THREE.Vector3();
+  function meteorScreenPoint(nx, ny, dist) {
+    meteorNdcV.set(nx, ny, 0.5).unproject(camera);
+    meteorNdcV.sub(camera.position).normalize();
+    return camera.position.clone().addScaledVector(meteorNdcV, dist);
+  }
   function spawnMeteor() {
     if (meteorPool.some((x) => x.active)) return;
     const m = meteorPool.find((x) => !x.active); if (!m) return;
     m.bright = Math.random() < 0.25;
     m.active = true;
-    m.maxLife = (m.bright ? 0.95 : 0.62) + Math.random() * (m.bright ? 0.35 : 0.28);
+    m.maxLife = (m.bright ? 1.35 : 1.0) + Math.random() * (m.bright ? 0.40 : 0.30);
     m.life = m.maxLife;
-    m.head.position.set(4 + Math.random() * 12, 8.2 + Math.random() * 2.2, -7 + Math.random() * 3.5);
-    m.glow.position.copy(m.head.position);
-    m.vel.set(-9 - Math.random() * 4, -3.0 - Math.random() * 2.0, (Math.random() - 0.5) * 0.6);
-    m.trailLen = m.bright ? 3.4 : 2.4;
+    const startY = 0.52 + Math.random() * 0.12;
+    const endY = startY - (0.16 + Math.random() * 0.09);
+    const start = meteorScreenPoint(-1.16, startY, 40);
+    const end = meteorScreenPoint(1.16, endY, 40);
+    m.head.position.copy(start);
+    m.glow.position.copy(start);
+    m.vel.copy(end).sub(start).divideScalar(m.maxLife);
+    m.trailLen = start.distanceTo(end) * (m.bright ? 0.24 : 0.16);
     m.stars.material.size = m.bright ? 1.65 : 1.25;
     m.dust.material.size = m.bright ? 0.82 : 0.62;
     m.head.scale.setScalar(m.bright ? 0.86 : 0.58);
@@ -1889,6 +1899,13 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const v = new THREE.Vector3(); santaHit.getWorldPosition(v); v.project(camera);
       const rect = canvas.getBoundingClientRect();
       return { x: rect.left + (v.x * 0.5 + 0.5) * rect.width, y: rect.top + (-v.y * 0.5 + 0.5) * rect.height, z: v.z };
+    };
+    window.__winterMeteorScreen = () => {
+      const m = meteorPool.find((x) => x.active);
+      if (!m) return null;
+      const v = new THREE.Vector3(); m.head.getWorldPosition(v); v.project(camera);
+      const rect = canvas.getBoundingClientRect();
+      return { x: Math.round(rect.left + (v.x * 0.5 + 0.5) * rect.width), y: Math.round(rect.top + (-v.y * 0.5 + 0.5) * rect.height), vy: Number((m.vel.y / m.maxLife).toFixed(2)) };
     };
     window.__winterProject = (x, y, z) => {
       const v = new THREE.Vector3(x, y, z).project(camera);
