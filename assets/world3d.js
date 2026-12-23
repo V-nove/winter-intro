@@ -1581,22 +1581,22 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const m = meteorPool.find((x) => !x.active); if (!m) return;
     m.bright = Math.random() < 0.22;
     m.active = true;
-    m.maxLife = (m.bright ? 4.2 : 3.6) + Math.random() * (m.bright ? 0.9 : 0.8);
+    m.maxLife = (m.bright ? 8.2 : 7.2) + Math.random() * (m.bright ? 1.4 : 1.4);
     m.life = m.maxLife;
     const aspect = (canvas.clientWidth || 1) / (canvas.clientHeight || 1);
-    const angle = THREE.MathUtils.degToRad(24 + Math.random() * 4); // steep diagonal, 24–28°
-    const startX = -1.10;
-    const endX = 0.04 + Math.random() * 0.08; // only about half the screen, left → just past center
-    const startY = 0.84 + Math.random() * 0.10;
+    const angle = THREE.MathUtils.degToRad(20 + Math.random() * 4); // 20–24° diagonal
+    const startX = -1.12;
+    const endX = 1.12; // full width: left edge off-screen → right edge off-screen
+    const startY = 0.78 + Math.random() * 0.08;
     const dropY = (endX - startX) * aspect * Math.tan(angle);
     m.start.copy(meteorScreenPoint(startX, startY, METEOR_DIST));
     m.end.copy(meteorScreenPoint(endX, startY - dropY, METEOR_DIST));
     m.dir.copy(m.end).sub(m.start).normalize();
     const pathLen = m.start.distanceTo(m.end);
-    m.trailLen = pathLen * (m.bright ? 0.34 : 0.26);
-    m.sprite.scale.set(m.trailLen, (m.bright ? 1.20 : 0.92) * METEOR_SCALE, 1);
-    m.glow.scale.setScalar((m.bright ? 1.25 : 0.92) * METEOR_SCALE);
-    m.flare.scale.setScalar((m.bright ? 1.15 : 0.86) * METEOR_SCALE);
+    m.trailLen = pathLen * (m.bright ? 0.38 : 0.30);
+    m.sprite.scale.set(m.trailLen, (m.bright ? 0.85 : 0.68) * METEOR_SCALE, 1);
+    m.glow.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE);
+    m.flare.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE);
     m.glow.position.copy(m.start);
     m.flare.position.copy(m.start);
     m.sprite.position.copy(m.start).addScaledVector(m.dir, -m.trailLen * 0.5);
@@ -1608,48 +1608,48 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const W = 1024, H = 96;
       const c = document.createElement('canvas'); c.width = W; c.height = H;
       const g = c.getContext('2d');
-      // soft outer halo, continuously tapering into the tail
+      // narrower soft halo, continuous into the tail
       const halo = g.createLinearGradient(0, 0, W, 0);
-      halo.addColorStop(0, 'rgba(115,160,255,0)');
-      halo.addColorStop(0.35, 'rgba(130,175,255,.03)');
-      halo.addColorStop(0.62, 'rgba(155,195,255,.075)');
-      halo.addColorStop(0.84, 'rgba(185,215,255,.17)');
-      halo.addColorStop(0.95, 'rgba(220,238,255,.32)');
+      halo.addColorStop(0, 'rgba(110,155,255,0)');
+      halo.addColorStop(0.35, 'rgba(125,170,255,.018)');
+      halo.addColorStop(0.62, 'rgba(150,190,255,.05)');
+      halo.addColorStop(0.84, 'rgba(180,212,255,.105)');
+      halo.addColorStop(0.95, 'rgba(215,235,255,.22)');
       halo.addColorStop(1, 'rgba(255,255,255,0)');
-      g.save(); g.filter = 'blur(4px)'; g.fillStyle = halo;
+      g.save(); g.filter = 'blur(3.5px)'; g.fillStyle = halo;
       g.beginPath();
       g.moveTo(0, 48);
-      g.quadraticCurveTo(560, 44, 900, 23);
-      g.quadraticCurveTo(982, 40, 986, 48);
-      g.quadraticCurveTo(982, 56, 900, 73);
-      g.quadraticCurveTo(560, 52, 0, 48);
+      g.quadraticCurveTo(560, 45, 905, 30);
+      g.quadraticCurveTo(975, 43, 982, 48);
+      g.quadraticCurveTo(975, 53, 905, 66);
+      g.quadraticCurveTo(560, 51, 0, 48);
       g.closePath(); g.fill(); g.restore();
-      // thin smooth core, brighter toward the head
+      // sharp thin core, smooth gradient from transparent tail to head
       const core = g.createLinearGradient(0, 0, W, 0);
-      core.addColorStop(0, 'rgba(180,210,255,0)');
-      core.addColorStop(0.28, 'rgba(185,215,255,.10)');
-      core.addColorStop(0.55, 'rgba(210,230,255,.30)');
-      core.addColorStop(0.78, 'rgba(238,246,255,.62)');
-      core.addColorStop(0.93, 'rgba(255,255,255,.90)');
+      core.addColorStop(0, 'rgba(175,205,255,0)');
+      core.addColorStop(0.22, 'rgba(185,215,255,.10)');
+      core.addColorStop(0.48, 'rgba(212,232,255,.34)');
+      core.addColorStop(0.72, 'rgba(242,249,255,.76)');
+      core.addColorStop(0.91, 'rgba(255,255,255,.98)');
       core.addColorStop(1, 'rgba(255,255,255,0)');
-      g.save(); g.filter = 'blur(0.8px)'; g.fillStyle = core;
+      g.save(); g.filter = 'blur(0.55px)'; g.fillStyle = core;
       g.beginPath();
-      g.moveTo(26, 48);
-      g.quadraticCurveTo(560, 46, 930, 44.4);
-      g.quadraticCurveTo(956, 48, 930, 51.6);
-      g.quadraticCurveTo(560, 50, 26, 48);
+      g.moveTo(22, 48);
+      g.quadraticCurveTo(560, 46.6, 932, 45.7);
+      g.quadraticCurveTo(956, 48, 932, 50.3);
+      g.quadraticCurveTo(560, 49.4, 22, 48);
       g.closePath(); g.fill(); g.restore();
-      // compact soft head
+      // tiny bright head, soft not blown out
       const hx = 940, hy = 48;
-      const head = g.createRadialGradient(hx, hy, 0, hx, hy, 34);
-      head.addColorStop(0, 'rgba(255,255,255,.95)');
-      head.addColorStop(0.16, 'rgba(235,244,255,.74)');
-      head.addColorStop(0.44, 'rgba(175,210,255,.20)');
+      const head = g.createRadialGradient(hx, hy, 0, hx, hy, 26);
+      head.addColorStop(0, 'rgba(255,255,255,.96)');
+      head.addColorStop(0.18, 'rgba(236,245,255,.72)');
+      head.addColorStop(0.48, 'rgba(175,210,255,.16)');
       head.addColorStop(1, 'rgba(120,170,255,0)');
-      g.fillStyle = head; g.beginPath(); g.arc(hx, hy, 34, 0, Math.PI * 2); g.fill();
-      const dot = g.createRadialGradient(hx, hy, 0, hx, hy, 9);
-      dot.addColorStop(0, 'rgba(255,255,255,1)'); dot.addColorStop(0.55, 'rgba(255,255,255,.80)'); dot.addColorStop(1, 'rgba(210,232,255,0)');
-      g.fillStyle = dot; g.beginPath(); g.arc(hx, hy, 9, 0, Math.PI * 2); g.fill();
+      g.fillStyle = head; g.beginPath(); g.arc(hx, hy, 26, 0, Math.PI * 2); g.fill();
+      const dot = g.createRadialGradient(hx, hy, 0, hx, hy, 7);
+      dot.addColorStop(0, 'rgba(255,255,255,1)'); dot.addColorStop(0.55, 'rgba(255,255,255,.80)'); dot.addColorStop(1, 'rgba(205,230,255,0)');
+      g.fillStyle = dot; g.beginPath(); g.arc(hx, hy, 7, 0, Math.PI * 2); g.fill();
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
     const trailTex = makeTrailTex();
@@ -1664,33 +1664,33 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const makeFlareTex = () => {
       const c = document.createElement('canvas'); c.width = c.height = 256;
       const g = c.getContext('2d'); const cx = 128, cy = 128;
-      g.save(); g.filter = 'blur(1.6px)';
+      g.save(); g.filter = 'blur(1px)';
       const ray = (len, hw, rot, alpha) => {
         g.save(); g.translate(cx, cy); g.rotate(rot);
         const gr = g.createLinearGradient(0, 0, len, 0);
         gr.addColorStop(0, `rgba(255,255,255,${alpha})`);
-        gr.addColorStop(0.28, `rgba(220,238,255,${(alpha * 0.55).toFixed(3)})`);
+        gr.addColorStop(0.28, `rgba(220,238,255,${(alpha * 0.52).toFixed(3)})`);
         gr.addColorStop(1, 'rgba(140,190,255,0)');
         g.fillStyle = gr; g.beginPath();
-        g.moveTo(0, -hw); g.quadraticCurveTo(len * 0.45, -hw * 0.25, len, 0);
-        g.quadraticCurveTo(len * 0.45, hw * 0.25, 0, hw); g.closePath(); g.fill();
+        g.moveTo(0, -hw); g.quadraticCurveTo(len * 0.45, -hw * 0.22, len, 0);
+        g.quadraticCurveTo(len * 0.45, hw * 0.22, 0, hw); g.closePath(); g.fill();
         g.restore();
       };
-      ray(118, 5.5, 0, 0.85); ray(118, 5.5, Math.PI, 0.85);
-      ray(64, 4.2, Math.PI / 2, 0.55); ray(64, 4.2, -Math.PI / 2, 0.55);
+      ray(108, 2.4, 0, 0.62); ray(108, 2.4, Math.PI, 0.62);
+      ray(54, 1.8, Math.PI / 2, 0.36); ray(54, 1.8, -Math.PI / 2, 0.36);
       g.restore();
-      const core = g.createRadialGradient(cx, cy, 0, cx, cy, 16);
-      core.addColorStop(0, 'rgba(255,255,255,.95)'); core.addColorStop(0.35, 'rgba(235,245,255,.55)'); core.addColorStop(1, 'rgba(160,205,255,0)');
-      g.fillStyle = core; g.beginPath(); g.arc(cx, cy, 16, 0, Math.PI * 2); g.fill();
+      const core = g.createRadialGradient(cx, cy, 0, cx, cy, 10);
+      core.addColorStop(0, 'rgba(255,255,255,.92)'); core.addColorStop(0.4, 'rgba(235,245,255,.42)'); core.addColorStop(1, 'rgba(160,205,255,0)');
+      g.fillStyle = core; g.beginPath(); g.arc(cx, cy, 10, 0, Math.PI * 2); g.fill();
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     };
     const flareTex = makeFlareTex();
     for (let i = 0; i < 2; i++) {
-      const mat = new THREE.SpriteMaterial({ map: trailTex, color: 0xdcebff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
-      const sp = new THREE.Sprite(mat); sp.visible = false; sp.scale.set(10, 0.92, 1); sp.renderOrder = 6; scene.add(sp);
-      const glowMat2 = new THREE.SpriteMaterial({ map: coolGlowTex, color: 0xd9e9ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
+      const mat = new THREE.SpriteMaterial({ map: trailTex, color: 0xdcebff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, toneMapped: true });
+      const sp = new THREE.Sprite(mat); sp.visible = false; sp.scale.set(10, 1.5, 1); sp.renderOrder = 6; scene.add(sp);
+      const glowMat2 = new THREE.SpriteMaterial({ map: coolGlowTex, color: 0xd9e9ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, toneMapped: true });
       const glow = new THREE.Sprite(glowMat2); glow.visible = false; glow.renderOrder = 5; scene.add(glow);
-      const flareMat = new THREE.SpriteMaterial({ map: flareTex, color: 0xe4f0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: true });
+      const flareMat = new THREE.SpriteMaterial({ map: flareTex, color: 0xe4f0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, toneMapped: true });
       const flare = new THREE.Sprite(flareMat); flare.visible = false; flare.renderOrder = 7; scene.add(flare);
       meteorPool.push({ sprite: sp, glow, flare, start: new THREE.Vector3(), end: new THREE.Vector3(), active: false, life: 0, maxLife: 1, dir: new THREE.Vector3(), bright: false, trailLen: 10 });
     }
@@ -1775,21 +1775,18 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       m.life -= dt;
       if (m.life <= 0) { m.active = false; m.sprite.visible = false; m.glow.visible = false; m.flare.visible = false; continue; }
       const u = 1 - m.life / m.maxLife;
-      // sigmoid ease: slow start, fast middle, settle at the end (inspiration: yu4u/shooting-star-generator)
-      const sig = 1 / (1 + Math.exp(-7 * (2 * u - 1)));
-      const s0 = 1 / (1 + Math.exp(7));
-      const s1 = 1 / (1 + Math.exp(-7));
-      const e = (sig - s0) / (s1 - s0);
+      // gentle ease-in-out sine: slow graceful sweep across the whole screen
+      const e = 0.5 - 0.5 * Math.cos(Math.PI * u);
       m.glow.position.copy(m.start).lerp(m.end, e);
       m.flare.position.copy(m.glow.position);
       m.sprite.position.copy(m.glow.position).addScaledVector(m.dir, -m.trailLen * 0.5);
-      const age = u;
-      const fadeIn = Math.min(1, age / 0.10);
-      const fadeOut = Math.max(0, 1 - Math.max(0, (age - 0.22) / 0.78));
-      const fade = fadeIn * Math.pow(fadeOut, 1.15);
-      m.sprite.material.opacity = fade * (m.bright ? 0.94 : 0.78);
-      m.glow.material.opacity = fade * (m.bright ? 0.52 : 0.38);
-      m.flare.material.opacity = fade * (m.bright ? 0.62 : 0.46);
+      const fadeIn = Math.min(1, u / 0.14);
+      const fadeOut = Math.max(0, 1 - Math.max(0, (u - 0.22) / 0.78));
+      const fade = fadeIn * Math.pow(fadeOut, 1.12);
+      const shimmer = 0.97 + 0.03 * Math.sin(u * Math.PI * 10);
+      m.sprite.material.opacity = fade * (m.bright ? 0.96 : 0.84) * shimmer;
+      m.glow.material.opacity = fade * (m.bright ? 0.46 : 0.32);
+      m.flare.material.opacity = fade * (m.bright ? 0.50 : 0.36);
       meteorScratchA.copy(m.glow.position).project(camera);
       meteorScratchB.copy(m.glow.position).addScaledVector(m.dir, 0.12).project(camera);
       const rot = Math.atan2(
@@ -1798,8 +1795,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       );
       m.sprite.material.rotation = rot;
       m.flare.material.rotation = rot;
-      const pulse = 1 + Math.sin(u * Math.PI) * 0.05;
-      m.flare.scale.setScalar((m.bright ? 1.15 : 0.86) * METEOR_SCALE * pulse);
+      const pulse = 1 + Math.sin(u * Math.PI) * 0.04;
+      m.flare.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE * pulse);
     }
     let phase = (t - 4) % 34; if (phase < 0) phase += 34;
     if (phase < 12) {
