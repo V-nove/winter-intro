@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Snow Engine Bridge</title>
+  <style>html,body{margin:0;background:transparent;overflow:hidden}</style>
+</head>
+<body>
+  <script src="assets/vendor/cloudbase.full.js?v=1"></script>
+  <script>
+  (() => {
+    'use strict';
+    const ENV = 'mid-monkey-d0ghm6an98f9767bf';
+    const REGION = 'ap-shanghai';
+    const KEY = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImFhODU1NWU2LWMzZjMtNDdjNi1hNDI3LTdiNzA0NDNlMGJiZCJ9.eyJpc3MiOiJodHRwczovL21pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6Im1pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYiLCJleHAiOjQxMDE4MTAxNzAsImlhdCI6MTc5ODEyNjk3MCwibm9uY2UiOiJTQjBTZzlaTVM2YW41SjM5b0hzMUlRIiwiYXRfaGFzaCI6IlNCMFNnOVpNUzZhbjVKMzlvSHMxSVEiLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoibWlkLW1vbmtleS1kMGdobTZhbjk4Zjk3NjdiZiIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.kGy4jCR4epCAI2R8PJeWJrCkX34AwCu53boqTVDKcBbf2TZRidjd7Oq6NMG-IOjzod2IKEghNrQm57pvvHVPolYjpomG05J0VvCqJDquWV-JgkVUGrgqfQKvcK2eOdgCsnvOIlzSWoLPJ4aWvBbQURcYUc26E9VhjmARnMhncB_DWAo0HGXhphwuIpuHotY_E7NsRMWZIIYjTNE3jxa2g-isMjWSo4O2-qQ_trlr6WkOIF5FytRgUzdm1222EWMiAAF_2WJLOklu43PB7iWU49kiZmtJdCz0Wf54OyBooPthbtneDZO9KLEO9q7n2OLlv7DpGquC1bJ6kOA3Wn3_2A';
+    const ALLOWED_PARENTS = [
+      'https://v-nove.github.io',
+      'http://127.0.0.1:18818',
+      'http://localhost:18818',
+      'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com'
+    ];
+    let db = null, ready = false;
+    let queue = Promise.resolve();
+    function post(msg, target) {
+      try { window.parent.postMessage(Object.assign({ source: 'snow-engine-bridge' }, msg), target || '*'); } catch (e) {}
+    }
+    function reply(id, ok, payload, target) {
+      post({ id, ok, data: ok ? payload : null, error: ok ? null : String(payload || '').slice(0, 500) }, target);
+    }
+    async function boot() {
+      try {
+        if (!window.cloudbase) throw new Error('cloudbase sdk unavailable');
+        const app = window.cloudbase.init({ env: ENV, region: REGION, accessKey: KEY });
+        const signed = await app.auth.signInAnonymously();
+        if (signed && signed.error) throw signed.error;
+        db = app.rdb();
+        ready = true;
+        post({ type: 'ready', ok: true });
+      } catch (err) {
+        ready = false;
+        post({ type: 'ready', ok: false, error: String(err && err.message || err).slice(0, 400) });
+      }
+    }
+    window.addEventListener('message', (event) => {
+      if (event.source !== window.parent) return;
+      if (ALLOWED_PARENTS.indexOf(event.origin) === -1) return;
+      const target = event.origin;
+      const msg = event.data || {};
+      if (msg.source !== 'snow-engine-parent') return;
+      if (msg.type === 'ping') { reply(msg.id, ready, { ready }, target); return; }
+      queue = queue.then(async () => {
+        try {
+          if (!ready || !db) throw new Error('bridge not ready');
+          let payload = null;
+          if (msg.type === 'world') {
+            const r = await db.rpc('snow_engine_world', {});
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'save') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_save', { p_rule: p.rule || null, p_hue: typeof p.hue === 'number' ? p.hue : null });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'light') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_light', { p_rule: p.rule || null, p_hue: typeof p.hue === 'number' ? p.hue : null });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else {
+            throw new Error('unknown engine operation');
+          }
+          reply(msg.id, true, payload, target);
+        } catch (err) {
+          reply(msg.id, false, err && err.message || err, target);
+        }
+      });
+    });
+    boot();
+  })();
+  </script>
+</body>
+</html>

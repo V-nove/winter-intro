@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04101a">
+  <meta name="description" content="雪国机芯：写下一条雪律，和所有来访者一起驱动同一片雪国。">
+  <title>雪国机芯 · WINTERLAND</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="engine.css?v=2">
+  <script type="module" src="engine.js?v=2"></script>
+</head>
+<body>
+  <div id="app" class="engine is-loading">
+    <div class="sky" aria-hidden="true">
+      <div class="sky__aurora"></div>
+      <div class="moon"></div>
+    </div>
+    <canvas id="engineCanvas" aria-label="雪国机芯：由所有来访者共同点亮的雪国夜空"></canvas>
+    <div class="veil" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="回到 WINTERLAND 雪国">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M16 3v26M4.7 9.5l22.6 13M27.3 9.5 4.7 22.5"/>
+            <path d="M16 8.2l2.4-2.4M16 8.2l-2.4-2.4M16 23.8l2.4 2.4M16 23.8l-2.4 2.4"/>
+            <path d="M9.4 12.1l.1-3.4M9.4 12.1l-3.2-.9M22.6 19.9l-.1 3.4M22.6 19.9l3.2.9"/>
+            <path d="M22.6 12.1l-.1-3.4M22.6 12.1l3.2-.9M9.4 19.9l.1 3.4M9.4 19.9l-3.2.9"/>
+          </g>
+        </svg>
+        <span class="brand__text"><b>WINTERLAND</b><i>雪国机芯</i></span>
+      </a>
+      <div class="topbar__right">
+        <span class="topbar__meta">PROTOTYPE 01 · SHARED WORLD</span>
+        <button id="soundToggle" class="soundToggle" type="button" aria-pressed="false" title="开启或关闭雪声">声</button>
+        <a class="topbar__back" href="../">回到雪国 <span>↗</span></a>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="雪国机芯">
+      <p class="hero__eyebrow">THE SNOW ENGINE</p>
+      <h1 class="hero__title"><span>雪国</span><span>机芯</span></h1>
+      <p class="hero__lead">今夜，雪国听你的。</p>
+      <p class="hero__intro">写一条雪律。<br>有人点亮时，所有立过约的灯，<br>会一起回应。</p>
+      <dl class="hero__stats">
+        <div><dd id="statLamps">—</dd><dt>灯</dt></div>
+        <div><dd id="statLaws">—</dd><dt>雪律</dt></div>
+        <div><dd id="statSignals">—</dd><dt>今夜点灯</dt></div>
+      </dl>
+      <p class="hero__tiny">匿名 · 不用登录 · 所有来访者共用同一台机芯</p>
+    </section>
+
+    <aside class="lawPanel" id="lawPanel" aria-label="写一条雪律">
+      <div class="lawPanel__top">
+        <div class="lawPanel__identity">
+          <div class="micro">YOUR LAMP</div>
+          <div class="lawPanel__nameRow"><h2 id="lampName">尚未落灯</h2></div>
+        </div>
+        <div class="tonePicker" id="tonePicker" role="group" aria-label="灯色">
+          <button class="tone is-on" data-hue="0" type="button" aria-label="暖金" title="暖金"></button>
+          <button class="tone" data-hue="1" type="button" aria-label="霜蓝" title="霜蓝"></button>
+          <button class="tone" data-hue="2" type="button" aria-label="雪粉" title="雪粉"></button>
+        </div>
+      </div>
+
+      <div class="lawPanel__rule">
+        <div class="lawRow">
+          <span class="lawRow__k">当</span>
+          <div class="lawRow__sentence">有人点亮一盏灯</div>
+        </div>
+        <div class="lawRow">
+          <span class="lawRow__k">若</span>
+          <div class="chips" id="condChips">
+            <button class="chip" data-cond="always" type="button">总是</button>
+            <button class="chip" data-cond="first_time" type="button">那人第一次来</button>
+            <span class="chipGroup">
+              <button class="chip" data-cond="many" type="button">今夜已亮</button>
+              <select id="thresholdSelect" aria-label="今夜点亮次数阈值">
+                <option value="3">3</option>
+                <option value="5">5</option>
+                <option value="9">9</option>
+                <option value="17">17</option>
+              </select>
+              <span class="chipUnit">次</span>
+            </span>
+          </div>
+        </div>
+        <div class="lawRow">
+          <span class="lawRow__k">那么</span>
+          <div class="chips" id="actionChips">
+            <button class="chip" data-action="lean" type="button">向他偏一下</button>
+            <button class="chip" data-action="snow" type="button">为他落一场雪</button>
+            <button class="chip" data-action="brighten" type="button">把光借给他</button>
+            <button class="chip" data-action="pulse" type="button">让所有灯应一声</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="lawPreview" id="lawPreview" aria-live="polite"></div>
+
+      <div class="lawPanel__buttons">
+        <button class="btn btn--ghost" id="previewBtn" type="button">试演</button>
+        <button class="btn btn--ghost" id="saveRuleBtn" type="button">只刻下雪律</button>
+      </div>
+      <button class="btn btn--light" id="lightBtn" type="button">
+        <span class="btn__spark" aria-hidden="true">✦</span>
+        <span id="lightBtnText">写下这条律 · 点亮我的灯</span>
+      </button>
+      <p class="lawPanel__hint" id="panelHint">点亮第一盏灯，雪国才会记住你。</p>
+      <div class="lawPanel__sync"><span class="syncDot"></span><span id="syncState">正在听雪…</span></div>
+    </aside>
+
+    <section class="lawbook" id="lawbook" aria-label="今夜执行的雪律">
+      <header class="lawbook__head">
+        <span>今夜执行的雪律</span>
+        <span id="lawCount">—</span>
+      </header>
+      <ul class="lawList" id="lawList"></ul>
+    </section>
+
+    <div class="eventToast" id="eventToast" role="status" aria-live="polite"></div>
+
+    <div class="intro" id="intro">
+      <div class="intro__inner">
+        <div class="intro__mark" aria-hidden="true">✳</div>
+        <p class="intro__name">雪国机芯</p>
+        <p class="intro__text" id="introText">正在听雪…</p>
+        <div class="intro__line" aria-hidden="true"></div>
+      </div>
+    </div>
+  </div>
+  <noscript>开启 JavaScript 后，雪国机芯才会醒来。</noscript>
+</body>
+</html>
