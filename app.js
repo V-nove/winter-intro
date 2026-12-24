@@ -2464,6 +2464,11 @@
   const LANTERN_KEY = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImFhODU1NWU2LWMzZjMtNDdjNi1hNDI3LTdiNzA0NDNlMGJiZCJ9.eyJpc3MiOiJodHRwczovL21pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6Im1pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYiLCJleHAiOjQxMDE4MTAxNzAsImlhdCI6MTc5ODEyNjk3MCwibm9uY2UiOiJTQjBTZzlaTVM2YW41SjM5b0hzMUlRIiwiYXRfaGFzaCI6IlNCMFNnOVpNUzZhbjVKMzlvSHMxSVEiLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoibWlkLW1vbmtleS1kMGdobTZhbjk4Zjk3NjdiZiIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.kGy4jCR4epCAI2R8PJeWJrCkX34AwCu53boqTVDKcBbf2TZRidjd7Oq6NMG-IOjzod2IKEghNrQm57pvvHVPolYjpomG05J0VvCqJDquWV-JgkVUGrgqfQKvcK2eOdgCsnvOIlzSWoLPJ4aWvBbQURcYUc26E9VhjmARnMhncB_DWAo0HGXhphwuIpuHotY_E7NsRMWZIIYjTNE3jxa2g-isMjWSo4O2-qQ_trlr6WkOIF5FytRgUzdm1222EWMiAAF_2WJLOklu43PB7iWU49kiZmtJdCz0Wf54OyBooPthbtneDZO9KLEO9q7n2OLlv7DpGquC1bJ6kOA3Wn3_2A';
   const LANTERN_CLOUD_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/';
   const LANTERN_MIRROR = /(^|\.)github\.io$/i.test(window.location.hostname);
+  const LANTERN_BRIDGE_ORIGIN = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com';
+  const LANTERN_BRIDGE_URL = LANTERN_CLOUD_URL + 'api-bridge.html';
+  let lanternBridgeFrame = null, lanternBridgeReady = false, lanternBridgePromise = null, lanternBridgeSeq = 0;
+  const lanternBridgePending = new Map();
+  let lanternBridgeWelcome = null;
   const LANTERN_PROFILE_KEY = 'winterland-lantern-profile-v1';
   const lanternDock = $('#lanternDock');
   const lanternTodayEl = $('#lanternToday');
@@ -2519,7 +2524,72 @@
     });
     return lanternSdkPromise;
   }
+  function resetLanternBridge() {
+    lanternBridgeReady = false; lanternBridgePromise = null; lanternBridgeWelcome = null;
+    for (const p of lanternBridgePending.values()) {
+      window.clearTimeout(p.timer);
+      try { p.reject(new Error('bridge reset')); } catch (e) { /* ignore */ }
+    }
+    lanternBridgePending.clear();
+    if (lanternBridgeFrame) { try { lanternBridgeFrame.remove(); } catch (e) { /* ignore */ } lanternBridgeFrame = null; }
+  }
+  function initLanternBridge() {
+    if (lanternBridgeReady && lanternBridgeFrame) return Promise.resolve(true);
+    if (lanternBridgePromise) return lanternBridgePromise;
+    lanternBridgePromise = new Promise((resolve) => {
+      const frame = document.createElement('iframe');
+      frame.src = LANTERN_BRIDGE_URL;
+      frame.title = '雪国灯海桥';
+      frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
+      frame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+      document.body.appendChild(frame);
+      lanternBridgeFrame = frame;
+      let settled = false;
+      const finish = (ok) => {
+        if (settled) return;
+        settled = true;
+        window.clearTimeout(timer);
+        lanternBridgeWelcome = null;
+        if (!ok) {
+          lanternBridgeReady = false; lanternBridgePromise = null;
+          if (lanternBridgeFrame === frame) { try { frame.remove(); } catch (e) { /* ignore */ } lanternBridgeFrame = null; }
+        } else lanternBridgeReady = true;
+        resolve(ok);
+      };
+      const timer = window.setTimeout(() => finish(false), 16000);
+      lanternBridgeWelcome = finish;
+    });
+    return lanternBridgePromise;
+  }
+  function lanternBridgeCall(type, payload) {
+    if (!lanternBridgeReady || !lanternBridgeFrame) return Promise.reject(new Error('bridge not ready'));
+    return new Promise((resolve, reject) => {
+      const id = `l${++lanternBridgeSeq}_${Date.now()}`;
+      const timer = window.setTimeout(() => { lanternBridgePending.delete(id); reject(new Error('bridge timeout')); }, 18000);
+      lanternBridgePending.set(id, { resolve, reject, timer });
+      lanternBridgeFrame.contentWindow.postMessage({ source: 'winter-lantern-parent', id, type, payload: payload || null }, LANTERN_BRIDGE_ORIGIN);
+    });
+  }
+  window.addEventListener('message', (event) => {
+    if (!lanternBridgeFrame || event.source !== lanternBridgeFrame.contentWindow) return;
+    if (event.origin !== LANTERN_BRIDGE_ORIGIN) return;
+    const msg = event.data || {};
+    if (msg.source !== 'winter-lantern-bridge') return;
+    if (msg.type === 'ready') { const finish = lanternBridgeWelcome; if (finish) finish(!!msg.ok); return; }
+    if (!msg.id) return;
+    const p = lanternBridgePending.get(msg.id); if (!p) return;
+    lanternBridgePending.delete(msg.id); window.clearTimeout(p.timer);
+    if (msg.ok) p.resolve(msg.data); else p.reject(new Error(msg.error || 'bridge error'));
+  });
   async function initLanternBackend() {
+    if (LANTERN_MIRROR) {
+      if (lanternBridgeReady) return true;
+      lanternBackend = 'loading'; updateLanternUI();
+      const ok = await initLanternBridge();
+      lanternBackend = ok ? 'ready' : 'offline';
+      if (!ok) updateLanternUI();
+      return ok;
+    }
     if (lanternDb) return true;
     lanternBackend = 'loading'; updateLanternUI();
     const ok = await loadLanternSdk();
@@ -2549,16 +2619,6 @@
     world.classList.add('has-lanterns');
   }
   function updateLanternUI() {
-    if (LANTERN_MIRROR) {
-      if (lanternTodayEl) lanternTodayEl.textContent = '—';
-      if (lanternTotalEl) lanternTotalEl.textContent = '—';
-      if (lanternMine) lanternMine.textContent = '灯海在主站亮着。';
-      if (lanternLightBtn) { lanternLightBtn.textContent = '去主站点亮'; lanternLightBtn.disabled = false; }
-      if (lanternStatus) lanternStatus.innerHTML = 'GitHub 镜像不接灯海，<a href="' + LANTERN_CLOUD_URL + '" target="_blank" rel="noopener">去主站守夜 →</a>';
-      if (lanternEditBtn) lanternEditBtn.disabled = true;
-      if (lanternMiniText) lanternMiniText.textContent = '守夜灯';
-      return;
-    }
     const ready = lanternBackend === 'ready';
     const myLit = !!(lanternMe && lanternServerDay && lanternMe.last_lit_day === lanternServerDay);
     if (lanternTodayEl) lanternTodayEl.textContent = ready ? String(lanternTodayCount) : '—';
@@ -2580,7 +2640,10 @@
     }
     if (lanternStatus) {
       if (lanternBackend === 'loading') lanternStatus.textContent = '正在连接灯海…';
-      else if (!ready) lanternStatus.textContent = '没连上灯海，稍后会自动重试。';
+      else if (!ready) {
+        if (LANTERN_MIRROR) lanternStatus.innerHTML = '灯海没有连上，<a href="' + LANTERN_CLOUD_URL + '" target="_blank" rel="noopener">去主站守夜 →</a>';
+        else lanternStatus.textContent = '没连上灯海，稍后会自动重试。';
+      }
       else if (myLit) lanternStatus.textContent = '你的灯正在夜空里，明晚可以再点一次。';
       else if (lanternMe) lanternStatus.textContent = '点亮后，别人也会在夜空里看见它。';
       else lanternStatus.textContent = '点亮后，你的灯会留在同一片夜空里。';
@@ -2594,21 +2657,29 @@
   }
   async function refreshLanterns(force) {
     if (lanternPolling) return;
-    if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) return; }
+    if (!lanternDb && !(LANTERN_MIRROR && lanternBridgeReady)) { const ok = await initLanternBackend(); if (!ok) return; }
     if (document.hidden && !force) return;
     lanternPolling = true;
     try {
-      const meRes = await lanternDb.rpc('winter_lamp_me', {});
-      if (meRes && meRes.error) throw meRes.error;
-      const pubRes = await lanternDb.from('winter_lamps_public').select('*').limit(600).order('created_at', { ascending: false });
-      if (pubRes && pubRes.error) throw pubRes.error;
-      const info = (meRes && meRes.data) || {};
+      let meData, pubData;
+      if (LANTERN_MIRROR) {
+        meData = await lanternBridgeCall('me');
+        pubData = await lanternBridgeCall('lamps');
+      } else {
+        const meRes = await lanternDb.rpc('winter_lamp_me', {});
+        if (meRes && meRes.error) throw meRes.error;
+        const pubRes = await lanternDb.from('winter_lamps_public').select('*').limit(600).order('created_at', { ascending: false });
+        if (pubRes && pubRes.error) throw pubRes.error;
+        meData = meRes && meRes.data;
+        pubData = pubRes && pubRes.data;
+      }
+      const info = meData || {};
       lanternBackend = 'ready';
       lanternMe = info.lamp || null;
       lanternServerDay = info.server_day || lanternServerDay || '';
       lanternTodayCount = Math.max(0, Number(info.today) || 0);
       lanternTotalCount = Math.max(0, Number(info.total) || 0);
-      const rows = Array.isArray(pubRes && pubRes.data) ? pubRes.data : [];
+      const rows = Array.isArray(pubData) ? pubData : [];
       lanternCache = rows.map((r) => ({
         lamp_id: r.lamp_id, name: r.name, tone: r.tone,
         x: Number(r.x), y: Number(r.y), z: Number(r.z), seed: Number(r.seed) || 0,
@@ -2619,7 +2690,8 @@
       updateLanternUI();
     } catch (err) {
       console.warn('守夜灯同步失败:', err);
-      lanternBackend = 'offline'; lanternDb = null; lanternApp = null;
+      lanternBackend = 'offline';
+      if (LANTERN_MIRROR) resetLanternBridge(); else { lanternDb = null; lanternApp = null; }
       updateLanternUI();
     } finally {
       lanternPolling = false;
@@ -2627,12 +2699,17 @@
   }
   async function lightMyLantern(name, tone) {
     if (lanternBusy) return;
-    if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) return; }
+    if (!lanternDb && !(LANTERN_MIRROR && lanternBridgeReady)) { const ok = await initLanternBackend(); if (!ok) return; }
     lanternBusy = true; updateLanternUI();
     try {
-      const res = await lanternDb.rpc('winter_lamp_light', { p_name: normalizeLanternName(name), p_tone: clampLanternTone(tone) });
-      if (res && res.error) throw res.error;
-      const info = (res && res.data) || {};
+      let info;
+      if (LANTERN_MIRROR) {
+        info = (await lanternBridgeCall('light', { name: normalizeLanternName(name), tone: clampLanternTone(tone) })) || {};
+      } else {
+        const res = await lanternDb.rpc('winter_lamp_light', { p_name: normalizeLanternName(name), p_tone: clampLanternTone(tone) });
+        if (res && res.error) throw res.error;
+        info = (res && res.data) || {};
+      }
       if (info.lamp) {
         lanternMe = info.lamp;
         lanternServerDay = info.server_day || lanternServerDay;
@@ -2644,7 +2721,8 @@
     } catch (err) {
       lanternBusy = false;
       console.warn('点灯失败:', err);
-      lanternBackend = 'offline'; lanternDb = null; lanternApp = null;
+      lanternBackend = 'offline';
+      if (LANTERN_MIRROR) resetLanternBridge(); else { lanternDb = null; lanternApp = null; }
       updateLanternUI();
     }
   }
@@ -2672,7 +2750,6 @@
   }
   lanternToneBtns.forEach((btn) => btn.addEventListener('click', () => setLanternTone(btn.dataset.lanternTone)));
   if (lanternLightBtn) lanternLightBtn.addEventListener('click', async () => {
-    if (LANTERN_MIRROR) { window.location.href = LANTERN_CLOUD_URL; return; }
     if (lanternBackend !== 'ready') {
       const ok = await initLanternBackend();
       if (ok) await refreshLanterns(true);
@@ -2704,8 +2781,8 @@
   if (lanternMini) lanternMini.addEventListener('click', () => setLanternSheet(true));
   if (lanternDockClose) lanternDockClose.addEventListener('click', () => setLanternSheet(false));
   if (lanternBackdrop) lanternBackdrop.addEventListener('click', () => setLanternSheet(false));
-  if (lanternDock && !LANTERN_MIRROR) {
-    window.setInterval(() => { if (!document.hidden && lanternDb) refreshLanterns(); }, 22000);
+  if (lanternDock) {
+    window.setInterval(() => { if (!document.hidden) refreshLanterns(); }, 22000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLanterns(); });
     window.addEventListener('winter-world-ready', () => { applyLanternsToWorld(); });
     const kick = () => { refreshLanterns(); };
