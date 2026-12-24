@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#04101a">
+  <meta name="description" content="雪国机芯 · 演化：写一条局部规则，撒一把雪，看雪国自己长下去。">
+  <title>雪国机芯 · 演化 · WINTERLAND</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="core.css?v=2">
+  <script type="module" src="core.js?v=2"></script>
+</head>
+<body>
+  <div id="coreApp" class="core is-loading">
+    <div class="sky" aria-hidden="true">
+      <div class="sky__aurora"></div>
+      <div class="moon"></div>
+    </div>
+    <canvas id="fieldCanvas" aria-label="雪国机芯演化雪原：由雪、光、冰组成的细胞自动机"></canvas>
+    <div class="veil" aria-hidden="true"></div>
+
+    <header class="topbar">
+      <a class="brand" href="../" aria-label="回到 WINTERLAND">
+        <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
+          <g fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+            <path d="M16 3v26M4.7 9.5l22.6 13M27.3 9.5 4.7 22.5"/>
+            <path d="M16 8.2l2.4-2.4M16 8.2l-2.4-2.4M16 23.8l2.4 2.4M16 23.8l-2.4 2.4"/>
+            <path d="M9.4 12.1l.1-3.4M9.4 12.1l-3.2-.9M22.6 19.9l-.1 3.4M22.6 19.9l3.2.9"/>
+            <path d="M22.6 12.1l-.1-3.4M22.6 12.1l3.2-.9M9.4 19.9l.1 3.4M9.4 19.9l-3.2.9"/>
+          </g>
+        </svg>
+        <span class="brand__text"><b>WINTERLAND</b><i>雪国机芯 · 演化</i></span>
+      </a>
+      <div class="topbar__right">
+        <button id="rulesToggle" class="topbar__btn" type="button" aria-expanded="false">雪律</button>
+        <a class="topbar__old" href="../engine/">旧雪谱</a>
+        <a class="topbar__back" href="../">雪国 <span>↗</span></a>
+      </div>
+    </header>
+
+    <section class="hero" aria-label="雪国机芯">
+      <p class="hero__eyebrow">WINTERLAND · SNOW AUTOMATON</p>
+      <h1 class="hero__title">雪国机芯</h1>
+      <p class="hero__lead">这一次，雪国会自己长。</p>
+      <p class="hero__sub">写一条局部规则，撒一把雪。<br>剩下的，交给时间。</p>
+      <div class="hero__stats">
+        <span class="stat stat--gen">第 <b id="gen">0</b> 拍</span>
+        <span class="stat"><i class="statDot s1"></i>雪 <b id="countSnow">0</b></span>
+        <span class="stat"><i class="statDot s2"></i>光 <b id="countLight">0</b></span>
+        <span class="stat"><i class="statDot s3"></i>冰 <b id="countIce">0</b></span>
+      </div>
+    </section>
+
+    <aside class="rulesPanel" id="rulesPanel" aria-label="雪律编辑器">
+      <div class="rulesPanel__head">
+        <div>
+          <p class="micro">THE LAWS OF SNOW</p>
+          <h2>雪律</h2>
+        </div>
+        <button class="rulesPanel__close" id="rulesClose" type="button" aria-label="收起雪律">×</button>
+      </div>
+      <p class="rulesPanel__lead">世界下一拍怎么变，由这里的规则决定。从上到下，先命中的生效；都没命中，这格保持原样。</p>
+      <div class="presetRow" id="presetChips">
+        <button class="presetChip" data-preset="grow" type="button">雪光生长</button>
+        <button class="presetChip" data-preset="wave" type="button">三相波</button>
+        <button class="presetChip" data-preset="life" type="button">雪原生命</button>
+        <button class="presetChip" data-preset="shimmer" type="button">双相雪光</button>
+      </div>
+      <div class="rulesList" id="rulesList"></div>
+      <div class="rulesPanel__foot">
+        <button class="addRuleBtn" id="addRuleBtn" type="button">＋ 再加一条雪律</button>
+        <span id="ruleCount">3 / 8</span>
+      </div>
+    </aside>
+
+    <p class="dockHint">按住拖动撒下粒子 · 暂停时画的是下一局的开局</p>
+    <div class="dock" role="toolbar" aria-label="雪原工具">
+      <div class="dock__group brushPalette" id="brushPalette" role="group" aria-label="画笔">
+        <button class="brushBtn is-on" data-brush="1" type="button"><i class="statDot s1"></i>雪</button>
+        <button class="brushBtn" data-brush="2" type="button"><i class="statDot s2"></i>光</button>
+        <button class="brushBtn" data-brush="3" type="button"><i class="statDot s3"></i>冰</button>
+        <button class="brushBtn" data-brush="0" type="button"><i class="statDot s0"></i>擦空</button>
+        <span class="brushSizeWrap"><button id="brushDown" type="button" aria-label="缩小画笔">−</button><span id="brushSize">2</span><button id="brushUp" type="button" aria-label="放大画笔">＋</button></span>
+      </div>
+      <div class="dock__group">
+        <button class="runBtn is-playing" id="runBtn" type="button">暂停</button>
+        <button class="dockBtn" id="stepBtn" type="button">单步</button>
+        <button class="dockBtn" id="resetBtn" type="button">重来</button>
+        <span class="runHint" id="runHint">世界正在生长</span>
+      </div>
+      <div class="dock__group">
+        <button class="dockBtn" id="randomBtn" type="button">随机雪尘</button>
+        <button class="dockBtn" id="clearBtn" type="button">清空</button>
+      </div>
+      <div class="dock__group">
+        <label class="speedLabel">速度
+          <select id="speedSel" aria-label="演化速度">
+            <option value="4">4</option><option value="6">6</option>
+            <option value="10" selected>10</option><option value="16">16</option><option value="24">24</option>
+          </select> 拍/秒
+        </label>
+        <button class="shareBtn" id="shareBtn" type="button">复制这条世界的链接</button>
+      </div>
+    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <div class="boot" id="boot">
+      <div class="boot__inner">
+        <div class="boot__mark" aria-hidden="true">✳</div>
+        <p class="boot__name">雪国机芯 · 演化</p>
+        <p class="boot__sub">正在唤醒雪原</p>
+      </div>
+    </div>
+  </div>
+  <noscript>开启 JavaScript 后，雪原才会开始演化。</noscript>
+</body>
+</html>
