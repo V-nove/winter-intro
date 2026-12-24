@@ -7,8 +7,8 @@
   <meta name="description" content="雪国机芯：写下一条雪律，和所有来访者一起驱动同一片雪国。">
   <title>雪国机芯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="engine.css?v=5">
-  <script type="module" src="engine.js?v=5"></script>
+  <link rel="stylesheet" href="engine.css?v=6">
+  <script type="module" src="engine.js?v=6"></script>
 </head>
 <body>
   <div id="app" class="engine is-loading">
@@ -49,6 +49,20 @@
         <div><dd id="statLaws">—</dd><dt>雪律</dt></div>
         <div><dd id="statSignals">—</dd><dt>今夜点灯</dt></div>
       </dl>
+      <div class="gauges" id="engineGauges" aria-hidden="true">
+        <div class="gauge" data-gauge="lamps">
+          <svg viewBox="0 0 100 100"><circle class="gauge__bg" cx="50" cy="50" r="40"/><path class="gauge__arc" d="M23.13 76.87 A38 38 0 1 1 76.87 76.87"/><g class="gauge__ticks"></g><line class="gauge__needle" x1="50" y1="50" x2="50" y2="22"/><circle class="gauge__cap" cx="50" cy="50" r="3"/></svg>
+          <div class="gauge__meta"><b data-gauge-value>—</b><span>灯 / LAMPS</span></div>
+        </div>
+        <div class="gauge" data-gauge="laws">
+          <svg viewBox="0 0 100 100"><circle class="gauge__bg" cx="50" cy="50" r="40"/><path class="gauge__arc" d="M23.13 76.87 A38 38 0 1 1 76.87 76.87"/><g class="gauge__ticks"></g><line class="gauge__needle" x1="50" y1="50" x2="50" y2="22"/><circle class="gauge__cap" cx="50" cy="50" r="3"/></svg>
+          <div class="gauge__meta"><b data-gauge-value>—</b><span>律 / LAWS</span></div>
+        </div>
+        <div class="gauge" data-gauge="signals">
+          <svg viewBox="0 0 100 100"><circle class="gauge__bg" cx="50" cy="50" r="40"/><path class="gauge__arc" d="M23.13 76.87 A38 38 0 1 1 76.87 76.87"/><g class="gauge__ticks"></g><line class="gauge__needle" x1="50" y1="50" x2="50" y2="22"/><circle class="gauge__cap" cx="50" cy="50" r="3"/></svg>
+          <div class="gauge__meta"><b data-gauge-value>—</b><span>今夜 / SIGNALS</span></div>
+        </div>
+      </div>
       <p class="hero__tiny">匿名 · 不用登录 · 所有来访者共用同一台机芯</p>
     </section>
 

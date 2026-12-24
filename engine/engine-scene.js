@@ -197,6 +197,97 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     hub.add(hr); hr.userData.sp = 0.24 - i * 0.07; ringMeshes.push(hr);
   }
 
+  // ---------- precision instrument: gear train, graduated dial, needles ----------
+  const instrument = new THREE.Group();
+  instrument.position.z = -0.2;
+  machine.add(instrument);
+  const instrumentState = {
+    needles: [-135, -135, -135],
+    targets: [-135, -135, -135],
+    telemetry: { lamps: 5, laws: 8, signals: 1, people: 0 }
+  };
+  function makeInstrumentGear(radius, teeth, color, opacity, toothW, toothH) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, Math.max(0.012, radius * 0.013), 4, 96), mat);
+    g.add(ring);
+    const inner = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.46, Math.max(0.008, radius * 0.008), 4, 64), mat);
+    g.add(inner);
+    for (let i = 0; i < 6; i++) {
+      const a = i * TAU / 6 + 0.2;
+      addCylinderBetween(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * radius * 0.93, Math.sin(a) * radius * 0.93, 0), Math.max(0.008, radius * 0.009), mat, g);
+    }
+    const toothMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: Math.min(0.7, opacity * 1.25), blending: THREE.AdditiveBlending, depthWrite: false });
+    const toothGeo = new THREE.BoxGeometry(toothW, toothH, 0.012);
+    const inst = new THREE.InstancedMesh(toothGeo, toothMat, teeth);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    for (let i = 0; i < teeth; i++) {
+      const a = i / teeth * TAU;
+      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
+      pos.set(Math.cos(a) * (radius + 0.01), Math.sin(a) * (radius + 0.01), 0);
+      m4.compose(pos, q, sc); inst.setMatrixAt(i, m4);
+    }
+    inst.instanceMatrix.needsUpdate = true; g.add(inst);
+    return g;
+  }
+  const mainGear = makeInstrumentGear(2.05, 48, 0x7fc8e5, 0.2, 0.10, 0.30);
+  mainGear.position.z = -0.28; instrument.add(mainGear);
+  const pinionDefs = [{ ang: Math.PI / 6, color: 0xe0b27e }, { ang: Math.PI * 5 / 6, color: 0xe0b27e }, { ang: Math.PI * 3 / 2, color: 0xe0b27e }];
+  const pinions = [];
+  for (const d of pinionDefs) {
+    const p = makeInstrumentGear(0.62, 16, d.color, 0.2, 0.075, 0.18);
+    p.position.set(Math.cos(d.ang) * 2.67, Math.sin(d.ang) * 2.67, -0.22);
+    p.userData.offset = d.ang + Math.PI; instrument.add(p); pinions.push(p);
+  }
+  const dial = new THREE.Group(); dial.position.z = 0.34; instrument.add(dial);
+  const tickMatMinor = new THREE.MeshBasicMaterial({ color: 0x8dd4ec, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
+  const tickMatMajor = new THREE.MeshBasicMaterial({ color: 0xffd6a2, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false });
+  {
+    const minor = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.11, 0.012), tickMatMinor, 72);
+    const major = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 0.26, 0.014), tickMatMajor, 12);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    for (let i = 0; i < 72; i++) {
+      const a = i / 72 * TAU;
+      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
+      pos.set(Math.cos(a) * 6.15, Math.sin(a) * 6.15, 0); m4.compose(pos, q, sc); minor.setMatrixAt(i, m4);
+      if (i % 6 === 0) {
+        const j = i / 6;
+        pos.set(Math.cos(a) * 6.17, Math.sin(a) * 6.17, 0); m4.compose(pos, q, sc); major.setMatrixAt(j, m4);
+      }
+    }
+    minor.instanceMatrix.needsUpdate = true; major.instanceMatrix.needsUpdate = true;
+    dial.add(minor, major);
+    for (const rad of [5.94, 6.33]) {
+      const pts = [];
+      for (let i = 0; i <= 180; i++) { const a = i / 180 * TAU; pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, 0)); }
+      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x8fc9e4, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
+      dial.add(line);
+    }
+  }
+  const needleDefs = [
+    { len: 5.55, color: 0xffd08f, opacity: 0.64 },
+    { len: 4.80, color: 0x8fd4f2, opacity: 0.58 },
+    { len: 4.10, color: 0xffa9c4, opacity: 0.54 }
+  ];
+  const needles = [];
+  for (const d of needleDefs) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: d.opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.006, d.len, 5), mat);
+    shaft.rotation.z = -Math.PI / 2; shaft.position.x = d.len / 2; g.add(shaft);
+    const tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: d.color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    tip.position.x = d.len; tip.scale.setScalar(0.34); g.add(tip);
+    g.position.z = 0.42; dial.add(g); needles.push(g);
+  }
+  function setTelemetry(t) {
+    const tt = t || {};
+    const maxes = [20, 24, 12];
+    const vals = [Number(tt.lamps) || 0, Number(tt.laws) || 0, Number(tt.signals) || 0];
+    instrumentState.targets = vals.map((v, i) => -135 + Math.min(1, v / maxes[i]) * 270);
+    instrumentState.telemetry = Object.assign({}, instrumentState.telemetry, tt);
+  }
+  setTelemetry({ lamps: 5, laws: 8, signals: 1 });
+
   // ---------- lamps ----------
   const lampsRoot = new THREE.Group(); root.add(lampsRoot);
   const lampObjs = new Map();
@@ -609,6 +700,13 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
         rg.rotation.y += dt * rg.userData.sp * 0.27;
       }
     }
+    // precision gear train: one drive axle, meshed pinions, analog needles
+    mainGear.rotation.z += dt * (0.22 + boost * 1.35 + pulse * 0.5 + machineState.spin * 0.45);
+    for (let i = 0; i < pinions.length; i++) pinions[i].rotation.z = -mainGear.rotation.z * 3 + pinions[i].userData.offset;
+    for (let i = 0; i < needles.length; i++) {
+      instrumentState.needles[i] += (instrumentState.targets[i] - instrumentState.needles[i]) * Math.min(1, dt * 2.4);
+      needles[i].rotation.z = instrumentState.needles[i] * Math.PI / 180;
+    }
     for (const sp of nodeSprites) {
       sp.scale.setScalar(sp.userData.base * (0.86 + 0.2 * Math.sin(t * 1.5 + sp.userData.phase)));
       sp.material.opacity = 0.5 + 0.24 * Math.sin(t * 1.1 + sp.userData.phase * 1.8);
@@ -721,6 +819,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     playDirection,
     setCinematic,
     setCameraPreset,
+    setTelemetry,
     resize,
     dispose() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); renderer.dispose(); }
   };

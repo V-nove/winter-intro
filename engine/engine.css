@@ -363,3 +363,19 @@ button { color: inherit; }
   .playHud__small { padding: 8px 11px; font-size: 10px; }
   .filmIntro__card { padding: 24px 20px 20px; }
 }
+
+/* precision instrument gauges */
+.gauges { display: flex; width: max-content; gap: 13px; margin-top: 18px; pointer-events: none; }
+.gauge { width: 82px; display: flex; flex-direction: column; align-items: center; }
+.gauge svg { width: 78px; height: 78px; display: block; overflow: visible; }
+.gauge__bg { fill: rgba(3, 13, 22, .44); stroke: rgba(122, 187, 210, .18); stroke-width: 1; }
+.gauge__arc { fill: none; stroke: rgba(130, 201, 224, .32); stroke-width: 1.3; stroke-linecap: round; }
+.gauge__ticks line { stroke: rgba(166, 222, 240, .48); stroke-width: 1; }
+.gauge__needle { stroke: #ffd49a; stroke-width: 1.6; stroke-linecap: round; transform-origin: 50px 50px; transform-box: view-box; transition: transform 1s cubic-bezier(.16, .8, .2, 1); filter: drop-shadow(0 0 3px rgba(255, 212, 154, .5)); }
+.gauge[data-gauge="laws"] .gauge__needle { stroke: #9edaf5; filter: drop-shadow(0 0 3px rgba(158, 218, 245, .5)); }
+.gauge[data-gauge="signals"] .gauge__needle { stroke: #ffafc7; filter: drop-shadow(0 0 3px rgba(255, 175, 199, .5)); }
+.gauge__cap { fill: #f9e6c8; stroke: rgba(255, 240, 214, .5); stroke-width: .8; }
+.gauge__meta { margin-top: 5px; text-align: center; line-height: 1.25; }
+.gauge__meta b { display: block; font-family: var(--display, Georgia, serif); font-size: 18px; font-weight: 500; color: #f3efe3; }
+.gauge__meta span { display: block; font-size: 8px; letter-spacing: .1em; color: #7d9dad; white-space: nowrap; }
+@media (max-width: 760px) { .gauges { display: none; } }
