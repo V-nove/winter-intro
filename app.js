@@ -2034,6 +2034,8 @@
   const snowGlobeModal = $('#snowGlobeModal');
   const snowGlobeArtWrap = $('#snowGlobeArtWrap');
   const snowGlobeArt = $('#snowGlobeArt');
+  const snowGlobeScene = $('#snowGlobeScene');
+  const snowGlobeSnow = $('#snowGlobeSnow');
   const snowGlobeName = $('#snowGlobeName');
   const snowGlobeStats = $('#snowGlobeStats');
   const snowGlobeStamps = $('#snowGlobeStamps');
@@ -2047,6 +2049,68 @@
   const GLOBE_TRACK_NAMES = ['Spark', 'BLUE', 'Saddle Up'];
   const GLOBE_STAMP_LABELS = ['初', '剧', '唱', '照', '道', '屋', '台', '帐'];
   let snowGlobeShakeAnim = null;
+  let snowRaf = 0, snowLast = 0, snowFlakes = [], snowSwirlUntil = 0, snowSwirlDir = 1;
+  const GLOBE_CX = 469, GLOBE_CY = 383, GLOBE_R = 343;
+  const snowCtx = snowGlobeSnow ? snowGlobeSnow.getContext('2d') : null;
+  function initSnowFlakes() {
+    let seed = 3101; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    snowFlakes = [];
+    for (let i = 0; i < 112; i++) {
+      const ang = rng() * Math.PI * 2, rr = Math.sqrt(rng()) * GLOBE_R * 0.78;
+      const bokeh = rng() < 0.1;
+      snowFlakes.push({
+        x: GLOBE_CX + Math.cos(ang) * rr, y: GLOBE_CY - GLOBE_R * 0.82 + rng() * GLOBE_R * 1.55,
+        vx: 0, vy: 8 + rng() * 24, r: (1.5 + rng() * 3.6) * (bokeh ? 2.1 : 1),
+        a: (0.28 + rng() * 0.58) * (bokeh ? 0.36 : 1), phase: rng() * 6.28, bokeh
+      });
+    }
+  }
+  function drawSnowFrame(now) {
+    if (!snowCtx) return;
+    if (!snowFlakes.length) initSnowFlakes();
+    const dt = Math.min(0.05, (now - snowLast) / 1000 || 0.016); snowLast = now;
+    const c = snowCtx, t = now / 1000;
+    c.clearRect(0, 0, 900, 900);
+    c.save(); c.beginPath(); c.arc(GLOBE_CX, GLOBE_CY, GLOBE_R - 14, 0, Math.PI * 2); c.clip();
+    const swirling = now < snowSwirlUntil;
+    for (const f of snowFlakes) {
+      if (swirling) {
+        f.vx += (-(f.y - GLOBE_CY) * 0.0011 * snowSwirlDir + (Math.random() - 0.5) * 16) * dt * 5.5;
+        f.vy += ((f.x - GLOBE_CX) * 0.0011 * snowSwirlDir + 8) * dt * 5.5;
+        f.vx *= 0.985; f.vy *= 0.985;
+      } else {
+        f.vx += (Math.sin(t * 0.55 + f.phase) * 6.5 - f.vx) * Math.min(1, dt * 1.6);
+        f.vy += ((10 + f.r * 5.5) - f.vy) * Math.min(1, dt * 1.2);
+      }
+      f.x += f.vx * dt; f.y += f.vy * dt;
+      const dx = f.x - GLOBE_CX, dy = f.y - GLOBE_CY, d = Math.hypot(dx, dy);
+      if (d > GLOBE_R * 0.9) {
+        f.x = GLOBE_CX + dx / d * GLOBE_R * 0.9; f.y = GLOBE_CY + dy / d * GLOBE_R * 0.9; f.vx *= 0.55; f.vy *= 0.55;
+      }
+      if (!swirling && f.y > GLOBE_CY + GLOBE_R * 0.78 && f.vy > 0) {
+        const ang = Math.random() * Math.PI * 2, rr = Math.sqrt(Math.random()) * GLOBE_R * 0.58;
+        f.x = GLOBE_CX + Math.cos(ang) * rr; f.y = GLOBE_CY - GLOBE_R * (0.55 + Math.random() * 0.26);
+        f.vx = 0; f.vy = 8 + Math.random() * 20;
+      }
+      c.globalAlpha = f.a; c.fillStyle = f.bokeh ? '#dcefff' : '#f8fdff';
+      c.beginPath(); c.arc(f.x, f.y, f.r, 0, 6.283); c.fill();
+    }
+    c.restore();
+  }
+  function snowLoop(now) {
+    if (!snowGlobeModal || !snowGlobeModal.open) { snowRaf = 0; return; }
+    snowRaf = requestAnimationFrame(snowLoop);
+    drawSnowFrame(now);
+  }
+  function startSnowLoop() {
+    if (!snowGlobeSnow) return;
+    if (!snowFlakes.length) initSnowFlakes();
+    if (!snowRaf) { snowLast = 0; snowRaf = requestAnimationFrame(snowLoop); }
+  }
+  function stopSnowLoop() {
+    if (snowRaf) cancelAnimationFrame(snowRaf); snowRaf = 0;
+    if (snowCtx) snowCtx.clearRect(0, 0, 900, 900);
+  }
   try {
     const saved = JSON.parse(window.localStorage.getItem(SNOWGLOBE_KEY) || '{}');
     if (saved && typeof saved.name === 'string' && snowGlobeName) snowGlobeName.value = saved.name;
@@ -2088,11 +2152,13 @@
     if (!snowGlobeModal || !snowGlobeModal.open || !snowGlobeArtWrap) return;
     if (snowGlobeShakeAnim) snowGlobeShakeAnim.cancel();
     if (typeof snowGlobeArtWrap.animate !== 'function') {
+      const fd = Math.random() < 0.5 ? -1 : 1; snowSwirlUntil = performance.now() + 900; snowSwirlDir = fd;
       snowGlobeArtWrap.classList.add('is-shaking');
       window.setTimeout(() => snowGlobeArtWrap.classList.remove('is-shaking'), 900);
       return;
     }
     const dir = Math.random() < 0.5 ? -1 : 1;
+    snowSwirlUntil = performance.now() + 900; snowSwirlDir = dir;
     snowGlobeShakeAnim = snowGlobeArtWrap.animate([
       { transform: 'translate3d(0, 0, 0) rotate(0deg)' },
       { transform: `translate3d(${1.8 * dir}px, -0.7px, 0) rotate(${0.34 * dir}deg)`, offset: 0.14 },
@@ -2106,6 +2172,7 @@
     if (!snowGlobeModal) return;
     updateSnowGlobeUI();
     snowGlobeModal.showModal(); syncLock();
+    startSnowLoop();
   }
   function saveSnowGlobePoster() {
     if (!snowGlobeArt) return;
@@ -2116,6 +2183,7 @@
       g.addColorStop(0, '#071524'); g.addColorStop(0.55, '#0c263a'); g.addColorStop(1, '#05101b');
       c.fillStyle = g; c.fillRect(0, 0, 900, 1120);
       c.drawImage(snowGlobeArt, 0, 0, 900, 900);
+      if (snowGlobeSnow) c.drawImage(snowGlobeSnow, 0, 0, 900, 900);
       g = c.createLinearGradient(0, 780, 0, 1120);
       g.addColorStop(0, 'rgba(4,16,27,0)'); g.addColorStop(0.34, 'rgba(4,16,27,.82)'); g.addColorStop(1, 'rgba(4,16,27,.99)');
       c.fillStyle = g; c.fillRect(0, 780, 900, 340);
@@ -2146,6 +2214,7 @@
   if (openSnowGlobeBtn) openSnowGlobeBtn.addEventListener('click', openSnowGlobe);
   if (snowGlobeModal) snowGlobeModal.addEventListener('close', () => {
     if (snowGlobeShakeAnim) { snowGlobeShakeAnim.cancel(); snowGlobeShakeAnim = null; }
+    stopSnowLoop();
     syncLock();
   });
   if (snowGlobeName) snowGlobeName.addEventListener('input', () => {
@@ -2153,7 +2222,17 @@
     updateSnowGlobeUI();
   });
   if (snowGlobeShake) snowGlobeShake.addEventListener('click', shakeSnowGlobe);
-  if (snowGlobeArtWrap) snowGlobeArtWrap.addEventListener('click', shakeSnowGlobe);
+  if (snowGlobeArtWrap) {
+    snowGlobeArtWrap.addEventListener('click', shakeSnowGlobe);
+    snowGlobeArtWrap.addEventListener('pointermove', (e) => {
+      if (!snowGlobeScene || e.pointerType === 'touch') return;
+      const rect = snowGlobeArtWrap.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const py = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      snowGlobeScene.style.transform = `scale(1.035) rotateX(${(-py * 2.0).toFixed(2)}deg) rotateY(${(px * 2.4).toFixed(2)}deg)`;
+    });
+    snowGlobeArtWrap.addEventListener('pointerleave', () => { if (snowGlobeScene) snowGlobeScene.style.transform = ''; });
+  }
   if (snowGlobeSave) snowGlobeSave.addEventListener('click', saveSnowGlobePoster);
 
   /* ---------- 初始化 ---------- */

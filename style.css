@@ -1950,7 +1950,7 @@ a.os-icon { text-decoration: none; }
 .snowglobe-actions .btn--line { color: #eaf6ff; border-color: rgba(186, 222, 251, .4); background: rgba(166, 207, 241, .1); }
 .snowglobe-actions .btn--line:hover { background: rgba(191, 224, 251, .2); border-color: rgba(224, 243, 255, .7); }
 .snowglobe-poster-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; gap: 12px; }
-.snowglobe-art-wrap { position: relative; width: 100%; max-width: 450px; border-radius: 22px; overflow: hidden; background: #07131f; cursor: pointer; user-select: none; will-change: transform;
+.snowglobe-art-wrap { position: relative; width: 100%; max-width: 450px; border-radius: 22px; overflow: hidden; background: #07131f; cursor: pointer; user-select: none; will-change: transform; perspective: 900px;
   box-shadow: 0 26px 60px rgba(0, 0, 0, .55), 0 0 0 1px rgba(192, 222, 247, .18), 0 0 70px rgba(80, 146, 205, .12); }
 .snowglobe-art-wrap img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; user-select: none; -webkit-user-drag: none; pointer-events: none; }
 .snowglobe-art-wrap::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
@@ -1967,3 +1967,7 @@ a.os-icon { text-decoration: none; }
 .snowglobe-caption__stamps i.is-on { border-color: #f0c88a; background: rgba(240, 200, 138, .92); color: #2a2330; box-shadow: 0 0 10px rgba(240, 200, 138, .45); }
 .snowglobe-stage .snowglobe-poster-wrap .snowglobe-caption { max-width: 450px; }
 @media (max-width: 780px) { .snowglobe-art-wrap { max-width: 350px; } .snowglobe-caption__brand { font-size: 27px; } }
+
+.snowglobe-art-scene { position: relative; width: 100%; transform: scale(1.035); transform-style: preserve-3d; will-change: transform; transition: transform .38s cubic-bezier(.2, .7, .3, 1); }
+.snowglobe-art-scene #snowGlobeSnow { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.snowglobe-art-wrap:hover { box-shadow: 0 28px 64px rgba(0, 0, 0, .58), 0 0 0 1px rgba(210, 234, 255, .32), 0 0 80px rgba(98, 166, 224, .2); }

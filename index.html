@@ -21,7 +21,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=43">
+  <link rel="stylesheet" href="style.css?v=44">
 
   <!-- 雪国护照 · 个人雪景球 -->
   <dialog class="modal snowglobe-modal" id="snowGlobeModal" aria-labelledby="snowGlobeTitle">
@@ -30,7 +30,10 @@
       <div class="snowglobe-stage">
         <div class="snowglobe-poster-wrap">
           <div class="snowglobe-art-wrap" id="snowGlobeArtWrap" title="点击轻轻摇晃雪景球">
-            <img id="snowGlobeArt" src="assets/img/snowglobe-hero.webp" width="900" height="900" alt="玻璃水晶球里的雪国小岛：雪松、暖窗木屋、圣诞树、雪人与礼物" draggable="false" decoding="async">
+            <div class="snowglobe-art-scene" id="snowGlobeScene">
+              <img id="snowGlobeArt" src="assets/img/snowglobe-hero.webp" width="900" height="900" alt="玻璃水晶球里的雪国小岛：雪松、暖窗木屋、圣诞树、雪人与礼物" draggable="false" decoding="async">
+              <canvas id="snowGlobeSnow" width="900" height="900" aria-hidden="true"></canvas>
+            </div>
           </div>
           <div class="snowglobe-caption">
             <div class="snowglobe-caption__brand">WINTERLAND</div>
@@ -59,7 +62,7 @@
     </div>
   </dialog>
 
-  <script src="app.js?v=89" defer></script>
+  <script src="app.js?v=90" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
