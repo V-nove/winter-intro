@@ -1188,7 +1188,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const rng = (() => { let s = 20270101; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
     const trees = [];
     let guard = 0;
-    while (trees.length < 108 && guard++ < 6000) {
+    while (trees.length < 124 && guard++ < 6000) {
       const x = -10.5 + rng() * 26, z = -9.2 + rng() * 18;
       const m = mainMask(x, z);
       if (m < 0.2) continue;
@@ -1198,30 +1198,88 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       if ((x + 4.2) ** 2 + (z + 3.2) ** 2 < 1.6 * 1.6) continue;
       if ((x - 9.0) ** 2 + (z - 3.8) ** 2 < 1.5 * 1.5) continue;
       if (x > 9.8 && z < -1.5) continue;
-      trees.push({ x, z, s: 0.62 + rng() * 0.55, r: rng() * Math.PI * 2 });
+      trees.push({ x, z, s: 0.64 + rng() * 0.62, w: 0.92 + rng() * 0.16, r: rng() * Math.PI * 2 });
     }
     guard = 0; let isletTrees = 0;
     while (isletTrees < 7 && guard++ < 600) {
       const x = -19.2 + rng() * 6.0, z = -1.6 + rng() * 5.2;
       if (isletMask(x, z) < 0.22) continue;
       if ((x + 16.95) ** 2 + (z - 0.55) ** 2 < 2.2 * 2.2) continue;
-      trees.push({ x, z, s: 0.55 + rng() * 0.45, r: rng() * Math.PI * 2 }); isletTrees++;
+      trees.push({ x, z, s: 0.55 + rng() * 0.45, w: 0.92 + rng() * 0.16, r: rng() * Math.PI * 2 }); isletTrees++;
+    }
+    // young saplings tucked around the mature trees
+    for (let i = 0; i < 26; i++) {
+      const b = trees[Math.floor(rng() * trees.length)];
+      const ang = rng() * Math.PI * 2, dd = 0.8 + rng() * 1.9;
+      const x = b.x + Math.cos(ang) * dd, z = b.z + Math.sin(ang) * dd;
+      if (mainMask(x, z) < 0.22 || nearSite(x, z, 1.8)) continue;
+      if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 < 2.0 * 2.0) continue;
+      trees.push({ x, z, s: 0.34 + rng() * 0.22, w: 0.9 + rng() * 0.2, r: rng() * Math.PI * 2 });
     }
     const count = trees.length;
-    const trunkGeo = new THREE.CylinderGeometry(0.055, 0.085, 0.5, 5).translate(0, 0.25, 0);
-    const coneAGeo = new THREE.ConeGeometry(0.46, 0.82, 7).translate(0, 0.78, 0);
-    const coneBGeo = new THREE.ConeGeometry(0.33, 0.64, 7).translate(0, 1.22, 0);
-    const capGeo = new THREE.ConeGeometry(0.24, 0.44, 7).translate(0, 1.36, 0);
-    const trunkIM = new THREE.InstancedMesh(trunkGeo, M(0x4b382b, 0.92), count);
-    const aIM = new THREE.InstancedMesh(coneAGeo, M(0x1f4b47, 0.92), count);
-    const bIM = new THREE.InstancedMesh(coneBGeo, M(0x2a5d57, 0.9), count);
-    const cIM = new THREE.InstancedMesh(capGeo, M(0xe9f3f9, 0.65), count);
+    const trunkGeo = new THREE.CylinderGeometry(0.052, 0.10, 0.62, 7).translate(0, 0.31, 0);
+    // five layered boughs per fir — taller, more readable silhouette than the old 3 cones
+    const tiers = [
+      { r: 0.52, h: 0.72, y: 0.78, col: 0x163d36 },
+      { r: 0.42, h: 0.68, y: 1.10, col: 0x1b4a40 },
+      { r: 0.32, h: 0.62, y: 1.40, col: 0x22564a },
+      { r: 0.22, h: 0.56, y: 1.68, col: 0x296255 },
+      { r: 0.12, h: 0.48, y: 1.92, col: 0x2e6a5b }
+    ];
+    const greenIMs = tiers.map((t) => new THREE.InstancedMesh(
+      new THREE.ConeGeometry(t.r, t.h, 11).translate(0, t.y, 0), M(t.col, 0.9), count
+    ));
+    const snowIMs = tiers.map((t) => new THREE.InstancedMesh(
+      new THREE.ConeGeometry(t.r * 0.66, t.h * 0.30, 11).translate(0, t.y + t.h * 0.10, 0), snowMat, count
+    ));
+    const trunkIM = new THREE.InstancedMesh(trunkGeo, M(0x493529, 0.94), count);
     const dummy = new THREE.Object3D();
     trees.forEach((t, i) => {
-      dummy.position.set(t.x, terrainY(t.x, t.z) - 0.05, t.z); dummy.rotation.set(0, t.r, 0); dummy.scale.setScalar(t.s); dummy.updateMatrix();
-      trunkIM.setMatrixAt(i, dummy.matrix); aIM.setMatrixAt(i, dummy.matrix); bIM.setMatrixAt(i, dummy.matrix); cIM.setMatrixAt(i, dummy.matrix);
+      dummy.position.set(t.x, terrainY(t.x, t.z) - 0.05, t.z);
+      dummy.rotation.set(0, t.r, 0);
+      dummy.scale.set(t.s * (t.w || 1), t.s, t.s * (t.w || 1));
+      dummy.updateMatrix();
+      trunkIM.setMatrixAt(i, dummy.matrix);
+      greenIMs.forEach((im) => im.setMatrixAt(i, dummy.matrix));
+      snowIMs.forEach((im) => im.setMatrixAt(i, dummy.matrix));
     });
-    [trunkIM, aIM, bIM, cIM].forEach((im) => { im.castShadow = true; im.receiveShadow = true; scene.add(im); });
+    [trunkIM, ...greenIMs, ...snowIMs].forEach((im) => { im.castShadow = true; im.receiveShadow = true; scene.add(im); });
+
+    // low snow drifts hugging tree bases & open snowfields
+    const drifts = [];
+    trees.forEach((t) => {
+      if (rng() > 0.62) return;
+      const ang = rng() * Math.PI * 2, dd = 0.35 + rng() * 0.75;
+      const x = t.x + Math.cos(ang) * dd, z = t.z + Math.sin(ang) * dd;
+      if (mainMask(x, z) > 0.12) drifts.push({ x, z, sx: 0.55 + rng() * 0.8, sy: 0.16 + rng() * 0.12, sz: 0.42 + rng() * 0.65, r: rng() * 6.28 });
+    });
+    let dguard = 0;
+    while (drifts.length < 150 && dguard++ < 2500) {
+      const x = -10.2 + rng() * 25.5, z = -8.8 + rng() * 17.2;
+      if (mainMask(x, z) < 0.18 || nearSite(x, z, 1.45)) continue;
+      if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 < 1.9 * 1.9) continue;
+      drifts.push({ x, z, sx: 0.45 + rng() * 0.8, sy: 0.13 + rng() * 0.11, sz: 0.4 + rng() * 0.55, r: rng() * 6.28 });
+    }
+    const driftIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 9, 5), snowMat, drifts.length);
+    drifts.forEach((d, i) => {
+      dummy.position.set(d.x, terrainY(d.x, d.z) + d.sy * 0.48, d.z);
+      dummy.rotation.set(0, d.r, 0); dummy.scale.set(d.sx, d.sy, d.sz); dummy.updateMatrix();
+      driftIM.setMatrixAt(i, dummy.matrix);
+    });
+    driftIM.castShadow = false; driftIM.receiveShadow = true; scene.add(driftIM);
+
+    // sparse glints on the snow surface
+    const glintPos = [];
+    let gg = 0;
+    while (glintPos.length < 360 && gg++ < 3000) {
+      const x = -10 + rng() * 25, z = -8.8 + rng() * 17;
+      if (mainMask(x, z) < 0.2 || nearSite(x, z, 0.8)) continue;
+      glintPos.push(x, terrainY(x, z) + 0.06 + rng() * 0.05, z);
+    }
+    const glintGeo = new THREE.BufferGeometry();
+    glintGeo.setAttribute('position', new THREE.Float32BufferAttribute(glintPos, 3));
+    const glintMat = new THREE.PointsMaterial({ map: glowTex, color: 0xd9efff, size: 0.085, transparent: true, opacity: 0.6, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+    const glints = new THREE.Points(glintGeo, glintMat); glints.renderOrder = 4; scene.add(glints);
 
     // snow-covered bushes
     const bushPos = []; let bg = 0;
@@ -1274,8 +1332,11 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const x = 2.5 + Math.cos(a) * 12.9 * rr, z = -0.3 + Math.sin(a) * 8.8 * rr;
       if (x < -9.5 && z > 0 && z < 3) continue;
       const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.28 + rng() * 0.34, 0), rockMat);
+      const rad = 0.28 + rng() * 0.34;
       rock.position.set(x, 0.02 + rng() * 0.1, z); rock.scale.y = 0.7 + rng() * 0.3; rock.rotation.set(rng(), rng() * 6, rng());
       rock.castShadow = true; rock.receiveShadow = true; scene.add(rock);
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(rad * 0.82, 8, 4), snowMat);
+      cap.scale.set(1, 0.3, 1); cap.position.set(x, rock.position.y + rad * rock.scale.y * 0.72, z); cap.rotation.y = rng() * 6; scene.add(cap);
     }
     const floeMat = new THREE.MeshStandardMaterial({ color: 0xd8ecf6, roughness: 0.55, transparent: true, opacity: 0.82 });
     [[-20.8, -1.4, 0.7], [-21.4, 4.6, 0.5], [14.8, 5.6, 0.6], [-6.4, 8.6, 0.55], [4.6, 9.6, 0.45], [17.2, 2.4, 0.5]].forEach(([x, z, r], i) => {
