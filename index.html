@@ -22,7 +22,7 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
   <link rel="stylesheet" href="style.css?v=35">
-  <script src="app.js?v=78" defer></script>
+  <script src="app.js?v=79" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -573,7 +573,7 @@
     <div class="os-login" id="osLogin" hidden>
       <div class="os-login__wall" aria-hidden="true"></div>
       <div class="os-login__card">
-        <div class="os-login__avatar"><img src="assets/img/about-winter.webp" alt="WINTER"></div>
+        <div class="os-login__avatar"><img src="assets/img/about-winter.webp" alt="WINTER" loading="lazy" decoding="async"></div>
         <p class="os-login__user">WINTER</p>
         <p class="os-login__sub">WINTER_OS · 0101</p>
         <label class="os-login__field"><span>密码</span><input id="osPassword" type="password" placeholder="随便输，或者直接回车" autocomplete="off"></label>
@@ -585,7 +585,7 @@
     </div>
 
     <div class="os-desktop" id="osDesktop" hidden>
-      <div class="os-wall" aria-hidden="true"><img src="assets/img/house-exterior.webp?v=4" alt=""></div>
+      <div class="os-wall" aria-hidden="true"><img src="assets/img/house-exterior.webp?v=4" alt="" loading="lazy" decoding="async"></div>
       <div class="os-wall__shade" aria-hidden="true"></div>
       <div class="os-top">
         <span class="os-top__brand"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg> WINTER_OS</span>
@@ -628,7 +628,7 @@
         <section class="os-window os-window--cd" data-os-window="cd" data-title="CD 机" hidden>
           <header class="os-window__bar"><span class="os-window__title">CD 机 · WINTER</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
           <div class="os-window__body os-cd" id="osCd">
-            <div class="os-cd__cover"><img id="osCdCover" src="assets/img/spark-cover.webp" alt="Spark 封面"><span aria-hidden="true"></span></div>
+            <div class="os-cd__cover"><img id="osCdCover" src="assets/img/spark-cover.webp" alt="Spark 封面" loading="lazy" decoding="async"><span aria-hidden="true"></span></div>
             <div class="os-cd__main">
               <p class="os-cd__kicker">WINTER · SOLO</p>
               <h3 id="osCdTitle">Spark</h3>
@@ -639,9 +639,9 @@
               <div class="os-cd__controls"><button id="osCdPrev" type="button" aria-label="上一首">⏮</button><button id="osCdPlay" type="button" aria-label="播放">▶</button><button id="osCdNext" type="button" aria-label="下一首">⏭</button></div>
             </div>
             <div class="os-cd__tracks" id="osCdTracks">
-              <button type="button" data-os-track="0" class="is-active"><img src="assets/img/spark-cover.webp" alt=""><span><strong>Spark</strong><small>2024</small></span></button>
-              <button type="button" data-os-track="1"><img src="assets/img/solo-blue.webp" alt=""><span><strong>BLUE</strong><small>2025</small></span></button>
-              <button type="button" data-os-track="2"><img src="assets/img/solo-saddle.webp" alt=""><span><strong>Saddle Up</strong><small>2026</small></span></button>
+              <button type="button" data-os-track="0" class="is-active"><img src="assets/img/spark-cover.webp" alt="" loading="lazy" decoding="async"><span><strong>Spark</strong><small>2024</small></span></button>
+              <button type="button" data-os-track="1"><img src="assets/img/solo-blue.webp" alt="" loading="lazy" decoding="async"><span><strong>BLUE</strong><small>2025</small></span></button>
+              <button type="button" data-os-track="2"><img src="assets/img/solo-saddle.webp" alt="" loading="lazy" decoding="async"><span><strong>Saddle Up</strong><small>2026</small></span></button>
             </div>
             <audio id="osAudio" preload="none"></audio>
           </div>
@@ -651,7 +651,7 @@
         <section class="os-window os-window--photo" data-os-window="photo" data-title="相册" hidden>
           <header class="os-window__bar"><span class="os-window__title">相册 · WINTER</span><span class="os-window__btns"><button type="button" data-os-min aria-label="最小化">—</button><button type="button" data-os-close aria-label="关闭">×</button></span></header>
           <div class="os-window__body os-photo">
-            <div class="os-photo__main"><img id="osPhotoBig" src="assets/img/archive/child-teddy.webp" alt="童年"><p id="osPhotoCap">童年</p></div>
+            <div class="os-photo__main"><img id="osPhotoBig" src="assets/img/archive/child-teddy.webp" alt="童年" loading="lazy" decoding="async"><p id="osPhotoCap">童年</p></div>
             <div class="os-photo__grid" id="osPhotoGrid">
               <button type="button" class="is-active" data-os-photo="assets/img/archive/child-teddy.webp" data-os-cap="童年"><img src="assets/img/archive/child-teddy.webp" alt="童年" loading="lazy"></button>
               <button type="button" data-os-photo="assets/img/archive/child-uniform.webp" data-os-cap="校服"><img src="assets/img/archive/child-uniform.webp" alt="校服" loading="lazy"></button>
@@ -701,7 +701,7 @@
       </div>
 
       <div class="os-start" id="osStart" hidden>
-        <div class="os-start__head"><img src="assets/img/about-winter.webp" alt=""><div><strong>WINTER</strong><small>FAN ARCHIVE</small></div></div>
+        <div class="os-start__head"><img src="assets/img/about-winter.webp" alt="" loading="lazy" decoding="async"><div><strong>WINTER</strong><small>FAN ARCHIVE</small></div></div>
         <button type="button" data-os-window="stage"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-monitor"/></svg>我的舞台</button>
         <button type="button" data-os-window="cd"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cd"/></svg>CD 机</button>
         <button type="button" data-os-window="photo"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-photo"/></svg>相册</button>
@@ -1481,15 +1481,15 @@
         </header>
         <div class="snowbox__grid">
           <article class="box-item">
-            <div class="box-item__media"><img id="boxStageImg" alt="" decoding="async"></div>
+            <div class="box-item__media"><img id="boxStageImg" alt="" decoding="async" loading="lazy"></div>
             <div class="box-item__body"><span class="box-item__tag">一个舞台</span><strong id="boxStageTitle"></strong><small id="boxStageSub"></small></div>
           </article>
           <article class="box-item">
-            <div class="box-item__media"><img id="boxSoloImg" alt="" decoding="async"></div>
+            <div class="box-item__media"><img id="boxSoloImg" alt="" decoding="async" loading="lazy"></div>
             <div class="box-item__body"><span class="box-item__tag">一首歌</span><strong id="boxSoloTitle"></strong><small id="boxSoloSub"></small></div>
           </article>
           <article class="box-item">
-            <div class="box-item__media"><img id="boxPhotoImg" alt="" decoding="async"></div>
+            <div class="box-item__media"><img id="boxPhotoImg" alt="" decoding="async" loading="lazy"></div>
             <div class="box-item__body"><span class="box-item__tag">一张照片</span><strong id="boxPhotoCap"></strong><small>WINTER · 0101</small></div>
           </article>
           <article class="box-item box-item--fact">
@@ -1599,14 +1599,14 @@
   <dialog class="modal modal--photo" id="photoModal" aria-labelledby="photoCap">
     <div class="modal__box modal__box--photo">
       <button class="modal__close modal__close--photo" type="button" data-close aria-label="关闭照片">×</button>
-      <img id="photoBig" alt="">
+      <img id="photoBig" alt="" loading="lazy" decoding="async">
       <p class="modal__cap" id="photoCap"></p>
     </div>
   </dialog>
 
   <!-- 迷你播放器 -->
   <div class="miniplayer" id="miniPlayer" hidden>
-    <img class="miniplayer__cover" id="miniCover" alt="">
+    <img class="miniplayer__cover" id="miniCover" alt="" loading="lazy" decoding="async">
     <div class="miniplayer__meta">
       <p class="miniplayer__title" id="miniTitle">Spark</p>
       <div class="miniplayer__bar" id="miniBar" role="slider" aria-label="播放进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">

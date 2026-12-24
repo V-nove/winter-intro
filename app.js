@@ -1871,7 +1871,8 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=75').then((mod) => {
+    const startWorld = () => {
+      import('./assets/world3d.js?v=76').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -1896,9 +1897,16 @@
           }
         });
       }
-    }).catch((err) => {
-      console.warn('3D island fallback:', err);
-    });
+      }).catch((err) => {
+        console.warn('3D island fallback:', err);
+      });
+    };
+    const scheduleWorld = () => {
+      if ('requestIdleCallback' in window) requestIdleCallback(startWorld, { timeout: 900 });
+      else window.setTimeout(startWorld, 80);
+    };
+    if (document.readyState === 'complete') scheduleWorld();
+    else window.addEventListener('load', scheduleWorld, { once: true });
   }
 
   /* ---------- 初始化 ---------- */

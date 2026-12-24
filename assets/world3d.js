@@ -1,7 +1,6 @@
 // WINTERLAND — procedural 3D snow island (Three.js)
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
-import { GLTFLoader } from './vendor/GLTFLoader.js';
 
 export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
   const smallScreen = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
