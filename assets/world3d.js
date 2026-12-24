@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 
-export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle }) {
+export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle, onLanternTap }) {
   const smallScreen = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pixelCap = Math.min(window.devicePixelRatio || 1, smallScreen ? 1.3 : 1.5);
@@ -1589,6 +1589,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
   const raycaster = new THREE.Raycaster();
   const tapVec = new THREE.Vector2();
   function pickEgg(e) {
+    if (tryLanternTap(e)) return;
     if (tryRadioTap(e)) return;
     const rect = canvas.getBoundingClientRect();
     tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1856,6 +1857,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
     { x: 13.2, y: 14.4, z: -8.2, s: 2.2, tone: 0, phase: 2.8 }
   ];
   const LAMP_TONE_COLORS = [[1.0, 0.68, 0.34], [0.45, 0.74, 1.0], [1.0, 0.54, 0.74]];
+  let lanternMeta = [];
   const lampPos = new Float32Array(LAMP_MAX * 3);
   const lampCol = new Float32Array(LAMP_MAX * 3);
   const lampSize = new Float32Array(LAMP_MAX);
@@ -1914,27 +1916,52 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
   lampPoints.frustumCulled = false; lampPoints.renderOrder = 6;
   scene.add(lampPoints);
 
-  function setLanterns(list, stats) {
+  function tryLanternTap(e) {
+    if (!lanternMeta.length || !lampPos) return false;
+    const rect = canvas.getBoundingClientRect();
+    const px = e.clientX, py = e.clientY;
+    const p = new THREE.Vector3();
+    let best = null, bestD = Infinity;
+    for (let k = 0; k < lanternMeta.length; k++) {
+      const m = lanternMeta[k]; if (!m) continue;
+      p.set(lampPos[k * 3], lampPos[k * 3 + 1], lampPos[k * 3 + 2]).project(camera);
+      if (p.z < -1 || p.z > 1) continue;
+      const sx = rect.left + (p.x * 0.5 + 0.5) * rect.width;
+      const sy = rect.top + (-p.y * 0.5 + 0.5) * rect.height;
+      const d = Math.hypot(sx - px, sy - py);
+      const hitR = rect.width < 700 ? 26 : 38;
+      if (d < hitR && d < bestD) { bestD = d; best = m; }
+    }
+    if (!best) return false;
+    if (typeof onLanternTap === 'function') onLanternTap(best);
+    return true;
+  }
+  function setLanterns(list, stats, ownId) {
     let i = 0;
-    const writeLamp = (x, y, z, tone, size, phase, bright) => {
+    lanternMeta = [];
+    const writeLamp = (x, y, z, tone, size, phase, bright, meta) => {
       if (i >= LAMP_MAX) return;
       const c = LAMP_TONE_COLORS[Math.max(0, Math.min(2, Number(tone) || 0))];
       lampPos[i * 3] = x; lampPos[i * 3 + 1] = y; lampPos[i * 3 + 2] = z;
       lampCol[i * 3] = c[0]; lampCol[i * 3 + 1] = c[1]; lampCol[i * 3 + 2] = c[2];
       lampSize[i] = size; lampPhase[i] = phase; lampBright[i] = bright;
+      lanternMeta.push(meta);
       i++;
     };
-    for (const l of LAMP_OLD) writeLamp(l.x, l.y, l.z, l.tone, l.s, l.phase, 0.82);
+    for (const l of LAMP_OLD) writeLamp(l.x, l.y, l.z, l.tone, l.s, l.phase, 0.82, { old: true, name: '雪国的旧灯' });
     const arr = Array.isArray(list) ? list : [];
+    const mine = ownId || '';
     for (let k = 0; k < arr.length && i < LAMP_MAX; k++) {
       const l = arr[k];
       const x = Number(l.x), y = Number(l.y), z = Number(l.z);
       if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
       const lit = l.litToday === true;
       const days = Math.max(0, Number(l.light_days) || 0);
-      const size = (1.8 + Math.min(1.5, days * 0.045)) * (lit ? 1.0 : 0.86);
+      const own = !!mine && l.lamp_id === mine;
+      const size = (1.8 + Math.min(1.5, days * 0.045)) * (lit ? 1.0 : 0.86) * (own ? 1.18 : 1);
       const seed = Number(l.seed) || 0;
-      writeLamp(x, y, z, l.tone, size, (seed % 6283) / 1000, lit ? 1.0 : 0.36 + Math.min(0.2, days * 0.012));
+      const bright = (lit ? 1.0 : 0.36 + Math.min(0.2, days * 0.012)) * (own ? 1.16 : 1);
+      writeLamp(x, y, z, l.tone, size, (seed % 6283) / 1000, bright, { old: false, own, lamp_id: l.lamp_id, name: l.name, tone: l.tone, light_days: days, streak: Number(l.streak) || 0, litToday: lit });
     }
     lampGeo.setDrawRange(0, i);
     for (const k of ['position', 'aColor', 'aSize', 'aPhase', 'aBright']) {

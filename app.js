@@ -1998,13 +1998,14 @@
       }));
     }
     const startWorld = () => {
-      import('./assets/world3d.js?v=81').then((mod) => {
+      import('./assets/world3d.js?v=82').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
         pins,
         onEgg: collectEgg,
         onRadioToggle: () => toggleSoloPlayback(),
+        onLanternTap: showLanternToast,
         onReady() { worldEl.classList.add('has-3d'); }
       });
       window.dispatchEvent(new Event('winter-world-ready'));
@@ -2493,7 +2494,7 @@
   let lanternMe = null, lanternServerDay = '', lanternTodayCount = 0, lanternTotalCount = 0;
   let lanternCache = [], lanternBusy = false, lanternPolling = false, lanternPollTimer = 0;
   function normalizeLanternName(raw) {
-    return Array.from(String(raw || '').replace(/\s+/g, ' ').trim()).slice(0, 8).join('') || '守夜人';
+    return Array.from(String(raw || '').replace(/\s+/g, ' ').trim()).slice(0, 24).join('') || '守夜人';
   }
   function clampLanternTone(t) {
     const n = Number(t);
@@ -2608,9 +2609,27 @@
   }
   function applyLanternsToWorld() {
     if (!worldApi || typeof worldApi.setLanterns !== 'function') return false;
-    worldApi.setLanterns(lanternCache, { today: lanternTodayCount, total: lanternTotalCount });
+    worldApi.setLanterns(lanternCache, { today: lanternTodayCount, total: lanternTotalCount }, lanternMe && lanternMe.lamp_id);
     updateLanternGlow();
     return true;
+  }
+  let lanternToastTimer = 0;
+  function showLanternToast(meta) {
+    const el = document.getElementById('lanternToast'); if (!el) return;
+    if (!meta) return;
+    if (meta.old) el.textContent = '雪国的旧灯 · 一直亮着';
+    else {
+      const who = meta.own ? '你的灯' : `「${meta.name || '守夜人'}」的灯`;
+      const streak = Number(meta.streak) || 0;
+      const lit = meta.litToday ? '今晚亮着' : '今晚还没亮';
+      el.textContent = `${who} · 已亮 ${Number(meta.light_days) || 0} 夜${streak > 0 ? ` · 连续 ${streak} 晚` : ''} · ${lit}`;
+    }
+    el.hidden = false; el.classList.remove('is-visible'); void el.offsetWidth; el.classList.add('is-visible');
+    window.clearTimeout(lanternToastTimer);
+    lanternToastTimer = window.setTimeout(() => {
+      el.classList.remove('is-visible');
+      window.setTimeout(() => { el.hidden = true; }, 260);
+    }, 3400);
   }
   function updateLanternGlow() {
     const world = document.getElementById('world'); if (!world) return;
@@ -2627,7 +2646,7 @@
       if (!ready) lanternMine.textContent = '灯海暂时没连上，旧灯还亮着。';
       else if (lanternMe) {
         const nm = (lanternProfile && lanternProfile.name) || lanternMe.name;
-        lanternMine.textContent = `${nm} · 已亮 ${Number(lanternMe.light_days) || 0} 夜${myLit ? ' · 今晚已亮' : ''}`;
+        lanternMine.textContent = `${nm} · 已亮 ${Number(lanternMe.light_days) || 0} 夜 · 连续 ${Number(lanternMe.streak) || 0} 晚${myLit ? ' · 今晚已亮' : ''}`;
       } else lanternMine.textContent = '八盏旧灯亮着，等你的那一盏。';
     }
     if (lanternLightBtn) {
@@ -2683,7 +2702,7 @@
       lanternCache = rows.map((r) => ({
         lamp_id: r.lamp_id, name: r.name, tone: r.tone,
         x: Number(r.x), y: Number(r.y), z: Number(r.z), seed: Number(r.seed) || 0,
-        light_days: Number(r.light_days) || 0, last_lit_day: r.last_lit_day || '',
+        light_days: Number(r.light_days) || 0, streak: Number(r.streak) || 0, last_lit_day: r.last_lit_day || '',
         litToday: r.last_lit_day === lanternServerDay
       })).filter((l) => Number.isFinite(l.x) && Number.isFinite(l.y) && Number.isFinite(l.z));
       applyLanternsToWorld();
@@ -2782,7 +2801,7 @@
   if (lanternDockClose) lanternDockClose.addEventListener('click', () => setLanternSheet(false));
   if (lanternBackdrop) lanternBackdrop.addEventListener('click', () => setLanternSheet(false));
   if (lanternDock) {
-    window.setInterval(() => { if (!document.hidden) refreshLanterns(); }, 22000);
+    window.setInterval(() => { if (!document.hidden) refreshLanterns(); }, 16000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLanterns(); });
     window.addEventListener('winter-world-ready', () => { applyLanternsToWorld(); });
     const kick = () => { refreshLanterns(); };

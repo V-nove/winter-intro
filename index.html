@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=50">
-<script src="app.js?v=98" defer></script>
+  <link rel="stylesheet" href="style.css?v=51">
+<script src="app.js?v=99" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -440,6 +440,7 @@
         <span class="lantern-mini__flame" aria-hidden="true"></span><span id="lanternMiniText">守夜灯</span>
       </button>
       <div class="lantern-backdrop" id="lanternBackdrop" hidden></div>
+      <div class="lantern-toast" id="lanternToast" role="status" aria-live="polite" hidden></div>
 
       <div class="dock">
         <button class="dock__play" id="dockPlay" type="button" data-track="0" aria-label="播放 Spark"><span class="track__icon" aria-hidden="true"></span></button>
@@ -1690,9 +1691,9 @@
       <button class="modal__close" type="button" data-close aria-label="关闭">×</button>
       <p class="lantern-panel__kicker">A LAMP FOR THE NIGHT</p>
       <h3 id="lanternModalTitle">给自己留一盏灯</h3>
-      <p class="lantern-panel__lead">不用注册。起一个 8 字以内的名字，选一盏灯的颜色；每天可以点亮一次。</p>
+      <p class="lantern-panel__lead">不用注册。起一个 24 字以内的名字，选一盏灯的颜色；每天可以点亮一次。</p>
       <label class="lantern-panel__label" for="lanternNameInput">守夜名字</label>
-      <input id="lanternNameInput" type="text" maxlength="8" placeholder="雪国旅人" autocomplete="off">
+      <input id="lanternNameInput" type="text" maxlength="24" placeholder="雪国旅人" autocomplete="off">
       <div class="lantern-panel__tones" role="group" aria-label="灯的颜色">
         <button type="button" class="lantern-tone is-active" data-lantern-tone="0" aria-pressed="true"><i></i><span>暖金</span></button>
         <button type="button" class="lantern-tone" data-lantern-tone="1" aria-pressed="false"><i></i><span>冰蓝</span></button>
