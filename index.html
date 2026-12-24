@@ -21,8 +21,34 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=36">
-  <script src="app.js?v=82" defer></script>
+  <link rel="stylesheet" href="style.css?v=39">
+
+  <!-- 雪国护照 · 个人雪景球 -->
+  <dialog class="modal snowglobe-modal" id="snowGlobeModal" aria-labelledby="snowGlobeTitle">
+    <div class="snowglobe-studio">
+      <button class="modal__close snowglobe-close" type="button" data-close aria-label="关闭雪景球">×</button>
+      <div class="snowglobe-stage">
+        <canvas id="snowGlobeCanvas" width="900" height="1120" aria-label="WINTERLAND 雪国护照与个人雪景球"></canvas>
+      </div>
+      <div class="snowglobe-side">
+        <p class="sec-kicker">WINTERLAND · SNOW PASSPORT</p>
+        <h2 id="snowGlobeTitle">我的雪国雪景球</h2>
+        <p class="snowglobe-lead">把走过的地点、听过的歌和今天的日期，封进这一颗雪景球里。</p>
+        <div class="snowglobe-stats" id="snowGlobeStats"></div>
+        <ol class="snowglobe-stamps" id="snowGlobeStamps"></ol>
+        <label class="snowglobe-field">落款
+          <input id="snowGlobeName" type="text" maxlength="16" placeholder="雪国旅人" autocomplete="off">
+        </label>
+        <div class="snowglobe-actions">
+          <button class="btn btn--line" id="snowGlobeShake" type="button">再下一场雪</button>
+          <button class="btn btn--ink" id="snowGlobeSave" type="button">保存雪景球 PNG</button>
+        </div>
+        <p class="snowglobe-note" id="snowGlobeNote">雪景球只保存在你的浏览器里，不会上传。</p>
+      </div>
+    </div>
+  </dialog>
+
+  <script src="app.js?v=84" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -97,6 +123,7 @@
     <!-- 雪国全景 -->
     <section class="world" id="world" aria-labelledby="worldTitle">
       <div class="aurora" aria-hidden="true"></div>
+      <div class="radio-aurora" aria-hidden="true"></div>
       <div class="moon" aria-hidden="true"></div>
       <div class="tour-vignette" aria-hidden="true"></div>
 <div class="world__scene" id="mapCanvasFallback">
@@ -395,6 +422,9 @@
         </button>
         <button class="tool" type="button" id="startTour" aria-label="夜游小岛">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-compass"/></svg><span class="tool__text">夜游</span>
+        </button>
+        <button class="tool" type="button" id="openSnowGlobe" aria-label="生成我的雪景球">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg><span class="tool__text">雪景球</span>
         </button>
         <button class="tool" type="button" id="fullscreenBtn" aria-label="全屏">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-expand"/></svg><span class="tool__text">全屏</span>

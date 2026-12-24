@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 
-export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay }) {
+export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay, onRadioToggle }) {
   const smallScreen = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pixelCap = Math.min(window.devicePixelRatio || 1, smallScreen ? 1.3 : 1.5);
@@ -399,6 +399,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay }
     const meteorPool = [];
   let nextMeteorAt = 4.5;
   let snowSpirit = null;
+  let iceRadio = null;
   let treeLight = null;
   let treeBoost = 0, snowmanBoost = 0, stageBoost = 0, lighthouseBoost = 0, windmillBoost = 0;
   const bursts = [];
@@ -1589,6 +1590,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay }
   const tapVec = new THREE.Vector2();
   function pickEgg(e) {
     if (trySpiritTap(e)) return;
+    if (tryRadioTap(e)) return;
     const rect = canvas.getBoundingClientRect();
     tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     tapVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
@@ -1978,6 +1980,71 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay }
     }
   }
 
+  /* ---------- 冰晶唱片机：岛上的雪国电台 ---------- */
+  function createIceRadio() {
+    const g = new THREE.Group(); g.name = 'IceRadio';
+    const px = 5.2, pz = 1.15, py = terrainY(px, pz);
+    g.position.set(px, py, pz); g.rotation.y = -0.35;
+    const ice = new THREE.MeshStandardMaterial({ color: 0xb9dcfb, roughness: 0.34, metalness: 0.05, emissive: 0x3e7dc4, emissiveIntensity: 0.22 });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x0c1a26, roughness: 0.32, metalness: 0.45 });
+    const brass = new THREE.MeshStandardMaterial({ color: 0xd8b982, roughness: 0.36, metalness: 0.72, emissive: 0x5a3d1d, emissiveIntensity: 0.12 });
+    const wood = new THREE.MeshStandardMaterial({ color: 0x3d2e2d, roughness: 0.8 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xf2f9ff, roughness: 0.65 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.64, 0.3, 20), wood); base.position.y = 0.15; g.add(base);
+    const deck = new THREE.Mesh(new THREE.CylinderGeometry(0.50, 0.52, 0.12, 24), ice); deck.position.y = 0.35; g.add(deck);
+    const snowLid = new THREE.Mesh(new THREE.CylinderGeometry(0.43, 0.46, 0.07, 20), white); snowLid.position.y = 0.43; snowLid.scale.z = 0.72; g.add(snowLid);
+    const vinyl = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.035, 36), dark); vinyl.position.set(0.05, 0.475, 0.02); g.add(vinyl);
+    const label = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.115, 0.04, 24), brass); label.position.copy(vinyl.position); label.position.y += 0.005; g.add(label);
+    const spindle = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.10, 8), ice); spindle.position.set(0.05, 0.53, 0.02); g.add(spindle);
+    // tone arm
+    const armBase = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 0.16, 12), brass); armBase.position.set(0.44, 0.52, -0.18); g.add(armBase);
+    const arm = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.035, 0.035), brass); arm.position.set(0.28, 0.60, -0.14); arm.rotation.y = 0.35; arm.rotation.z = 0.1; g.add(arm);
+    const needle = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.12, 8), ice); needle.position.set(0.14, 0.55, -0.06); needle.rotation.x = 0.35; g.add(needle);
+    // gramophone horn
+    const horn = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.37, 0.52, 28, 1, true), brass);
+    horn.position.set(-0.28, 1.04, 0.02); horn.rotation.z = -0.95; horn.rotation.x = 0.12; g.add(horn);
+    const hornInner = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.32, 0.48, 28, 1, true), new THREE.MeshBasicMaterial({ color: 0x7fb3e6, transparent: true, opacity: 0.22, side: THREE.BackSide, depthWrite: false }));
+    hornInner.position.copy(horn.position); hornInner.rotation.copy(horn.rotation); g.add(hornInner);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.07, 0.44, 12), brass); neck.position.set(0.02, 0.63, 0); neck.rotation.z = 0.65; g.add(neck);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.14, 14, 10), white); cap.position.set(-0.15, 0.51, 0); cap.scale.y = 0.45; g.add(cap);
+    const noteMat = new THREE.MeshBasicMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.85 });
+    const note1 = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), noteMat); note1.position.set(-0.62, 1.12, 0.08); g.add(note1);
+    const note2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.04, 0), noteMat); note2.position.set(-0.78, 1.3, -0.04); g.add(note2);
+    addGlow(g, -0.28, 1.06, 0.02, 2.0, 0xbfe3ff, 0.28);
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
+    scene.add(g);
+    return { group: g, vinyl, label, horn, hornInner, note1, note2, hitMeshes: [base, deck, vinyl, horn, arm, armBase, cap] };
+  }
+  iceRadio = createIceRadio();
+  function tryRadioTap(e) {
+    if (!iceRadio) return false;
+    const rect = canvas.getBoundingClientRect();
+    tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+    tapVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(tapVec, camera);
+    const hits = raycaster.intersectObjects(iceRadio.hitMeshes, false);
+    if (!hits.length) return false;
+    if (typeof onRadioToggle === 'function') onRadioToggle();
+    return true;
+  }
+  function updateIceRadio(t, dt) {
+    if (!iceRadio) return;
+    const au = window.__winterAudio;
+    const on = !!(au && au.active);
+    const bass = au && Number.isFinite(au.bass) ? au.bass : 0;
+    iceRadio.vinyl.rotation.y += dt * (on ? (0.9 + bass * 5.5) : 0.10);
+    iceRadio.label.rotation.y = iceRadio.vinyl.rotation.y;
+    const pulse = on ? 1 + Math.sin(t * 6.0) * 0.015 + bass * 0.04 : 1;
+    iceRadio.horn.scale.setScalar(pulse);
+    iceRadio.hornInner.scale.setScalar(pulse * 1.01);
+    iceRadio.note1.position.y = 1.12 + Math.sin(t * (on ? 2.4 : 0.9)) * 0.05;
+    iceRadio.note2.position.y = 1.30 + Math.sin(t * (on ? 2.4 : 0.9) + 1.1) * 0.06;
+    iceRadio.note1.rotation.y += dt * (on ? 1.6 : 0.4);
+    iceRadio.note2.rotation.y -= dt * (on ? 1.3 : 0.3);
+    iceRadio.note1.material.opacity = iceRadio.note2.material.opacity = on ? 1 : 0.65;
+    iceRadio.horn.material.emissiveIntensity = on ? 0.15 + bass * 0.25 : 0.12;
+  }
+
   /* ---------- Christmas sky: shooting stars ---------- */
   const meteorNdcV = new THREE.Vector3();
   const METEOR_DIST = 90; // well behind the island so buildings/trees occlude it instead of it drawing over them
@@ -2211,6 +2278,14 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay }
     if (warmLights[0]) warmLights[0].intensity = 18 + stageBoost * 40;
     if (lighthouseBeam) lighthouseBeam.rotation.y += dt * (0.38 + lighthouseBoost * 2.6);
     if (windmillBlades) windmillBlades.rotation.z += dt * (0.75 + windmillBoost * 9);
+    // audio-reactive island: bass drives snow flurry + tree lights while 雪国电台 plays
+    const audioState = window.__winterAudio;
+    if (audioState && audioState.active) {
+      const bassNow = Number.isFinite(audioState.bass) ? audioState.bass : 0;
+      snowBoost = Math.max(snowBoost, 0.08 + bassNow * 0.85);
+      if (treeLight) treeLight.intensity = Math.max(treeLight.intensity, 20 + bassNow * 34);
+    }
+    updateIceRadio(t, dt);
     updateChristmasSky(t, dt);
     updateSnowSpirit(t, dt);
     for (let i = bursts.length - 1; i >= 0; i--) {

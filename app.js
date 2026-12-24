@@ -467,6 +467,103 @@
   const MOOD_KEY = 'winterland-mood-v1';
   let worldApi = null;
   let currentMood = 'snow';
+
+  /* ---------- 雪国电台：Web Audio 分析 + 音频驱动效果 ---------- */
+  let radioGraph = null, radioRaf = 0;
+  const radioHeard = new Set();
+  try {
+    const savedRadio = JSON.parse(window.localStorage.getItem('winter-radio-heard-v1') || '[]');
+    if (Array.isArray(savedRadio)) savedRadio.forEach((i) => radioHeard.add(Number(i)));
+  } catch (e) { /* ignore */ }
+  const RADIO_THEME = [
+    { a: '#ffd08a', b: '#ff9fb6' },
+    { a: '#79d3ff', b: '#7b9cff' },
+    { a: '#ffb3d4', b: '#b68cff' }
+  ];
+  function setRadioTheme(idx) {
+    const th = RADIO_THEME[Math.max(0, Math.min(RADIO_THEME.length - 1, Number(idx) || 0))];
+    const root = document.documentElement;
+    root.style.setProperty('--radio-a', th.a);
+    root.style.setProperty('--radio-b', th.b);
+  }
+  function ensureRadioGraph() {
+    if (radioGraph) return radioGraph;
+    if (!audio) return null;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try {
+      const ctx = new AC();
+      const source = ctx.createMediaElementSource(audio);
+      const analyser = ctx.createAnalyser();
+      analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.82;
+      source.connect(analyser); analyser.connect(ctx.destination);
+      radioGraph = { ctx, analyser, data: new Uint8Array(analyser.frequencyBinCount), energy: 0, bass: 0 };
+    } catch (e) { radioGraph = null; }
+    return radioGraph;
+  }
+  function toggleSoloPlayback() {
+    if (!audio) return;
+    if (!audio.src) {
+      const idx = dockPlay && dockPlay.dataset.track != null ? Number(dockPlay.dataset.track) : 0;
+      const btn = document.querySelector(`.track__play[data-track="${idx}"]`);
+      if (btn) btn.click();
+      return;
+    }
+    ensureRadioGraph();
+    if (audio.paused) {
+      const p = audio.play(); if (p && typeof p.catch === 'function') p.catch(() => {});
+    } else audio.pause();
+  }
+  function startRadioLoop() {
+    ensureRadioGraph();
+    if (currentTrack >= 0) {
+      radioHeard.add(currentTrack);
+      try { window.localStorage.setItem('winter-radio-heard-v1', JSON.stringify([...radioHeard])); } catch (e) { /* ignore */ }
+    }
+    setRadioTheme(currentTrack);
+    if (radioGraph && radioGraph.ctx.state === 'suspended') radioGraph.ctx.resume().catch(() => {});
+    if (!radioRaf) radioRaf = requestAnimationFrame(radioFrame);
+  }
+  function radioFrame() {
+    radioRaf = 0;
+    if (!audio) return;
+    const active = !audio.paused && !audio.ended;
+    if (active && radioGraph) {
+      if (radioGraph.ctx.state === 'suspended') radioGraph.ctx.resume().catch(() => {});
+      radioGraph.analyser.getByteFrequencyData(radioGraph.data);
+      const d = radioGraph.data, n = d.length;
+      let b = 0, m = 0;
+      const bEnd = Math.min(8, n), mEnd = Math.min(48, n);
+      for (let i = 1; i < bEnd; i++) b += d[i];
+      for (let i = bEnd; i < mEnd; i++) m += d[i];
+      b /= Math.max(1, bEnd - 1); m /= Math.max(1, mEnd - bEnd);
+      const bass = Math.min(1, b / 255), level = Math.min(1, (b * 0.7 + m * 0.3) / 255);
+      radioGraph.bass += (bass - radioGraph.bass) * 0.35;
+      radioGraph.energy += (level - radioGraph.energy) * 0.28;
+    } else if (radioGraph) {
+      radioGraph.bass *= 0.9; radioGraph.energy *= 0.9;
+    }
+    const energy = radioGraph ? radioGraph.energy : 0;
+    const bass = radioGraph ? radioGraph.bass : 0;
+    window.__winterAudio = { active, bass, energy, track: currentTrack };
+    const world = document.getElementById('world');
+    if (world) world.classList.toggle('is-radio-on', active);
+    const root = document.documentElement;
+    root.style.setProperty('--radio-level', energy.toFixed(3));
+    root.style.setProperty('--radio-bass', bass.toFixed(3));
+    if (active || energy > 0.012) radioRaf = requestAnimationFrame(radioFrame);
+    else {
+      window.__winterAudio = { active: false, bass: 0, energy: 0, track: currentTrack };
+      if (world) world.classList.remove('is-radio-on');
+    }
+  }
+  if (audio) {
+    audio.addEventListener('play', startRadioLoop);
+    audio.addEventListener('pause', () => { if (!radioRaf) radioRaf = requestAnimationFrame(radioFrame); });
+    audio.addEventListener('ended', () => { if (!radioRaf) radioRaf = requestAnimationFrame(radioFrame); });
+  }
+  setRadioTheme(currentMood === 'blue' ? 1 : currentMood === 'saddle' ? 2 : 0);
+
   try {
     const savedMood = window.localStorage.getItem(MOOD_KEY);
     if (savedMood && MOOD_NAMES[savedMood]) currentMood = savedMood;
@@ -1156,7 +1253,7 @@
   function tourGo(index) {
     if (!touring) return;
     tourIndex = (index + TOTAL) % TOTAL;
-    selectPlace(tourIndex); updateTourCard();
+    selectPlace(tourIndex); markVisited(tourIndex); updateTourCard();
     if (worldApi && typeof worldApi.flyToPlace === 'function') worldApi.flyToPlace(tourIndex, 2800);
     if (tourCard) {
       tourCard.classList.remove('is-auto');
@@ -1933,13 +2030,14 @@
       if (spiritMain) spiritMain.addEventListener('click', () => runWithWorld((api) => { if (typeof api.spiritAction === 'function') api.spiritAction('pet'); }));
     }
     const startWorld = () => {
-      import('./assets/world3d.js?v=78').then((mod) => {
+      import('./assets/world3d.js?v=79').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
         pins,
         onEgg: collectEgg,
         onSpiritSay: showSpiritSay,
+        onRadioToggle: () => toggleSoloPlayback(),
         onReady() { worldEl.classList.add('has-3d'); }
       });
       window.dispatchEvent(new Event('winter-world-ready'));
@@ -1960,6 +2058,295 @@
     if (document.readyState === 'complete') scheduleWorld();
     else window.addEventListener('load', scheduleWorld, { once: true });
   }
+
+  /* ---------- 雪国护照 · 个人雪景球 ---------- */
+  const snowGlobeModal = $('#snowGlobeModal');
+  const snowGlobeCanvas = $('#snowGlobeCanvas');
+  const snowGlobeName = $('#snowGlobeName');
+  const snowGlobeStats = $('#snowGlobeStats');
+  const snowGlobeStamps = $('#snowGlobeStamps');
+  const snowGlobeShake = $('#snowGlobeShake');
+  const snowGlobeSave = $('#snowGlobeSave');
+  const openSnowGlobeBtn = $('#openSnowGlobe');
+  const SNOWGLOBE_KEY = 'winterland-snowglobe-v1';
+  const GLOBE_TRACK_NAMES = ['Spark', 'BLUE', 'Saddle Up'];
+  const GLOBE_STAMP_LABELS = ['初', '剧', '唱', '照', '道', '屋', '台', '帐'];
+  let snowGlobeFlakes = [];
+  let snowGlobeRaf = 0;
+  let snowGlobeLast = 0;
+  let snowGlobeStars = [];
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(SNOWGLOBE_KEY) || '{}');
+    if (saved && typeof saved.name === 'string' && snowGlobeName) snowGlobeName.value = saved.name;
+  } catch (e) { /* ignore */ }
+  function snowGlobeNameValue() {
+    const raw = (snowGlobeName && snowGlobeName.value || '').trim();
+    return raw || '雪国旅人';
+  }
+  function snowGlobeTrackIndex() {
+    if (currentTrack >= 0) return currentTrack;
+    return MOOD_TRACKS[currentMood] ?? 0;
+  }
+  function snowGlobeTheme() {
+    const idx = snowGlobeTrackIndex();
+    if (idx === 1) return { a: [121, 211, 255], b: [123, 156, 255], c: '#bfe6ff' };
+    if (idx === 2) return { a: [255, 179, 212], b: [182, 140, 255], c: '#ffd9ea' };
+    return { a: [255, 208, 138], b: [255, 159, 182], c: '#ffe5b8' };
+  }
+  function resetGlobeFlakes() {
+    let seed = 20261224 + Math.floor(Math.random() * 99999);
+    const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    snowGlobeFlakes = Array.from({ length: 94 }, () => ({
+      x: -1 + rng() * 2, y: rng(), r: 1.4 + rng() * 2.9, speed: 0.035 + rng() * 0.075,
+      phase: rng() * 6.28, sway: 0.2 + rng() * 0.7, alpha: 0.36 + rng() * 0.58
+    }));
+  }
+  function initGlobeStars() {
+    let seed = 10101; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    snowGlobeStars = Array.from({ length: 84 }, () => ({ x: rng() * 900, y: rng() * 590, r: 0.5 + rng() * 1.35, a: 0.16 + rng() * 0.45 }));
+  }
+  function drawGlobeFir(c, x, baseY, s, dark = false) {
+    c.fillStyle = 'rgba(53, 45, 47, .92)';
+    c.fillRect(x - 1.5 * s, baseY - 12 * s, 3 * s, 14 * s);
+    const greens = dark ? ['#163d36', '#1c4b41', '#286256'] : ['#1e4d44', '#2a6658', '#35786a'];
+    for (let i = 0; i < 3; i++) {
+      const y0 = baseY - 8 * s - i * 12 * s;
+      const w = (20 - i * 4.3) * s, h = 20 * s;
+      c.fillStyle = greens[i];
+      c.beginPath(); c.moveTo(x, y0 - h); c.lineTo(x - w, y0); c.lineTo(x + w, y0); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(238, 248, 255, .94)';
+      c.beginPath(); c.moveTo(x, y0 - h); c.lineTo(x - w * 0.56, y0 - h * 0.36); c.lineTo(x + w * 0.56, y0 - h * 0.36); c.closePath(); c.fill();
+    }
+  }
+  function drawSnowGlobe(now) {
+    if (!snowGlobeCanvas) return;
+    const c = snowGlobeCanvas.getContext('2d');
+    const W = 900, H = 1120, cx = 450, cy = 432, R = 300;
+    const th = snowGlobeTheme();
+    const dt = Math.min(0.05, (now - snowGlobeLast) / 1000 || 0.016); snowGlobeLast = now;
+    const t = now / 1000;
+    c.clearRect(0, 0, W, H);
+    // backdrop
+    let g = c.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#06121f'); g.addColorStop(0.52, '#0c2539'); g.addColorStop(1, '#06111c');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // star field
+    c.save();
+    for (const s of snowGlobeStars) {
+      c.globalAlpha = s.a * (0.75 + 0.25 * Math.sin(t * 1.1 + s.x));
+      c.fillStyle = '#dcefff'; c.beginPath(); c.arc(s.x, s.y, s.r, 0, 6.283); c.fill();
+    }
+    c.restore();
+    // soft aurora behind the globe
+    c.save(); c.globalCompositeOperation = 'lighter';
+    g = c.createRadialGradient(270, 260, 10, 270, 260, 330);
+    g.addColorStop(0, `rgba(${th.a[0]},${th.a[1]},${th.a[2]},.24)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 900, 640);
+    g = c.createRadialGradient(660, 270, 10, 660, 270, 310);
+    g.addColorStop(0, `rgba(${th.b[0]},${th.b[1]},${th.b[2]},.20)`); g.addColorStop(1, 'rgba(0,0,0,0)');
+    c.fillStyle = g; c.fillRect(0, 0, 900, 640);
+    c.restore();
+    // stand
+    c.save();
+    c.fillStyle = 'rgba(3, 11, 19, .55)'; c.beginPath(); c.ellipse(cx, cy + R + 22, 236, 30, 0, 0, 6.283); c.fill();
+    let baseGrad = c.createLinearGradient(0, cy + R - 20, 0, cy + R + 100);
+    baseGrad.addColorStop(0, '#345069'); baseGrad.addColorStop(0.5, '#1d3348'); baseGrad.addColorStop(1, '#0a1725');
+    c.fillStyle = baseGrad;
+    c.beginPath(); c.moveTo(cx - 160, cy + R - 6); c.quadraticCurveTo(cx, cy + R + 18, cx + 160, cy + R - 6);
+    c.lineTo(cx + 121, cy + R + 58); c.quadraticCurveTo(cx, cy + R + 84, cx - 121, cy + R + 58); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(176, 214, 243, .45)'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = 'rgba(236, 247, 255, .82)'; c.beginPath(); c.ellipse(cx, cy + R + 8, 104, 11, 0, 0, 6.283); c.fill();
+    c.fillStyle = 'rgba(27, 52, 76, .9)'; c.font = '600 16px "Segoe UI", "Microsoft YaHei", sans-serif'; c.textAlign = 'center';
+    c.fillText('WINTERLAND · 0101', cx, cy + R + 61);
+    c.restore();
+    // glass sphere
+    c.save();
+    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.clip();
+    let sky = c.createLinearGradient(0, cy - R, 0, cy + R);
+    sky.addColorStop(0, '#071728'); sky.addColorStop(0.55, '#16456a'); sky.addColorStop(1, '#5c91b7');
+    c.fillStyle = sky; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+    // moon
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const mg = c.createRadialGradient(cx + 142, cy - 164, 6, cx + 142, cy - 164, 98);
+    mg.addColorStop(0, 'rgba(255, 246, 219, .9)'); mg.addColorStop(0.36, 'rgba(255, 235, 190, .24)'); mg.addColorStop(1, 'rgba(255, 235, 190, 0)');
+    c.fillStyle = mg; c.fillRect(cx + 10, cy - 290, 280, 280);
+    c.restore();
+    c.fillStyle = '#fff4db'; c.beginPath(); c.arc(cx + 142, cy - 164, 46, 0, 6.283); c.fill();
+    c.fillStyle = 'rgba(213, 195, 163, .35)'; c.beginPath(); c.arc(cx + 126, cy - 176, 15, 0, 6.283); c.arc(cx + 158, cy - 150, 10, 0, 6.283); c.arc(cx + 143, cy - 188, 6, 0, 6.283); c.fill();
+    // distant hills
+    c.fillStyle = 'rgba(16, 45, 67, .9)';
+    c.beginPath(); c.moveTo(cx - 300, cy + 120); c.quadraticCurveTo(cx - 210, cy + 16, cx - 110, cy + 84); c.quadraticCurveTo(cx - 30, cy + 118, cx + 34, cy + 52); c.quadraticCurveTo(cx + 140, cy - 14, cx + 226, cy + 96); c.lineTo(cx + 300, cy + 150); c.lineTo(cx + 300, cy + R); c.lineTo(cx - 300, cy + R); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(200, 229, 249, .14)';
+    c.beginPath(); c.moveTo(cx - 250, cy + 60); c.quadraticCurveTo(cx - 180, cy + 10, cx - 110, cy + 64); c.quadraticCurveTo(cx - 20, cy + 90, cx + 34, cy + 40); c.lineTo(cx + 110, cy + 90); c.lineTo(cx - 250, cy + 100); c.closePath(); c.fill();
+    // island snow mound
+    const ig = c.createLinearGradient(0, cy + 100, 0, cy + 240);
+    ig.addColorStop(0, '#f4fbff'); ig.addColorStop(0.48, '#c6e0f2'); ig.addColorStop(1, '#6b9cbb');
+    c.fillStyle = ig;
+    c.beginPath(); c.ellipse(cx, cy + 178, 228, 69, -0.04, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.72)';
+    c.beginPath(); c.ellipse(cx - 28, cy + 159, 116, 25, -0.08, 0, Math.PI * 2); c.fill();
+    // path
+    c.strokeStyle = 'rgba(150, 177, 192, .72)'; c.lineWidth = 11; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx - 186, cy + 204); c.bezierCurveTo(cx - 100, cy + 186, cx - 40, cy + 212, cx + 36, cy + 190); c.bezierCurveTo(cx + 94, cy + 174, cx + 140, cy + 184, cx + 202, cy + 204); c.stroke();
+    c.strokeStyle = 'rgba(235, 247, 255, .75)'; c.lineWidth = 3; c.setLineDash([10, 11]); c.stroke(); c.setLineDash([]);
+    // back trees
+    drawGlobeFir(c, cx - 158, cy + 157, 1.25, true);
+    drawGlobeFir(c, cx - 112, cy + 140, 1.05, true);
+    drawGlobeFir(c, cx + 144, cy + 146, 1.15, true);
+    drawGlobeFir(c, cx + 180, cy + 168, 0.9, true);
+    // cabin
+    c.fillStyle = '#5a3c37'; c.fillRect(cx + 72, cy + 153, 58, 38);
+    c.fillStyle = '#f4f9ff'; c.beginPath(); c.moveTo(cx + 64, cy + 153); c.lineTo(cx + 101, cy + 126); c.lineTo(cx + 138, cy + 153); c.closePath(); c.fill();
+    c.fillStyle = '#ffd38f'; c.fillRect(cx + 83, cy + 163, 15, 14); c.fillStyle = 'rgba(255, 219, 150, .15)'; c.beginPath(); c.arc(cx + 90, cy + 170, 26, 0, 6.283); c.fill();
+    c.fillStyle = '#7b4e3b'; c.fillRect(cx + 108, cy + 164, 12, 25);
+    // center plaza tree
+    drawGlobeFir(c, cx - 14, cy + 178, 1.65, false);
+    for (let i = 0; i < 11; i++) {
+      const a = i * 2.4, y = cy + 178 - 20 - (i % 6) * 18;
+      c.fillStyle = i % 3 === 0 ? '#ffd68b' : '#e7f4ff'; c.beginPath(); c.arc(cx - 14 + Math.cos(a) * (17 - i * 0.6), y, 2.3, 0, 6.283); c.fill();
+    }
+    // small fir trees in front
+    drawGlobeFir(c, cx - 84, cy + 222, 0.95, false);
+    drawGlobeFir(c, cx + 48, cy + 220, 0.85, false);
+    drawGlobeFir(c, cx + 154, cy + 216, 0.72, false);
+    // tiny snow spirit
+    c.save(); c.translate(cx - 126, cy + 194);
+    c.fillStyle = 'rgba(8, 22, 34, .28)'; c.beginPath(); c.ellipse(0, 25, 20, 6, 0, 0, 6.283); c.fill();
+    c.fillStyle = '#9ccbf4'; c.beginPath(); c.arc(0, 0, 14, 0, 6.283); c.fill();
+    c.fillStyle = '#eff9ff'; c.beginPath(); c.arc(0, -15, 10, 0, 6.283); c.fill();
+    c.fillStyle = '#e0525b'; c.beginPath(); c.moveTo(-11, -22); c.lineTo(-2, -43); c.lineTo(7, -22); c.closePath(); c.fill();
+    c.fillStyle = '#e0525b'; c.fillRect(-11, -7, 22, 5);
+    c.fillStyle = '#12202c'; c.beginPath(); c.arc(-4, -15, 1.8, 0, 6.283); c.arc(4, -15, 1.8, 0, 6.283); c.fill();
+    c.restore();
+    // glowing lamps
+    [[cx - 196, cy + 206], [cx - 54, cy + 190], [cx + 42, cy + 198], [cx + 124, cy + 190], [cx + 190, cy + 212]].forEach(([lx, ly], i) => {
+      const lg = c.createRadialGradient(lx, ly, 0, lx, ly, 20);
+      lg.addColorStop(0, 'rgba(255, 217, 150, .75)'); lg.addColorStop(1, 'rgba(255, 217, 150, 0)');
+      c.fillStyle = lg; c.fillRect(lx - 22, ly - 22, 44, 44);
+      c.fillStyle = '#ffe1a8'; c.beginPath(); c.arc(lx, ly, 2.4, 0, 6.283); c.fill();
+    });
+    // snowflakes inside glass
+    for (const f of snowGlobeFlakes) {
+      f.y += f.speed * dt;
+      if (f.y > 1.08) { f.y = -0.1; }
+      const fx = cx + f.x * R * 0.84 + Math.sin(t * 0.55 + f.phase) * 10 * f.sway;
+      const fy = cy + (f.y * 2 - 0.72) * R;
+      c.globalAlpha = f.alpha; c.fillStyle = '#f4fbff';
+      c.beginPath(); c.arc(fx, fy, f.r, 0, 6.283); c.fill();
+    }
+    c.globalAlpha = 1;
+    // top snow cap inside glass
+    c.fillStyle = 'rgba(242, 251, 255, .9)';
+    c.beginPath(); c.ellipse(cx, cy - R + 16, 150, 22, 0, 0, 6.283); c.fill();
+    // glass shine & shadow
+    let sheen = c.createRadialGradient(cx - 120, cy - 150, 12, cx - 120, cy - 150, 290);
+    sheen.addColorStop(0, 'rgba(255, 255, 255, .26)'); sheen.addColorStop(0.34, 'rgba(255, 255, 255, .06)'); sheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    c.fillStyle = sheen; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+    let shade = c.createLinearGradient(cx, cy + 60, cx, cy + R);
+    shade.addColorStop(0, 'rgba(2, 12, 22, 0)'); shade.addColorStop(1, 'rgba(2, 12, 22, .29)');
+    c.fillStyle = shade; c.fillRect(cx - R, cy - R, R * 2, R * 2);
+    c.restore();
+    // glass rim highlights
+    c.save();
+    c.strokeStyle = 'rgba(222, 243, 255, .78)'; c.lineWidth = 4.5; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = 'rgba(165, 214, 250, .5)'; c.lineWidth = 10; c.beginPath(); c.arc(cx, cy, R - 9, Math.PI * 1.06, Math.PI * 1.34); c.stroke();
+    c.strokeStyle = 'rgba(255, 255, 255, .55)'; c.lineWidth = 8; c.beginPath(); c.arc(cx, cy, R - 22, Math.PI * 1.40, Math.PI * 1.58); c.stroke();
+    c.restore();
+    // typography
+    c.textAlign = 'center';
+    c.fillStyle = '#f6fbff';
+    c.font = '600 58px Georgia, "Times New Roman", "Songti SC", serif';
+    c.fillText('WINTERLAND', cx, 846);
+    c.fillStyle = 'rgba(209, 232, 252, .7)';
+    c.font = '600 15px "Segoe UI", "Microsoft YaHei", sans-serif';
+    if ('letterSpacing' in c) c.letterSpacing = '4px';
+    c.fillText('W I N T E R  ·  0 1 0 1', cx, 878);
+    if ('letterSpacing' in c) c.letterSpacing = '0px';
+    const nm = snowGlobeNameValue();
+    c.fillStyle = '#fff7e8';
+    c.font = '500 34px "Songti SC", "SimSun", "Microsoft YaHei", serif';
+    c.fillText(`${nm} 的雪国雪景球`, cx, 936, 740);
+    const nowDate = new Date().toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' });
+    const song = GLOBE_TRACK_NAMES[snowGlobeTrackIndex()];
+    c.fillStyle = 'rgba(205, 230, 250, .75)';
+    c.font = '400 20px "Microsoft YaHei", "PingFang SC", sans-serif';
+    c.fillText(`${nowDate}  ·  主题曲 ${song}  ·  印章 ${visited.size} / ${TOTAL}`, cx, 982, 760);
+    // passport stamps
+    const stampY = 1034;
+    const same = TOTAL <= 8 ? 8 : TOTAL;
+    for (let i = 0; i < same; i++) {
+      const sx = cx - 7 * 46 + i * 92;
+      const on = visited.has(i);
+      c.beginPath(); c.arc(sx, stampY, 24, 0, 6.283);
+      if (on) { c.fillStyle = 'rgba(241, 199, 133, .92)'; c.fill(); }
+      c.strokeStyle = on ? 'rgba(255, 240, 210, .95)' : 'rgba(168, 203, 233, .35)'; c.lineWidth = 2.5; c.stroke();
+      c.fillStyle = on ? '#2a2330' : 'rgba(178, 208, 234, .38)';
+      c.font = '600 18px "Microsoft YaHei", sans-serif';
+      c.fillText(GLOBE_STAMP_LABELS[i] || String(i + 1), sx, stampY + 6);
+    }
+    c.fillStyle = 'rgba(181, 213, 240, .55)';
+    c.font = '400 15px "Microsoft YaHei", sans-serif';
+    c.fillText('WINTERLAND · 雪国守夜计划', cx, 1090);
+  }
+  function updateSnowGlobeInfo() {
+    if (!snowGlobeStats) return;
+    const song = GLOBE_TRACK_NAMES[snowGlobeTrackIndex()];
+    const heard = Math.min(3, radioHeard.size);
+    snowGlobeStats.textContent = `已收集 ${visited.size} / ${TOTAL} 枚印章 · 已听 ${heard} / 3 首 · 主题曲 ${song}`;
+    if (snowGlobeStamps) {
+      snowGlobeStamps.innerHTML = '';
+      PLACES.forEach((p, i) => {
+        const li = document.createElement('li');
+        li.textContent = `${pad2(i + 1)} ${p.name}`;
+        if (visited.has(i)) li.classList.add('is-on');
+        snowGlobeStamps.appendChild(li);
+      });
+    }
+  }
+  function snowGlobeLoop(now) {
+    snowGlobeRaf = 0;
+    if (!snowGlobeModal || !snowGlobeModal.open) return;
+    drawSnowGlobe(now);
+    snowGlobeRaf = requestAnimationFrame(snowGlobeLoop);
+  }
+  function openSnowGlobe() {
+    if (!snowGlobeModal) return;
+    if (!snowGlobeStars.length) initGlobeStars();
+    if (!snowGlobeFlakes.length) resetGlobeFlakes();
+    updateSnowGlobeInfo();
+    snowGlobeModal.showModal();
+    syncLock();
+    snowGlobeLast = performance.now();
+    if (!snowGlobeRaf) snowGlobeRaf = requestAnimationFrame(snowGlobeLoop);
+  }
+  if (openSnowGlobeBtn) openSnowGlobeBtn.addEventListener('click', openSnowGlobe);
+  if (snowGlobeModal) {
+    snowGlobeModal.addEventListener('close', () => {
+      if (snowGlobeRaf) cancelAnimationFrame(snowGlobeRaf);
+      snowGlobeRaf = 0;
+      syncLock();
+    });
+  }
+  if (snowGlobeName) {
+    snowGlobeName.addEventListener('input', () => {
+      try { window.localStorage.setItem(SNOWGLOBE_KEY, JSON.stringify({ name: snowGlobeNameValue() })); } catch (e) { /* ignore */ }
+    });
+  }
+  if (snowGlobeShake) snowGlobeShake.addEventListener('click', () => { resetGlobeFlakes(); });
+  if (snowGlobeSave) snowGlobeSave.addEventListener('click', () => {
+    if (!snowGlobeCanvas) return;
+    snowGlobeCanvas.toBlob((blob) => {
+      if (!blob) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `winterland-snowglobe-${Date.now()}.png`;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+      const old = snowGlobeSave.textContent;
+      snowGlobeSave.textContent = '已保存 ✓';
+      window.setTimeout(() => { snowGlobeSave.textContent = old; }, 1600);
+    }, 'image/png');
+  });
 
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);
