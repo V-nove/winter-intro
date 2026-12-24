@@ -1816,22 +1816,25 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     // ---------- Santa sleigh: one Blender-built 3D GLB in the live Three.js scene + sparkle trail ----------
     const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
     g.scale.setScalar(0.88);
-    const sRim = new THREE.DirectionalLight(0xb8d7f2, 2.2);
+    const sRim = new THREE.DirectionalLight(0xcfe2ff, 7.0);
     sRim.position.set(-3, 4, -4); g.add(sRim);
     const sRimTarget = new THREE.Object3D(); g.add(sRimTarget); sRim.target = sRimTarget;
-    const sFill = new THREE.DirectionalLight(0x9bbad6, 0.9);
+    const sFill = new THREE.DirectionalLight(0x9bbad6, 2.0);
     sFill.position.set(4, 2, 6); g.add(sFill);
-    const S_TRAIL = 90;
+    const S_TRAIL = 150;
     const stPos = new Float32Array(S_TRAIL * 3), stCol = new Float32Array(S_TRAIL * 3);
     for (let i = 0; i < S_TRAIL; i++) stPos[i * 3 + 1] = -9999;
     const stGeo = new THREE.BufferGeometry();
     stGeo.setAttribute('position', new THREE.BufferAttribute(stPos, 3));
     stGeo.setAttribute('color', new THREE.BufferAttribute(stCol, 3));
-    const stMat = new THREE.PointsMaterial({ map: coolGlowTex, size: 0.34, transparent: true, opacity: 0.9, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true, toneMapped: false });
+    const stMat = new THREE.PointsMaterial({ map: coolGlowTex, size: 0.42, transparent: true, opacity: 0.95, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending, vertexColors: true, sizeAttenuation: true, toneMapped: false });
     const stPoints = new THREE.Points(stGeo, stMat); stPoints.frustumCulled = false; stPoints.visible = false; stPoints.renderOrder = 6; scene.add(stPoints);
     const stState = Array.from({ length: S_TRAIL }, () => ({ life: 0, max: 1, vx: 0, vy: 0, vz: 0 }));
     g.userData.trail = { geo: stGeo, points: stPoints, pos: stPos, col: stCol, state: stState, cursor: 0, acc: 0 };
     g.userData.size = new THREE.Vector3(7, 2, 1.5);
+    const wakeMat = new THREE.SpriteMaterial({ map: trailTex, color: 0xbfe0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: true, toneMapped: false });
+    const wakeSprite = new THREE.Sprite(wakeMat); wakeSprite.scale.set(11, 2.4, 1); wakeSprite.position.set(-4.2, -0.35, 0); wakeSprite.renderOrder = 5; g.add(wakeSprite);
+    g.userData.wake = wakeSprite;
     g.userData.loaded = false;
     const SLEIGH_AI_VIDEO = false; // 3D AI-reference flying gallop GLB is active
     const sleighLoader = new GLTFLoader();
@@ -1885,8 +1888,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
         g.userData.santaBaseScale = santaMesh.scale.clone();
       }
       // pure shadow silhouette: hide all textures/material detail, only the contour remains
-      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x040b12, toneMapped: false });
-      model.traverse((o) => { if (o.isMesh) o.material = shadowMat; });
+      const shadowMat = new THREE.MeshStandardMaterial({ color: 0x0e1b28, roughness: 0.42, metalness: 0.0, envMapIntensity: 0.5 });
+      model.traverse((o) => { if (o.isMesh) { o.material = shadowMat; o.castShadow = false; o.receiveShadow = false; } });
       addGlow(g, 1.8, 1.0, -1.6, 12.0, 0x9fc4e8, 0.08);
       g.add(model); g.userData.loaded = true;
     }, undefined, (err) => { console.warn('sleigh GLB load failed', err); });
@@ -1970,11 +1973,13 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const tr = santaGroup.userData.trail;
       if (sFlying) {
         const sp = sPhase / 24;
-        const nx = 1.16 - sp * 2.32;
-        const ny = 0.60 + sp * 0.10 + Math.sin(sp * Math.PI * 2) * 0.006;
-        const headPos = meteorScreenPoint(nx, ny, 66);
+        const e = sp * sp * (3 - 2 * sp);                    // smooth departure / arrival
+        const nx = 1.16 - e * 2.32;
+        const ny = 0.66 + e * 0.08 + Math.sin(e * Math.PI) * 0.08;   // arcs across the moon
+        const dist = 64 + 8 * Math.cos(e * Math.PI);         // farther at start/end, nearer mid-flight
+        const headPos = meteorScreenPoint(nx, ny, dist);
         santaGroup.position.copy(headPos);
-        santaGroup.position.y += Math.sin(t * 1.8) * 0.06;
+        santaGroup.position.y += Math.sin(t * 1.8) * 0.04;
         // Keep the silhouette in a fixed horizontal side profile (camera plane).
         // The old code tilted the whole group along the path slope, which made the
         // reindeer nose-up whenever the path gained height on Y.
@@ -1983,9 +1988,14 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
         santaSide.crossVectors(santaFwd, santaUp).normalize();
         santaBasis.makeBasis(santaFwd, santaUp, santaSide);
         santaGroup.quaternion.setFromRotationMatrix(santaBasis);
+        // tiny independent yaw / bank so it reads as a 3D object in the air, not a flat sticker
+        santaGroup.rotateY(Math.sin(e * Math.PI * 2 + 0.3) * 0.055);
+        santaGroup.rotateX(Math.sin(e * Math.PI * 2 + 1.1) * 0.022);
+        santaGroup.scale.setScalar(0.88 * (0.985 + 0.015 * Math.sin(e * Math.PI)));
         santaGroup.updateMatrixWorld();
+        if (santaGroup.userData.wake) santaGroup.userData.wake.material.opacity = 0.20 + 0.06 * Math.sin(e * Math.PI * 3);
         tr.points.visible = true;
-        tr.acc += dt * 15;
+        tr.acc += dt * 30;
         while (tr.acc >= 1) {
           tr.acc -= 1;
           const n = tr.pos.length / 3;
@@ -1995,8 +2005,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
           santaLocal.applyMatrix4(santaGroup.matrixWorld);
           tr.pos[i * 3] = santaLocal.x; tr.pos[i * 3 + 1] = santaLocal.y; tr.pos[i * 3 + 2] = santaLocal.z;
           const st = tr.state[i];
-          st.max = 1.5 + Math.random() * 1.7; st.life = st.max;
-          st.vx = (Math.random() - 0.5) * 0.12; st.vy = -0.03 - Math.random() * 0.12; st.vz = (Math.random() - 0.5) * 0.12;
+          st.max = 1.6 + Math.random() * 1.6; st.life = st.max;
+          st.vx = (Math.random() - 0.5) * 0.09; st.vy = -0.02 - Math.random() * 0.09; st.vz = (Math.random() - 0.5) * 0.09;
         }
       } else {
         tr.points.visible = tr.state.some((s) => s.life > 0);
