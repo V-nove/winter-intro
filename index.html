@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=33">
-  <script src="app.js?v=66" defer></script>
+  <link rel="stylesheet" href="style.css?v=34">
+  <script src="app.js?v=67" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -98,9 +98,11 @@
     <section class="world" id="world" aria-labelledby="worldTitle">
       <div class="aurora" aria-hidden="true"></div>
       <div class="moon" aria-hidden="true"></div>
-      <video class="santa-ai" id="santaAi" muted playsinline preload="auto" aria-hidden="true">
-        <source src="assets/models/sleigh/santa-shadow-ai.webm?v=2" type="video/webm">
-      </video>
+      <div class="santa-ai-wrap" id="santaAiWrap" aria-hidden="true">
+        <video class="santa-ai" id="santaAi" muted playsinline preload="auto" aria-hidden="true">
+          <source src="assets/models/sleigh/santa-shadow-ai.webm?v=3" type="video/webm">
+        </video>
+      </div>
       <div class="world__scene" id="mapCanvasFallback">
 <svg class="island-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一座夜晚的雪国小岛：有码头、剧场、唱片店、相片馆、雪道、小屋、天文台和手帐屋">
   <defs>

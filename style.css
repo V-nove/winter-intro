@@ -1876,12 +1876,16 @@ a.os-icon { text-decoration: none; }
 
 
 /* ---------- AI-generated flying silhouette (豆包 AI · transparent WebM) ---------- */
-.santa-ai {
+.santa-ai-wrap {
   position: absolute; left: 0; top: 0; width: 520px; height: auto;
-  max-width: none; opacity: 0; pointer-events: none; z-index: 7;
-  transition: opacity .35s ease; will-change: opacity;
+  opacity: 0; pointer-events: none; z-index: 7;
+  transition: opacity .35s ease; will-change: transform, opacity;
 }
-.santa-ai.is-on { opacity: 1; }
+.santa-ai-wrap.is-on { opacity: 1; }
+.santa-ai {
+  display: block; width: 100%; height: 100%; max-width: none;
+  pointer-events: none; background: transparent;
+}
 @media (prefers-reduced-motion: reduce) {
-  .santa-ai { display: none; }
+  .santa-ai-wrap { display: none; }
 }
