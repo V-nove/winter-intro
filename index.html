@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=51">
-<script src="app.js?v=99" defer></script>
+  <link rel="stylesheet" href="style.css?v=53">
+<script src="app.js?v=101" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -1699,6 +1699,9 @@
         <button type="button" class="lantern-tone" data-lantern-tone="1" aria-pressed="false"><i></i><span>冰蓝</span></button>
         <button type="button" class="lantern-tone" data-lantern-tone="2" aria-pressed="false"><i></i><span>暮粉</span></button>
       </div>
+      <label class="lantern-panel__label" for="lanternMessageInput">灯下的一句话（可选）</label>
+      <textarea id="lanternMessageInput" maxlength="60" rows="2" placeholder="比如：今晚也来雪国看一眼"></textarea>
+      <p class="lantern-panel__count"><span id="lanternMessageCount">0 / 60</span></p>
       <p class="lantern-panel__error" id="lanternFormError" role="alert"></p>
       <div class="lantern-panel__actions">
         <button type="button" class="btn btn--line" data-close>取消</button>

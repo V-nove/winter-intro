@@ -2108,3 +2108,9 @@ body.is-letter-open .miniplayer { opacity: 0; pointer-events: none; }
 .lantern-toast[hidden] { display: none !important; }
 .lantern-toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 @media (max-width: 760px) { .lantern-toast { top: 92px; font-size: 11px; padding: 8px 12px; } }
+
+.lantern-panel textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(181, 213, 242, .24); background: rgba(160, 200, 234, .08); color: #f2f9ff; font-family: var(--serif); font-size: 15px; line-height: 1.6; resize: none; outline: none; transition: border-color .2s, background .2s; }
+.lantern-panel textarea:focus { border-color: rgba(255, 213, 154, .7); background: rgba(255, 224, 180, .08); }
+.lantern-panel textarea::placeholder { color: rgba(195, 217, 237, .35); }
+.lantern-panel__count { margin: 5px 0 0; text-align: right; font-size: 10px; color: rgba(190, 215, 238, .5); }
+.lantern-dock__mine { white-space: pre-line; }

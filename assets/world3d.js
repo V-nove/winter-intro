@@ -1858,17 +1858,20 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
   ];
   const LAMP_TONE_COLORS = [[1.0, 0.68, 0.34], [0.45, 0.74, 1.0], [1.0, 0.54, 0.74]];
   let lanternMeta = [];
+  let lanternFx = [], lanternFlashes = [];
   const lampPos = new Float32Array(LAMP_MAX * 3);
   const lampCol = new Float32Array(LAMP_MAX * 3);
   const lampSize = new Float32Array(LAMP_MAX);
   const lampPhase = new Float32Array(LAMP_MAX);
   const lampBright = new Float32Array(LAMP_MAX);
+  const lampRing = new Float32Array(LAMP_MAX);
   const lampGeo = new THREE.BufferGeometry();
   lampGeo.setAttribute('position', new THREE.BufferAttribute(lampPos, 3));
   lampGeo.setAttribute('aColor', new THREE.BufferAttribute(lampCol, 3));
   lampGeo.setAttribute('aSize', new THREE.BufferAttribute(lampSize, 1));
   lampGeo.setAttribute('aPhase', new THREE.BufferAttribute(lampPhase, 1));
   lampGeo.setAttribute('aBright', new THREE.BufferAttribute(lampBright, 1));
+  lampGeo.setAttribute('aRing', new THREE.BufferAttribute(lampRing, 1));
   lampGeo.setDrawRange(0, 0);
   const lampMat = new THREE.ShaderMaterial({
     uniforms: { uTime: { value: 0 }, uScale: { value: 420 } },
@@ -1879,9 +1882,13 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
       attribute float aSize;
       attribute float aPhase;
       attribute float aBright;
+      attribute float aRing;
       varying vec3 vColor;
       varying float vTwinkle;
       varying float vBright;
+      varying float vRing;
+      varying float vTime;
+      varying float vPhase;
       void main() {
         vec3 p = position;
         p.y += sin(uTime * 0.34 + aPhase) * 0.32;
@@ -1894,11 +1901,17 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
         vColor = aColor;
         vTwinkle = tw;
         vBright = aBright;
+        vRing = aRing;
+        vTime = uTime;
+        vPhase = aPhase;
       }`,
     fragmentShader: `
       varying vec3 vColor;
       varying float vTwinkle;
       varying float vBright;
+      varying float vRing;
+      varying float vTime;
+      varying float vPhase;
       void main() {
         vec2 p = gl_PointCoord - vec2(0.5);
         float d = length(p);
@@ -1908,6 +1921,11 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
         float edge = pow(max(0.0, 1.0 - d * 2.0), 2.0);
         vec3 col = vColor * (0.42 * halo + 1.18 * core + 0.25 * edge);
         float a = clamp(0.32 * halo + 0.9 * core, 0.0, 1.0) * vTwinkle * vBright;
+        float rr = smoothstep(0.055, 0.0, abs(d - 0.405));
+        rr *= 0.56 + 0.44 * sin(vTime * 2.2 + vPhase);
+        rr *= vRing;
+        col += vec3(1.0, 0.91, 0.78) * rr * 0.95;
+        a = max(a, rr * 0.82);
         gl_FragColor = vec4(col * vTwinkle * vBright, a);
       }`,
     transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending
@@ -1936,46 +1954,206 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
     if (typeof onLanternTap === 'function') onLanternTap(best);
     return true;
   }
+
+  function saveLanternEventSample(mode) {
+    const raw = [];
+    if (mode === '0101') {
+      const cv = document.createElement('canvas'); cv.width = 540; cv.height = 172;
+      const c = cv.getContext('2d');
+      c.font = '800 150px Georgia, "Times New Roman", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff';
+      c.fillText('0101', 270, 92);
+      const d = c.getImageData(0, 0, cv.width, cv.height).data;
+      for (let y = 0; y < cv.height; y += 5) for (let x = 0; x < cv.width; x += 5) {
+        if (d[(y * cv.width + x) * 4 + 3] > 100) raw.push([x, y]);
+      }
+      if (raw.length > 540) {
+        const out = [], stride = raw.length / 540;
+        for (let k = 0; k < 540; k++) out.push(raw[Math.floor(k * stride)]);
+        raw.length = 0; for (const v of out) raw.push(v);
+      }
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const [x, y] of raw) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minY = Math.min(minY, y); maxY = Math.max(maxY, y); }
+      const cx = (minX + maxX) / 2, cy = (minY + maxY) / 2, rx = Math.max(1, (maxX - minX) / 2), ry = Math.max(1, (maxY - minY) / 2);
+      const pts = raw.map(([x, y]) => [(x - cx) / rx, -(y - cy) / ry]);
+      return { pts, aspect: (maxX - minX) / Math.max(1, maxY - minY) };
+    }
+    const pts = [[0, 0]];
+    for (let a = 0; a < 6; a++) {
+      const ang = a * Math.PI / 3;
+      for (let r = 0.12; r <= 1.0001; r += 0.04) pts.push([Math.cos(ang) * r, Math.sin(ang) * r]);
+      for (const br of [0.28, 0.45, 0.62, 0.79]) for (const side of [-1, 1]) {
+        const ba = ang + side * Math.PI / 3;
+        for (let l = 0.05; l <= 0.2; l += 0.04) pts.push([Math.cos(ang) * br + Math.cos(ba) * l, Math.sin(ang) * br + Math.sin(ba) * l]);
+      }
+    }
+    return { pts, aspect: 1 };
+  }
+  function lanternEventLayout(mode, aspect) {
+    camera.updateMatrixWorld();
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
+    const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
+    const vw = Math.max(320, window.innerWidth), vh = Math.max(480, window.innerHeight);
+    const portrait = vw < 760;
+    const fov = THREE.MathUtils.degToRad(camera.fov);
+    const D = portrait ? 32 : 24;
+    const ppu = vh / (2 * Math.tan(fov / 2) * D);
+    let wPx, hPx, ndcX, ndcY;
+    if (mode === '0101') {
+      wPx = portrait ? Math.min(vw * 0.84, 320) : Math.min(vw * 0.38, 520);
+      hPx = wPx / Math.max(2.2, aspect);
+      ndcX = portrait ? 0 : 0.22;
+      ndcY = portrait ? 0.19 : 0.52;
+    } else {
+      const size = portrait ? Math.min(vw * 0.58, 230) : Math.min(vh * 0.34, 310);
+      wPx = size; hPx = size;
+      ndcX = portrait ? 0 : 0.2;
+      ndcY = portrait ? 0.25 : 0.5;
+    }
+    const anchor = new THREE.Vector3(ndcX, ndcY, 0.5).unproject(camera);
+    const dir = anchor.sub(camera.position).normalize();
+    const center = camera.position.clone().add(dir.multiplyScalar(D));
+    return { right, up, w: wPx / ppu, h: hPx / ppu, center };
+  }
+
   function setLanterns(list, stats, ownId) {
     let i = 0;
     lanternMeta = [];
-    const writeLamp = (x, y, z, tone, size, phase, bright, meta) => {
+    const writeLamp = (x, y, z, tone, size, phase, bright, meta, ring = 0) => {
       if (i >= LAMP_MAX) return;
       const c = LAMP_TONE_COLORS[Math.max(0, Math.min(2, Number(tone) || 0))];
       lampPos[i * 3] = x; lampPos[i * 3 + 1] = y; lampPos[i * 3 + 2] = z;
       lampCol[i * 3] = c[0]; lampCol[i * 3 + 1] = c[1]; lampCol[i * 3 + 2] = c[2];
-      lampSize[i] = size; lampPhase[i] = phase; lampBright[i] = bright;
+      lampSize[i] = size; lampPhase[i] = phase; lampBright[i] = bright; lampRing[i] = ring;
       lanternMeta.push(meta);
       i++;
     };
-    for (const l of LAMP_OLD) writeLamp(l.x, l.y, l.z, l.tone, l.s, l.phase, 0.82, { old: true, name: '雪国的旧灯' });
     const arr = Array.isArray(list) ? list : [];
     const mine = ownId || '';
-    for (let k = 0; k < arr.length && i < LAMP_MAX; k++) {
-      const l = arr[k];
-      const x = Number(l.x), y = Number(l.y), z = Number(l.z);
-      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+    const eventMode = stats && (stats.event === '0101' || stats.event === 'snowflake') ? stats.event : '';
+    const addUser = (l, x, y, z, sizeScale) => {
       const lit = l.litToday === true;
       const days = Math.max(0, Number(l.light_days) || 0);
       const own = !!mine && l.lamp_id === mine;
-      const size = (1.8 + Math.min(1.5, days * 0.045)) * (lit ? 1.0 : 0.86) * (own ? 1.18 : 1);
       const seed = Number(l.seed) || 0;
+      const size = (1.8 + Math.min(1.5, days * 0.045)) * (lit ? 1.0 : 0.86) * (own ? 1.18 : 1) * sizeScale;
       const bright = (lit ? 1.0 : 0.36 + Math.min(0.2, days * 0.012)) * (own ? 1.16 : 1);
-      writeLamp(x, y, z, l.tone, size, (seed % 6283) / 1000, bright, { old: false, own, lamp_id: l.lamp_id, name: l.name, tone: l.tone, light_days: days, streak: Number(l.streak) || 0, litToday: lit });
+      writeLamp(x, y, z, l.tone, size, (seed % 6283) / 1000, bright, {
+        old: false, own, lamp_id: l.lamp_id, name: l.name, tone: l.tone,
+        light_days: days, streak: Number(l.streak) || 0, message: l.message || '', litToday: lit
+      }, own ? 1 : 0);
+    };
+    if (eventMode) {
+      const sample = saveLanternEventSample(eventMode);
+      const layout = lanternEventLayout(eventMode, sample.aspect);
+      const targets = sample.pts.map(([u, v]) => ({
+        x: layout.center.x + layout.right.x * u * layout.w / 2 + layout.up.x * v * layout.h / 2,
+        y: layout.center.y + layout.right.y * u * layout.w / 2 + layout.up.y * v * layout.h / 2,
+        z: layout.center.z + layout.right.z * u * layout.w / 2 + layout.up.z * v * layout.h / 2
+      }));
+      if (targets.length) {
+        let p = 0;
+        for (const l of LAMP_OLD) {
+          const t = targets[p % targets.length];
+          writeLamp(t.x, t.y, t.z, l.tone, l.s * 1.02, l.phase, 0.95, { old: true, name: '雪国的旧灯' }, 0);
+          p++;
+        }
+        for (const l of arr) {
+          if (i >= LAMP_MAX) break;
+          let t;
+          if (p < targets.length) t = targets[p];
+          else {
+            const k = p - targets.length, ang = k * 2.399, rr = 1.16 + (k % 4) * 0.12;
+            t = {
+              x: layout.center.x + layout.right.x * Math.cos(ang) * rr * layout.w / 2 + layout.up.x * Math.sin(ang) * rr * layout.h / 2,
+              y: layout.center.y + layout.right.y * Math.cos(ang) * rr * layout.w / 2 + layout.up.y * Math.sin(ang) * rr * layout.h / 2,
+              z: layout.center.z + layout.right.z * Math.cos(ang) * rr * layout.w / 2 + layout.up.z * Math.sin(ang) * rr * layout.h / 2
+            };
+          }
+          addUser(l, t.x, t.y, t.z, 1.1);
+          p++;
+        }
+        while (p < targets.length && i < LAMP_MAX) {
+          const t = targets[p], k = p;
+          writeLamp(t.x, t.y, t.z, k % 4 === 0 ? 0 : 1, 1.05 + (k % 5) * 0.07, (k * 2.399) % 6.283, 0.5 + (k % 3) * 0.035, { old: true, stardust: true, name: '雪国的旧灯' }, 0);
+          p++;
+        }
+        lanternGlow = Math.min(1, 0.45 + Math.min(0.35, arr.length / 60) + 0.15);
+      }
+    } else {
+      for (const l of LAMP_OLD) writeLamp(l.x, l.y, l.z, l.tone, l.s, l.phase, 0.82, { old: true, name: '雪国的旧灯' });
+      for (const l of arr) {
+        if (i >= LAMP_MAX) break;
+        const x = Number(l.x), y = Number(l.y), z = Number(l.z);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+        addUser(l, x, y, z, 1.0);
+      }
+      const today = Math.max(0, Number(stats && stats.today) || 0);
+      const total = Math.max(0, Number(stats && stats.total) || 0);
+      lanternGlow = Math.min(1, 0.06 + Math.min(0.55, today / 32) + Math.min(0.4, Math.log10(1 + total) * 0.18));
     }
     lampGeo.setDrawRange(0, i);
-    for (const k of ['position', 'aColor', 'aSize', 'aPhase', 'aBright']) {
+    for (const k of ['position', 'aColor', 'aSize', 'aPhase', 'aBright', 'aRing']) {
       const attr = lampGeo.attributes[k]; if (attr) attr.needsUpdate = true;
     }
-    const today = Math.max(0, Number(stats && stats.today) || 0);
-    const total = Math.max(0, Number(stats && stats.total) || 0);
-    lanternGlow = Math.min(1, 0.06 + Math.min(0.55, today / 32) + Math.min(0.4, Math.log10(1 + total) * 0.18));
-    // ensure there is always something in the sky even before the first visitor lights one
-    if (!i) {
-      lampGeo.setDrawRange(0, 0);
-    }
+    lampMat.depthTest = !eventMode;
+    lampMat.needsUpdate = true;
   }
   setLanterns([], { today: 0, total: 0 });
+
+  function lanternCurve(out, fx, e) {
+    const a = (1 - e) * (1 - e), b = 2 * (1 - e) * e, c = e * e;
+    out.set(a * fx.start.x + b * fx.ctrl.x + c * fx.target.x, a * fx.start.y + b * fx.ctrl.y + c * fx.target.y, a * fx.start.z + b * fx.ctrl.z + c * fx.target.z);
+  }
+  function lanternAscend(lampId) {
+    if (!lampId || !lampGeo) return false;
+    const idx = lanternMeta.findIndex((m) => m && !m.old && m.lamp_id === lampId);
+    if (idx < 0) return false;
+    const tone = Math.max(0, Math.min(2, Number(lanternMeta[idx].tone) || 0));
+    const raw = LAMP_TONE_COLORS[tone];
+    const color = new THREE.Color(raw[0], raw[1], raw[2]);
+    const start = new THREE.Vector3(PLAZA.x, terrainY(PLAZA.x, PLAZA.z) + 1.7, PLAZA.z);
+    const target = new THREE.Vector3(lampPos[idx * 3], lampPos[idx * 3 + 1], lampPos[idx * 3 + 2]);
+    const ctrl = start.clone().lerp(target, 0.46); ctrl.y += 5.2; ctrl.x += (Math.random() - 0.5) * 2.4; ctrl.z += (Math.random() - 0.5) * 1.5;
+    const headMat = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+    const head = new THREE.Sprite(headMat); head.position.copy(start); head.scale.setScalar(1.5); scene.add(head);
+    const trail = [];
+    for (let j = 0; j < 7; j++) {
+      const tm = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+      const sp = new THREE.Sprite(tm); sp.scale.setScalar(1.05 * (1 - j / 9)); scene.add(sp); trail.push(sp);
+    }
+    lanternFx.push({ start, ctrl, target, head, trail, color, age: 0, dur: 1.5 });
+    return true;
+  }
+  function updateLanternFx(dt) {
+    if (!lanternFx.length && !lanternFlashes.length) return;
+    const p = new THREE.Vector3();
+    for (let i = lanternFx.length - 1; i >= 0; i--) {
+      const fx = lanternFx[i]; fx.age += dt;
+      const k = Math.min(1, fx.age / fx.dur), e = k * k * (3 - 2 * k);
+      lanternCurve(p, fx, e); fx.head.position.copy(p);
+      fx.head.scale.setScalar(1.5 * (1 - 0.25 * e)); fx.head.material.opacity = 1 - 0.25 * e;
+      for (let j = 0; j < fx.trail.length; j++) {
+        const e2 = Math.max(0, e - (j + 1) * 0.04);
+        lanternCurve(p, fx, e2); fx.trail[j].position.copy(p);
+        fx.trail[j].material.opacity = 0.46 * (1 - j / 8) * (0.3 + 0.7 * Math.min(1, k * 10));
+      }
+      if (k >= 1) {
+        scene.remove(fx.head); fx.head.material.dispose();
+        for (const sp of fx.trail) { scene.remove(sp); sp.material.dispose(); }
+        const fm = new THREE.SpriteMaterial({ map: glowTex, color: fx.color, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false });
+        const flash = new THREE.Sprite(fm); flash.position.copy(fx.target); flash.scale.setScalar(1.0); scene.add(flash);
+        lanternFlashes.push({ sprite: flash, age: 0, dur: 1.0 });
+        lanternFx.splice(i, 1);
+      }
+    }
+    for (let i = lanternFlashes.length - 1; i >= 0; i--) {
+      const f = lanternFlashes[i]; f.age += dt;
+      const k = Math.min(1, f.age / f.dur);
+      f.sprite.scale.setScalar(1.0 + 4.2 * k);
+      f.sprite.material.opacity = Math.pow(1 - k, 1.5);
+      if (k >= 1) { scene.remove(f.sprite); f.sprite.material.dispose(); lanternFlashes.splice(i, 1); }
+    }
+  }
 
   /* ---------- Christmas sky: shooting stars ---------- */
   const meteorNdcV = new THREE.Vector3();
@@ -2222,6 +2400,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
       lampMat.uniforms.uScale.value = renderer.domElement.height * 0.5;
       if (treeLight && lanternGlow > 0.01) treeLight.intensity = Math.max(treeLight.intensity, 20 + lanternGlow * 22);
     }
+    updateLanternFx(dt);
     updateIceRadio(t, dt);
     updateChristmasSky(t, dt);
     for (let i = bursts.length - 1; i >= 0; i--) {
@@ -2315,6 +2494,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
     flyToPlace,
     flyHome,
     setMood,
-    setLanterns
+    setLanterns,
+    lanternAscend
   };
 }

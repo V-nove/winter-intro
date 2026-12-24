@@ -62,7 +62,8 @@
             const p = msg.payload || {};
             const name = Array.from(String(p.name || '').replace(/\s+/g, ' ').trim()).slice(0, 24).join('') || '守夜人';
             const tone = Math.max(0, Math.min(2, Math.round(Number(p.tone) || 0)));
-            const r = await db.rpc('winter_lamp_light', { p_name: name, p_tone: tone });
+            const message = Array.from(String(p.message || '').replace(/\s+/g, ' ').trim()).slice(0, 60).join('');
+            const r = await db.rpc('winter_lamp_light', { p_name: name, p_tone: tone, p_message: message });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
           } else if (msg.type === 'lamps') {
