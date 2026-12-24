@@ -2101,3 +2101,5 @@ body.is-letter-open .miniplayer { opacity: 0; pointer-events: none; }
   .lantern-backdrop[hidden] { display: none !important; }
   .world.is-touring .lantern-mini { opacity: 0; pointer-events: none; }
 }
+
+.lantern-dock__status a { color: #ffe0ad; text-decoration: underline; text-underline-offset: 2px; }

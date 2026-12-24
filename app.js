@@ -2462,6 +2462,8 @@
   const LANTERN_ENV = 'mid-monkey-d0ghm6an98f9767bf';
   const LANTERN_REGION = 'ap-shanghai';
   const LANTERN_KEY = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImFhODU1NWU2LWMzZjMtNDdjNi1hNDI3LTdiNzA0NDNlMGJiZCJ9.eyJpc3MiOiJodHRwczovL21pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6Im1pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYiLCJleHAiOjQxMDE4MTAxNzAsImlhdCI6MTc5ODEyNjk3MCwibm9uY2UiOiJTQjBTZzlaTVM2YW41SjM5b0hzMUlRIiwiYXRfaGFzaCI6IlNCMFNnOVpNUzZhbjVKMzlvSHMxSVEiLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoibWlkLW1vbmtleS1kMGdobTZhbjk4Zjk3NjdiZiIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.kGy4jCR4epCAI2R8PJeWJrCkX34AwCu53boqTVDKcBbf2TZRidjd7Oq6NMG-IOjzod2IKEghNrQm57pvvHVPolYjpomG05J0VvCqJDquWV-JgkVUGrgqfQKvcK2eOdgCsnvOIlzSWoLPJ4aWvBbQURcYUc26E9VhjmARnMhncB_DWAo0HGXhphwuIpuHotY_E7NsRMWZIIYjTNE3jxa2g-isMjWSo4O2-qQ_trlr6WkOIF5FytRgUzdm1222EWMiAAF_2WJLOklu43PB7iWU49kiZmtJdCz0Wf54OyBooPthbtneDZO9KLEO9q7n2OLlv7DpGquC1bJ6kOA3Wn3_2A';
+  const LANTERN_CLOUD_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/';
+  const LANTERN_MIRROR = /(^|\.)github\.io$/i.test(window.location.hostname);
   const LANTERN_PROFILE_KEY = 'winterland-lantern-profile-v1';
   const lanternDock = $('#lanternDock');
   const lanternTodayEl = $('#lanternToday');
@@ -2547,6 +2549,16 @@
     world.classList.add('has-lanterns');
   }
   function updateLanternUI() {
+    if (LANTERN_MIRROR) {
+      if (lanternTodayEl) lanternTodayEl.textContent = '—';
+      if (lanternTotalEl) lanternTotalEl.textContent = '—';
+      if (lanternMine) lanternMine.textContent = '灯海在主站亮着。';
+      if (lanternLightBtn) { lanternLightBtn.textContent = '去主站点亮'; lanternLightBtn.disabled = false; }
+      if (lanternStatus) lanternStatus.innerHTML = 'GitHub 镜像不接灯海，<a href="' + LANTERN_CLOUD_URL + '" target="_blank" rel="noopener">去主站守夜 →</a>';
+      if (lanternEditBtn) lanternEditBtn.disabled = true;
+      if (lanternMiniText) lanternMiniText.textContent = '守夜灯';
+      return;
+    }
     const ready = lanternBackend === 'ready';
     const myLit = !!(lanternMe && lanternServerDay && lanternMe.last_lit_day === lanternServerDay);
     if (lanternTodayEl) lanternTodayEl.textContent = ready ? String(lanternTodayCount) : '—';
@@ -2660,6 +2672,7 @@
   }
   lanternToneBtns.forEach((btn) => btn.addEventListener('click', () => setLanternTone(btn.dataset.lanternTone)));
   if (lanternLightBtn) lanternLightBtn.addEventListener('click', async () => {
+    if (LANTERN_MIRROR) { window.location.href = LANTERN_CLOUD_URL; return; }
     if (lanternBackend !== 'ready') {
       const ok = await initLanternBackend();
       if (ok) await refreshLanterns(true);
@@ -2691,7 +2704,7 @@
   if (lanternMini) lanternMini.addEventListener('click', () => setLanternSheet(true));
   if (lanternDockClose) lanternDockClose.addEventListener('click', () => setLanternSheet(false));
   if (lanternBackdrop) lanternBackdrop.addEventListener('click', () => setLanternSheet(false));
-  if (lanternDock) {
+  if (lanternDock && !LANTERN_MIRROR) {
     window.setInterval(() => { if (!document.hidden && lanternDb) refreshLanterns(); }, 22000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLanterns(); });
     window.addEventListener('winter-world-ready', () => { applyLanternsToWorld(); });
