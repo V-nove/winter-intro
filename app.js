@@ -2051,17 +2051,42 @@
   let snowGlobeShakeAnim = null;
   let snowRaf = 0, snowLast = 0, snowFlakes = [], snowSwirlUntil = 0, snowSwirlDir = 1;
   const GLOBE_CX = 469, GLOBE_CY = 383, GLOBE_R = 343;
+  const GLOBE_LIGHTS = [
+    { x: 552, y: 454, r: 108, a: 0.16, speed: 1.35, phase: 0.0 },
+    { x: 650, y: 361, r: 34, a: 0.22, speed: 2.3, phase: 1.1 },
+    { x: 633, y: 420, r: 30, a: 0.2, speed: 2.8, phase: 2.4 },
+    { x: 691, y: 445, r: 32, a: 0.2, speed: 2.1, phase: 0.7 },
+    { x: 444, y: 455, r: 30, a: 0.18, speed: 2.5, phase: 3.0 },
+    { x: 395, y: 433, r: 27, a: 0.18, speed: 1.9, phase: 4.2 },
+    { x: 365, y: 474, r: 25, a: 0.16, speed: 2.6, phase: 5.1 },
+    { x: 684, y: 407, r: 26, a: 0.18, speed: 2.2, phase: 1.7 },
+    { x: 653, y: 303, r: 28, a: 0.2, speed: 2.0, phase: 3.6 }
+  ];
+  const GLOBE_SPARKS = [
+    { x: 280, y: 176, r: 8, speed: 1.3, phase: 0.2 }, { x: 612, y: 152, r: 7, speed: 1.7, phase: 2.1 },
+    { x: 238, y: 446, r: 7, speed: 1.5, phase: 4.0 }, { x: 548, y: 592, r: 8, speed: 1.2, phase: 5.2 },
+    { x: 730, y: 458, r: 6, speed: 1.9, phase: 1.2 }, { x: 402, y: 238, r: 6, speed: 1.6, phase: 3.3 }
+  ];
+  let fxGlowSprite = null;
+  function makeFxGlowSprite() {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128;
+    const x = cv.getContext('2d'); const g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, 'rgba(255,246,225,1)'); g.addColorStop(0.22, 'rgba(255,213,156,.62)'); g.addColorStop(0.55, 'rgba(255,183,112,.17)'); g.addColorStop(1, 'rgba(255,180,110,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 128, 128); return cv;
+  }
   const snowCtx = snowGlobeSnow ? snowGlobeSnow.getContext('2d') : null;
   function initSnowFlakes() {
     let seed = 3101; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
     snowFlakes = [];
-    for (let i = 0; i < 112; i++) {
+    const count = 142;
+    for (let i = 0; i < count; i++) {
       const ang = rng() * Math.PI * 2, rr = Math.sqrt(rng()) * GLOBE_R * 0.78;
-      const bokeh = rng() < 0.1;
+      const bokeh = rng() < 0.11;
+      const deep = rng() < 0.35;
       snowFlakes.push({
-        x: GLOBE_CX + Math.cos(ang) * rr, y: GLOBE_CY - GLOBE_R * 0.82 + rng() * GLOBE_R * 1.55,
-        vx: 0, vy: 8 + rng() * 24, r: (1.5 + rng() * 3.6) * (bokeh ? 2.1 : 1),
-        a: (0.28 + rng() * 0.58) * (bokeh ? 0.36 : 1), phase: rng() * 6.28, bokeh
+        x: GLOBE_CX + Math.cos(ang) * rr, y: GLOBE_CY - GLOBE_R * 0.84 + rng() * GLOBE_R * 1.6,
+        vx: 0, vy: 7 + rng() * 24, r: (deep ? 1.25 + rng() * 1.7 : 1.7 + rng() * 3.5) * (bokeh ? 2.2 : 1),
+        a: ((deep ? 0.22 + rng() * 0.26 : 0.36 + rng() * 0.52)) * (bokeh ? 0.34 : 1), phase: rng() * 6.28, bokeh, deep
       });
     }
   }
@@ -2094,6 +2119,24 @@
       }
       c.globalAlpha = f.a; c.fillStyle = f.bokeh ? '#dcefff' : '#f8fdff';
       c.beginPath(); c.arc(f.x, f.y, f.r, 0, 6.283); c.fill();
+    }
+    // warm fairy lights breathe & twinkle, keeping the photographic base image
+    if (!fxGlowSprite) fxGlowSprite = makeFxGlowSprite();
+    c.globalAlpha = 1;
+    c.globalCompositeOperation = 'lighter';
+    for (const l of GLOBE_LIGHTS) {
+      const tw = 0.72 + 0.28 * Math.sin(t * l.speed + l.phase) + 0.08 * Math.sin(t * l.speed * 2.7 + l.phase * 2);
+      c.globalAlpha = Math.max(0, Math.min(1, l.a * tw));
+      c.drawImage(fxGlowSprite, l.x - l.r, l.y - l.r, l.r * 2, l.r * 2);
+    }
+    // tiny ice glints inside the glass
+    for (const s of GLOBE_SPARKS) {
+      const tw = Math.sin(t * s.speed + s.phase);
+      if (tw <= 0.2) continue;
+      const a = (tw - 0.2) / 0.8;
+      c.globalAlpha = a * 0.5; c.strokeStyle = '#eaf7ff'; c.lineWidth = 1.2;
+      c.beginPath(); c.moveTo(s.x - s.r * a, s.y); c.lineTo(s.x + s.r * a, s.y); c.moveTo(s.x, s.y - s.r * a); c.lineTo(s.x, s.y + s.r * a); c.stroke();
+      c.globalAlpha = a * 0.26; c.drawImage(fxGlowSprite, s.x - s.r * 1.5, s.y - s.r * 1.5, s.r * 3, s.r * 3);
     }
     c.restore();
   }
