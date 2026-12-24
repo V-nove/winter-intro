@@ -2050,22 +2050,24 @@
   const GLOBE_STAMP_LABELS = ['初', '剧', '唱', '照', '道', '屋', '台', '帐'];
   let snowGlobeShakeAnim = null;
   let snowRaf = 0, snowLast = 0, snowFlakes = [], snowSwirlUntil = 0, snowSwirlDir = 1;
-  const GLOBE_CX = 469, GLOBE_CY = 383, GLOBE_R = 343;
+  const GLOBE_CX = 451, GLOBE_CY = 375, GLOBE_R = 285;
   const GLOBE_LIGHTS = [
-    { x: 552, y: 454, r: 108, a: 0.16, speed: 1.35, phase: 0.0 },
-    { x: 650, y: 361, r: 34, a: 0.22, speed: 2.3, phase: 1.1 },
-    { x: 633, y: 420, r: 30, a: 0.2, speed: 2.8, phase: 2.4 },
-    { x: 691, y: 445, r: 32, a: 0.2, speed: 2.1, phase: 0.7 },
-    { x: 444, y: 455, r: 30, a: 0.18, speed: 2.5, phase: 3.0 },
-    { x: 395, y: 433, r: 27, a: 0.18, speed: 1.9, phase: 4.2 },
-    { x: 365, y: 474, r: 25, a: 0.16, speed: 2.6, phase: 5.1 },
-    { x: 684, y: 407, r: 26, a: 0.18, speed: 2.2, phase: 1.7 },
-    { x: 653, y: 303, r: 28, a: 0.2, speed: 2.0, phase: 3.6 }
+    { x: 539, y: 350, r: 83, a: 0.1, speed: 1.3, phase: 0.0 },
+    { x: 491, y: 439, r: 57, a: 0.16, speed: 2.2, phase: 1.2 },
+    { x: 552, y: 405, r: 75, a: 0.13, speed: 1.7, phase: 2.4 },
+    { x: 599, y: 485, r: 53, a: 0.14, speed: 2.5, phase: 0.6 },
+    { x: 405, y: 476, r: 48, a: 0.16, speed: 1.6, phase: 3.1 },
+    { x: 554, y: 317, r: 70, a: 0.14, speed: 2.0, phase: 4.1 },
+    { x: 541, y: 249, r: 62, a: 0.14, speed: 2.3, phase: 5.0 },
+    { x: 555, y: 446, r: 53, a: 0.14, speed: 1.9, phase: 0.9 },
+    { x: 669, y: 388, r: 48, a: 0.12, speed: 2.1, phase: 2.7 },
+    { x: 345, y: 444, r: 37, a: 0.14, speed: 2.7, phase: 3.9 },
+    { x: 539, y: 207, r: 48, a: 0.16, speed: 1.5, phase: 1.8 },
   ];
   const GLOBE_SPARKS = [
-    { x: 280, y: 176, r: 8, speed: 1.3, phase: 0.2 }, { x: 612, y: 152, r: 7, speed: 1.7, phase: 2.1 },
-    { x: 238, y: 446, r: 7, speed: 1.5, phase: 4.0 }, { x: 548, y: 592, r: 8, speed: 1.2, phase: 5.2 },
-    { x: 730, y: 458, r: 6, speed: 1.9, phase: 1.2 }, { x: 402, y: 238, r: 6, speed: 1.6, phase: 3.3 }
+    { x: 328, y: 238, r: 7, speed: 1.3, phase: 0.2 }, { x: 568, y: 214, r: 6, speed: 1.7, phase: 2.1 },
+    { x: 604, y: 380, r: 6, speed: 1.5, phase: 4.0 }, { x: 414, y: 520, r: 7, speed: 1.2, phase: 5.2 },
+    { x: 532, y: 548, r: 5, speed: 1.9, phase: 1.2 }, { x: 300, y: 390, r: 5, speed: 1.6, phase: 3.3 }
   ];
   let fxGlowSprite = null;
   function makeFxGlowSprite() {
