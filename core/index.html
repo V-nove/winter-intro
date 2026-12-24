@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#04101a">
-  <meta name="description" content="雪国机芯 · 演化：写一条局部规则，撒一把雪，看雪国自己长下去。">
+  <meta name="description" content="雪国机芯 · 演化：一台六臂雪晶机芯，一片会按局部雪律自己生长的雪原。写规则、撒雪、听它发声。">
   <title>雪国机芯 · 演化 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="core.css?v=2">
-  <script type="module" src="core.js?v=2"></script>
+  <link rel="stylesheet" href="core.css?v=3">
+  <script type="module" src="core.js?v=3"></script>
 </head>
 <body>
   <div id="coreApp" class="core is-loading">
@@ -32,6 +32,7 @@
         <span class="brand__text"><b>WINTERLAND</b><i>雪国机芯 · 演化</i></span>
       </a>
       <div class="topbar__right">
+        <button id="soundToggle" class="topbar__btn topbar__sound" type="button" aria-pressed="false">听机芯</button>
         <button id="rulesToggle" class="topbar__btn" type="button" aria-expanded="false">雪律</button>
         <a class="topbar__old" href="../engine/">旧雪谱</a>
         <a class="topbar__back" href="../">雪国 <span>↗</span></a>

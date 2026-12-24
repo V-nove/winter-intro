@@ -71,6 +71,10 @@ let counts = { 1: 0, 2: 0, 3: 0 };
 let stateDirty = true;
 let glowDirty = true;
 let booted = false;
+let introStart = 0;
+const sectorEnergy = new Float32Array(6);
+let globalEnergy = 0;
+let lastFlipCells = [];
 
 function cloneRules(arr) { return arr.map(r => ({ s: r.s, n: r.n, o: r.o, c: r.c, t: r.t })); }
 function saveRule(r) { return { s: r.s, n: r.n, o: r.o, c: r.c, t: r.t }; }
@@ -97,6 +101,20 @@ function makeGlowTexture() {
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 
+function makeRingTexture() {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createRadialGradient(128, 128, 72, 128, 128, 127);
+  gr.addColorStop(0, 'rgba(255,255,255,0)');
+  gr.addColorStop(0.58, 'rgba(190,235,255,0)');
+  gr.addColorStop(0.79, 'rgba(190,235,255,.52)');
+  gr.addColorStop(0.88, 'rgba(255,232,196,.9)');
+  gr.addColorStop(0.94, 'rgba(190,235,255,.24)');
+  gr.addColorStop(1, 'rgba(190,235,255,0)');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+
 // ------------------------------------------------------------------ scene
 const canvas = $('#fieldCanvas');
 const app = $('#coreApp');
@@ -112,37 +130,167 @@ let baseShiftX = 1.25;
 const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x2b8ca6, transparent: true, opacity: 0.18, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
 halo.scale.setScalar(28); halo.position.set(0, 0, -4); scene.add(halo);
 
-const mandala = new THREE.Group();
-mandala.position.set(0, 0, -2.4);
-scene.add(mandala);
-{
-  const points = [];
-  const addLine = (a, b) => { points.push(a.clone(), b.clone()); };
-  for (let a = 0; a < 6; a++) {
-    const ang = a * Math.PI / 3 + Math.PI / 6;
-    const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
-    addLine(dir.clone().multiplyScalar(0.8), dir.clone().multiplyScalar(10.8));
-    for (const br of [3.1, 5.0, 6.9, 8.8]) {
-      const base = dir.clone().multiplyScalar(br);
-      for (const side of [-1, 1]) {
-        const ba = ang + side * Math.PI / 3;
-        const bdir = new THREE.Vector3(Math.cos(ba), Math.sin(ba), 0);
-        addLine(base, base.clone().add(bdir.clone().multiplyScalar(1.65 - br * 0.075)));
-      }
+// ---------------------------------------------------------------- the machine behind the lens
+// six arms, a crystal heart, orbital rings; all of it is driven by what the automaton does
+const machine = new THREE.Group();
+machine.position.set(0, 0, -2.35);
+scene.add(machine);
+
+// rim of the crystal lens that holds the living field
+const lensRim = new THREE.Group();
+scene.add(lensRim);
+for (let k = 0; k < 2; k++) {
+  const pts = [];
+  const f = 1 - k * 0.05;
+  for (let i = 0; i <= 200; i++) {
+    const th = i / 200 * Math.PI * 2;
+    pts.push(new THREE.Vector3(Math.cos(th) * FIELD_W * 0.5 * f, Math.sin(th) * FIELD_H * 0.5 * f, -0.28 - k * 0.05));
+  }
+  const g = new THREE.BufferGeometry().setFromPoints(pts);
+  const m = new THREE.LineBasicMaterial({ color: k ? 0xffd29a : 0x8ad5f3, transparent: true, opacity: k ? 0.2 : 0.32, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  const line = new THREE.LineLoop(g, m); line.renderOrder = 1; lensRim.add(line);
+}
+
+const shockwaveMat = new THREE.MeshBasicMaterial({ map: makeRingTexture(), color: 0xcdeeff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+const shockwave = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), shockwaveMat);
+shockwave.position.set(0, 0, 0.35); shockwave.visible = false; shockwave.renderOrder = 5; scene.add(shockwave);
+let shockT = 0;
+function fireShock() { shockT = 1; }
+
+// crystal heart
+const heartMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 } },
+  vertexShader: `
+    varying vec3 vN; varying vec3 vV;
+    void main() {
+      vN = normalize(normalMatrix * normal);
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    uniform float uTime; uniform float uEnergy;
+    varying vec3 vN; varying vec3 vV;
+    void main() {
+      float fres = pow(1.0 - clamp(dot(normalize(vN), normalize(vV)), 0.0, 1.0), 2.1);
+      vec3 cool = vec3(0.36, 0.72, 0.96);
+      vec3 warm = vec3(1.0, 0.82, 0.56);
+      vec3 col = mix(cool, warm, 0.42 + 0.25 * sin(uTime * 0.65));
+      float glow = 0.07 + fres * 0.82 + uEnergy * 0.28;
+      gl_FragColor = vec4(col * glow, 0.8);
+    }
+  `,
+  transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending
+});
+const heart = new THREE.Group();
+heart.position.set(0, 0, 0.15);
+machine.add(heart);
+const heartGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd39a, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+heartGlow.scale.setScalar(4.4); heartGlow.position.z = -0.4; heartGlow.renderOrder = 1; heart.add(heartGlow);
+const heartOuter = new THREE.Mesh(new THREE.IcosahedronGeometry(0.76, 1), heartMat); heartOuter.renderOrder = 1; heart.add(heartOuter);
+const heartInner = new THREE.Mesh(new THREE.OctahedronGeometry(0.34, 0), new THREE.MeshBasicMaterial({ color: 0xffe2b8, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false })); heartInner.renderOrder = 1; heart.add(heartInner);
+
+const octaGeo = new THREE.OctahedronGeometry(1, 0);
+const arms = [];
+const ringObjs = [];
+for (let a = 0; a < 6; a++) {
+  const baseAngle = a * Math.PI / 3 + Math.PI / 6;
+  const group = new THREE.Group();
+  group.rotation.z = baseAngle;
+  machine.add(group);
+  const linePoints = [];
+  const shardXf = [];
+  const tipPoints = [];
+  const segs = [];
+  const addSeg = (ax, ay, bx, by, z, width = 1) => {
+    linePoints.push(new THREE.Vector3(ax, ay, z), new THREE.Vector3(bx, by, z));
+    segs.push({ ax, ay, bx, by, z, width });
+  };
+  const addDots = (x, y, z) => tipPoints.push(x, y, z);
+  const dir = (ang, len) => new THREE.Vector2(Math.cos(ang) * len, Math.sin(ang) * len);
+
+  // main shaft (local +X)
+  addSeg(0.95, 0, 10.4, 0, 0);
+  addDots(10.4, 0, 0.05);
+  for (const r of [2.1, 3.3, 4.5, 5.7, 6.9, 8.1, 9.2]) {
+    const base = new THREE.Vector2(r, 0);
+    const len = 2.0 - r * 0.095;
+    for (const side of [-1, 1]) {
+      const ang = side * Math.PI / 3;
+      const tip = base.clone().add(dir(ang, len));
+      addSeg(base.x, base.y, tip.x, tip.y, 0);
+      addDots(tip.x, tip.y, 0);
+      // one fine sub-branch at 60% along each branch
+      const mid = base.clone().add(dir(ang, len * 0.58));
+      const subAng = ang + side * Math.PI / 3.4;
+      const sub = mid.clone().add(dir(subAng, len * 0.4));
+      addSeg(mid.x, mid.y, sub.x, sub.y, 0);
+      addDots(sub.x, sub.y, 0);
     }
   }
-  const lg = new THREE.BufferGeometry().setFromPoints(points);
-  const lm = new THREE.LineBasicMaterial({ color: 0x7dc7e6, transparent: true, opacity: 0.2, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
-  mandala.add(new THREE.LineSegments(lg, lm));
-  for (let i = 0; i < 3; i++) {
-    const pts = [];
-    const rad = 12.2 + i * 1.5;
-    for (let a = 0; a <= 120; a++) { const ang = a / 120 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(ang) * rad, Math.sin(ang) * rad, 0)); }
-    const rg = new THREE.BufferGeometry().setFromPoints(pts);
-    const ring = new THREE.Line(rg, new THREE.LineBasicMaterial({ color: i === 1 ? 0xffca8a : 0x86c9e6, transparent: true, opacity: 0.14, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
-    ring.rotation.x = 0.9 + i * 0.22; ring.rotation.y = 0.3 + i * 0.2;
-    mandala.add(ring);
+  // instanced ice shards along all segments
+  const addShards = (sg, n) => {
+    const dx = sg.bx - sg.ax, dy = sg.by - sg.ay, len = Math.hypot(dx, dy), ang = Math.atan2(dy, dx);
+    for (let k = 0; k < n; k++) {
+      const f = (k + 0.5) / n;
+      const p = new THREE.Vector3(sg.ax + dx * f, sg.ay + dy * f, sg.z + (Math.random() - 0.5) * 0.22);
+      const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, ang + (Math.random() - 0.5) * 0.24));
+      const sx = Math.max(0.12, Math.min(0.78, len / n * (0.48 + Math.random() * 0.18))) * (sg.width || 1);
+      const sy = (0.075 + Math.random() * 0.085) * (sg.width || 1);
+      const sz = (0.06 + Math.random() * 0.07) * (sg.width || 1);
+      shardXf.push({ p, q, s: new THREE.Vector3(sx, sy, sz) });
+    }
+  };
+  for (let k = 0; k < segs.length; k++) {
+    const sg = segs[k];
+    addShards(sg, k === 0 ? 18 : (Math.hypot(sg.bx - sg.ax, sg.by - sg.ay) > 1.2 ? 4 : 2));
   }
+  const lineMat = new THREE.LineBasicMaterial({ color: 0x9ddaf7, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePoints), lineMat); line.renderOrder = 1; group.add(line);
+  const shardMat = new THREE.MeshBasicMaterial({ color: 0xb5e7ff, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  const shards = new THREE.InstancedMesh(octaGeo, shardMat, shardXf.length);
+  const m4 = new THREE.Matrix4();
+  for (let k = 0; k < shardXf.length; k++) { const xf = shardXf[k]; m4.compose(xf.p, xf.q, xf.s); shards.setMatrixAt(k, m4); }
+  shards.instanceMatrix.needsUpdate = true; shards.renderOrder = 1; group.add(shards);
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.Float32BufferAttribute(tipPoints, 3));
+  const pMat = new THREE.PointsMaterial({ map: glowTex, color: 0xd7efff, size: 0.34, transparent: true, opacity: 0.86, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true });
+  const pts = new THREE.Points(pGeo, pMat); pts.renderOrder = 1; group.add(pts);
+  const flows = [];
+  for (let k = 0; k < 2; k++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: k ? 0xffd9a6 : 0xa9e6ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    spr.scale.setScalar(k ? 0.36 : 0.28); spr.position.set(2.2, 0, 0.35); spr.renderOrder = 1; group.add(spr); flows.push(spr);
+  }
+  arms.push({ group, baseAngle, lineMat, shardMat, pMat, flows, phase: Math.random() * 6.28, energy: 0 });
+}
+
+// orbital rings and their beads
+for (let i = 0; i < 4; i++) {
+  const radius = 8.55 + i * 1.05;
+  const pts = [];
+  for (let a = 0; a <= 180; a++) { const ang = a / 180 * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(ang) * radius, Math.sin(ang) * radius, 0)); }
+  const ringMat = new THREE.LineBasicMaterial({ color: i % 2 ? 0xffce96 : 0x82cfee, transparent: true, opacity: 0.13 + i * 0.012, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false });
+  const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), ringMat); line.renderOrder = 0;
+  const g = new THREE.Group(); g.position.set(0, 0, -0.2 - i * 0.02); g.rotation.x = 0.95 + i * 0.17; g.rotation.y = 0.22 + i * 0.18; g.add(line);
+  const beads = [];
+  for (let b = 0; b < 2; b++) {
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 2 ? 0xffd7a0 : 0x9ddeff, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false }));
+    spr.scale.setScalar(0.28 + b * 0.08); g.add(spr);
+    beads.push({ spr, angle: Math.random() * 6.28, speed: (i % 2 ? -1 : 1) * (0.1 + i * 0.025 + b * 0.02) });
+  }
+  machine.add(g);
+  ringObjs.push({ group: g, radius, beads, ringMat, baseX: g.rotation.x, baseY: g.rotation.y, phase: Math.random() * 6.28 });
+}
+
+// how each cell of the field maps to one of the six arms
+const cellSector = new Uint8Array(N);
+for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
+  const x = -FIELD_W / 2 + (c + 0.5) / COLS * FIELD_W;
+  const y = -FIELD_H / 2 + (r + 0.5) / ROWS * FIELD_H;
+  const ang = Math.atan2(y, x);
+  let sec = Math.floor(((ang - Math.PI / 6 + Math.PI * 2) % (Math.PI * 2)) / (Math.PI / 3));
+  cellSector[r * COLS + c] = sec % 6;
 }
 
 // dots of the automaton
@@ -190,7 +338,7 @@ const fieldVertex = `
     }
     gl_PointSize = clamp(size * uScale / max(8.0, -mv.z), uBloom > 0.5 ? 0.0 : 1.0, 64.0);
     vec2 uv = position.xy / vec2(uW, uH) + 0.5;
-    float edge = smoothstep(0.0, 0.09, min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y)));
+    float edge = smoothstep(1.035, 0.86, length((uv - 0.5) * 2.0));
     vColor = col;
     vPulse = 0.82 + 0.18 * sin(uTime * 1.7 + position.x * 0.65 + position.y * 0.85);
     float baseA = mix(mix(0.06, 0.95, live), mix(0.0, 0.24, live), uBloom);
@@ -266,12 +414,15 @@ function resize() {
 function fitCamera() {
   const w = window.innerWidth, h = window.innerHeight, aspect = w / Math.max(1, h);
   const mobile = w <= 900;
-  const needW = FIELD_W + (mobile ? 1.3 : 5.2);
+  const needW = FIELD_W + (mobile ? 2.0 : 4.8);
+  const needH = mobile ? 18 : 23.4;
   const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
-  camDist = Math.max(mobile ? 34 : 24, (needW / 2) / (Math.tan(halfFov) * aspect));
-  baseShiftX = mobile ? 0 : 1.15;
+  const distW = (needW / 2) / (Math.tan(halfFov) * aspect);
+  const distH = (needH / 2) / Math.tan(halfFov);
+  camDist = Math.max(mobile ? 34 : 24, distW, distH);
+  baseShiftX = mobile ? 0 : 0.85;
   camera.position.set(baseShiftX, 2.9, camDist);
-  camera.lookAt(baseShiftX, 0.15, 0);
+  camera.lookAt(baseShiftX, 0.15, -0.4);
 }
 window.addEventListener('resize', resize);
 
@@ -323,12 +474,22 @@ function tickSim() {
       if (out === 1) c1++; else if (out === 2) c2++; else if (out === 3) c3++;
     }
   }
-  for (let i = 0; i < N; i++) { const a = state[i], b = nextState[i]; if (a !== b) glow[i] = b === 0 ? 0.55 : 1.0; }
+  let flips = 0; lastFlipCells = [];
+  for (let i = 0; i < N; i++) {
+    const a = state[i], b = nextState[i];
+    if (a !== b) {
+      glow[i] = b === 0 ? 0.55 : 1.0; flips++;
+      const sec = cellSector[i]; sectorEnergy[sec] = Math.min(1.5, sectorEnergy[sec] + 0.0065);
+      if (lastFlipCells.length < 28) lastFlipCells.push(i);
+    }
+  }
   const tmp = state; state = nextState; nextState = tmp;
   generation++;
   counts = { 1: c1, 2: c2, 3: c3 };
+  globalEnergy = Math.min(1.5, globalEnergy + flips / N * 1.8);
   stateDirty = true; glowDirty = true;
   updateStats();
+  if (flips && audio.on) audio.onTick(lastFlipCells, flips);
 }
 function countNow() {
   let c1 = 0, c2 = 0, c3 = 0;
@@ -363,6 +524,8 @@ function cellFromEvent(e) {
   raycaster.setFromCamera(ndc, camera);
   const p = raycaster.ray.intersectPlane(planeZ, hitPoint);
   if (!p) return null;
+  const epx = p.x / (FIELD_W * 0.5), epy = p.y / (FIELD_H * 0.5);
+  if (epx * epx + epy * epy > 0.965) return null;
   const c = Math.floor((p.x + FIELD_W / 2) / FIELD_W * COLS);
   const r = Math.floor((p.y + FIELD_H / 2) / FIELD_H * ROWS);
   if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return null;
@@ -474,8 +637,7 @@ function applyPreset(key, opts = {}) {
   const p = PRESETS[key]; if (!p) return;
   rules = cloneRules(p.rules);
   randomizeSeed(p.seedType);
-  running = true; updateRunUI();
-  renderRules();
+  running = true; updateRunUI(); renderRules(); fireShock();
   if (!opts.silent) showToast(`已换上「${p.label}」。改任意一格，它就是你的律。`, 2800);
 }
 function updateBrushUI() {
@@ -540,6 +702,122 @@ function loadFromHash() {
   } catch (e) { return false; }
 }
 
+function updateMachine(dt, t) {
+  const total = Math.min(1.25, globalEnergy);
+  const breath = 0.5 + 0.5 * Math.sin(t * 1.25);
+  heartMat.uniforms.uTime.value = t;
+  heartMat.uniforms.uEnergy.value = total;
+  heartOuter.rotation.y = t * 0.2; heartOuter.rotation.x = Math.sin(t * 0.18) * 0.22;
+  heartInner.rotation.y = -t * 0.34; heartInner.rotation.x = t * 0.2;
+  heart.scale.setScalar(1 + 0.055 * Math.sin(t * 1.45) + total * 0.13);
+  heartGlow.material.opacity = 0.2 + 0.07 * breath + total * 0.17;
+
+  for (let i = 0; i < arms.length; i++) {
+    const arm = arms[i], e = sectorEnergy[i];
+    arm.group.rotation.z = arm.baseAngle + Math.sin(t * 0.16 + arm.phase) * 0.011 + e * 0.026;
+    arm.group.position.z = e * 0.32;
+    arm.lineMat.opacity = 0.24 + e * 0.22;
+    arm.shardMat.opacity = 0.28 + e * 0.2;
+    arm.pMat.opacity = 0.6 + e * 0.25;
+    for (let k = 0; k < arm.flows.length; k++) {
+      const spr = arm.flows[k];
+      spr.material.opacity = Math.max(0, Math.min(0.9, e * 1.4 - 0.08));
+      const rr = 1.6 + ((t * (1.5 + k * 0.43) + arm.phase + k * 0.37) % 1) * 8.4;
+      spr.position.set(rr, 0, 0.32);
+    }
+  }
+  const spin = 0.8 + total * 1.9;
+  for (let i = 0; i < ringObjs.length; i++) {
+    const ring = ringObjs[i];
+    ring.group.rotation.z += dt * (0.045 + i * 0.009) * spin;
+    ring.group.rotation.x = ring.baseX + Math.sin(t * 0.11 + ring.phase) * 0.055;
+    ring.group.rotation.y = ring.baseY + Math.cos(t * 0.09 + ring.phase) * 0.04;
+    ring.ringMat.opacity = 0.1 + total * 0.14 + i * 0.008;
+    for (let k = 0; k < ring.beads.length; k++) {
+      const b = ring.beads[k]; const ang = b.angle + t * b.speed * (1 + total * 1.5);
+      b.spr.position.set(Math.cos(ang) * ring.radius, Math.sin(ang) * ring.radius, 0.07);
+      b.spr.material.opacity = 0.38 + 0.26 * (0.5 + 0.5 * Math.sin(t * 1.2 + k * 2.1 + i));
+    }
+  }
+  halo.material.opacity = 0.15 + 0.03 * Math.sin(t * 0.4) + total * 0.06;
+}
+
+// ------------------------------------------------------------------ living sound
+const audio = (() => {
+  let ctx = null, master = null, delay = null, feedback = null;
+  let on = false, lastNote = 0;
+  const SCALE = [293.66, 329.63, 369.99, 440.0, 493.88, 587.33, 659.25, 739.99, 880.0];
+
+  function build() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = 0.0001; master.connect(ctx.destination);
+    // icy echo farm
+    delay = ctx.createDelay(1.4); delay.delayTime.value = 0.42;
+    feedback = ctx.createGain(); feedback.gain.value = 0.3;
+    const damp = ctx.createBiquadFilter(); damp.type = 'lowpass'; damp.frequency.value = 1900;
+    delay.connect(damp); damp.connect(feedback); feedback.connect(delay); delay.connect(master);
+
+    // low, slow breath of the machine
+    const droneGain = ctx.createGain(); droneGain.gain.value = 0.052;
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 430; lp.Q.value = 0.7;
+    lp.connect(droneGain); droneGain.connect(master);
+    [55, 82.41, 110, 146.83].forEach((f, i) => {
+      const o = ctx.createOscillator(); o.type = i % 2 ? 'sine' : 'triangle'; o.frequency.value = f; o.detune.value = (i - 1.5) * 3;
+      const g = ctx.createGain(); g.gain.value = i === 0 ? 0.62 : 0.3;
+      o.connect(g); g.connect(lp); o.start();
+    });
+    const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+    const lg = ctx.createGain(); lg.gain.value = 110; lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+  }
+
+  function chime(freq, vel = 0.05, pan = 0) {
+    if (!ctx || !on) return;
+    const now = ctx.currentTime;
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = freq;
+    const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = freq * 2.006;
+    const g = ctx.createGain(), g2 = ctx.createGain();
+    g.gain.setValueAtTime(0.0001, now); g.gain.exponentialRampToValueAtTime(vel, now + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, now + 1.9);
+    g2.gain.setValueAtTime(0.0001, now); g2.gain.exponentialRampToValueAtTime(vel * 0.26, now + 0.012); g2.gain.exponentialRampToValueAtTime(0.0001, now + 1.05);
+    o.connect(g); o2.connect(g2);
+    if (ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan));
+      g.connect(p); g2.connect(p); p.connect(master); p.connect(delay);
+    } else { g.connect(master); g2.connect(master); g.connect(delay); }
+    o.start(now); o2.start(now); o.stop(now + 2.05); o2.stop(now + 1.2);
+  }
+
+  function onTick(cells, flips) {
+    if (!ctx || !on || !cells.length) return;
+    const now = performance.now();
+    if (now - lastNote < 180) return;
+    lastNote = now;
+    const pick = cells[Math.floor(Math.random() * cells.length)];
+    const c = pick % COLS, r = Math.floor(pick / COLS), sec = cellSector[pick];
+    let freq = SCALE[(sec * 2 + (r % 3)) % SCALE.length];
+    if (Math.random() < 0.34) freq *= 0.5;
+    chime(freq, Math.min(0.082, 0.026 + flips / N * 0.48), (c / COLS - 0.5) * 1.15);
+    if (flips > 700 && Math.random() < 0.32) {
+      const f2 = freq * 1.5, p2 = (0.5 - c / COLS) * 0.8;
+      setTimeout(() => { if (on) chime(f2, 0.026, p2); }, 150);
+    }
+  }
+
+  function setOn(v) {
+    if (!ctx) build();
+    if (!ctx) return false;
+    on = v;
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+    master.gain.cancelScheduledValues(ctx.currentTime);
+    master.gain.setTargetAtTime(on ? 0.15 : 0.0001, ctx.currentTime, 0.45);
+    return on;
+  }
+  function toggle() { return setOn(!on); }
+  return { toggle, onTick, chime, get on() { return on; } };
+})();
+
 // ------------------------------------------------------------------ animation
 let lastTime = performance.now();
 let raf = 0;
@@ -568,16 +846,32 @@ function animate(now) {
     geo.attributes.aState.needsUpdate = true; stateDirty = false;
   }
 
-  // camera drift
-  camera.position.x = baseShiftX + Math.sin(t * 0.055) * 0.22;
-  camera.position.y = 2.9 + Math.sin(t * 0.043) * 0.1;
-  camera.position.z = camDist + Math.cos(t * 0.05) * 0.28;
-  camera.lookAt(baseShiftX, 0.15, 0);
+  // machine energies follow what the automaton just did
+  for (let i = 0; i < 6; i++) {
+    sectorEnergy[i] *= Math.exp(-dt * 2.5); if (sectorEnergy[i] < 0.002) sectorEnergy[i] = 0;
+  }
+  globalEnergy *= Math.exp(-dt * 2.15); if (globalEnergy < 0.002) globalEnergy = 0;
+  updateMachine(dt, t);
+
+  // a soft expansion ring whenever the machine is woken or a new law is loaded
+  if (shockT > 0) {
+    shockT = Math.max(0, shockT - dt * 0.62);
+    const p = 1 - shockT;
+    shockwave.visible = true;
+    shockwave.scale.setScalar(1.2 + p * 25);
+    shockwaveMat.opacity = shockT * shockT * 0.55;
+  } else shockwave.visible = false;
+
+  // camera: a slow orbit, plus a short wake-up pull-back on entry
+  const sinceIntro = introStart ? (now - introStart) / 1000 : 99;
+  const introE = Math.max(0, 1 - sinceIntro / 4.6); const ie = introE * introE;
+  camera.position.x = baseShiftX + Math.sin(t * 0.05) * (0.34 - ie * 0.18);
+  camera.position.y = 2.9 + ie * 1.05 + Math.sin(t * 0.043) * 0.08;
+  camera.position.z = camDist + ie * 5.6 + Math.cos(t * 0.05) * 0.28;
+  camera.lookAt(baseShiftX, 0.12 - ie * 0.1, -0.4);
   const scale = (window.innerHeight / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2))) * 0.43;
   fieldMat.uniforms.uTime.value = t; bloomMat.uniforms.uTime.value = t;
   fieldMat.uniforms.uScale.value = scale; bloomMat.uniforms.uScale.value = scale;
-  mandala.rotation.z += dt * 0.024;
-  halo.material.opacity = 0.17 + 0.025 * Math.sin(t * 0.4);
 
   // snow
   const sp = snow.geo.attributes.position.array;
@@ -643,6 +937,14 @@ function bindUI() {
     rules.push({ s: 1, n: 2, o: 'ge', c: 1, t: 2 });
     renderRules();
   });
+  const soundBtn = $('#soundToggle');
+  if (soundBtn) soundBtn.addEventListener('click', () => {
+    const on = audio.toggle();
+    soundBtn.classList.toggle('is-on', on);
+    soundBtn.textContent = on ? '声音 · 开' : '听机芯';
+    soundBtn.setAttribute('aria-pressed', String(!!on));
+    if (on) showToast('机芯醒了。你写下的雪律，现在会发声。', 2600);
+  });
   $('#rulesToggle').addEventListener('click', () => {
     const open = app.classList.toggle('is-rules-open');
     updateRulesToggle(open);
@@ -650,7 +952,7 @@ function bindUI() {
   $('#rulesClose').addEventListener('click', () => { app.classList.remove('is-rules-open'); updateRulesToggle(false); });
 }
 function updateRulesToggle(open) {
-  const b = $('#rulesToggle'); if (b) { b.setAttribute('aria-expanded', String(!!open)); b.classList.toggle('is-on', !!open); }
+  const b = $('#rulesToggle'); if (b) { b.setAttribute('aria-expanded', String(!!open)); b.classList.toggle('is-on', !!open); b.textContent = open ? '收起雪律' : '雪律'; }
 }
 function boot() {
   bindUI(); resize(); updateBrushUI(); updateRunUI(); renderRules();
@@ -658,8 +960,10 @@ function boot() {
   try { loaded = loadFromHash(); } catch (e) { loaded = false; }
   if (!loaded) { rules = cloneRules(PRESETS.grow.rules); randomizeSeed('grow'); }
   running = true; updateRunUI(); renderRules(); updateStats();
-  if (window.innerWidth > 900) { app.classList.add('is-rules-open'); updateRulesToggle(true); } else updateRulesToggle(false);
+  app.classList.remove('is-rules-open'); updateRulesToggle(false);
   app.classList.remove('is-loading'); requestAnimationFrame(() => app.classList.add('is-ready'));
+  introStart = performance.now();
+  sectorEnergy.fill(0.7); globalEnergy = 0.9; fireShock();
   const bootEl = $('#boot'); if (bootEl) setTimeout(() => bootEl.classList.add('is-gone'), 500);
   requestAnimationFrame(animate);
   window.__coreDebug = {
