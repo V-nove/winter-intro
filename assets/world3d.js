@@ -1815,7 +1815,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     }
     // ---------- Santa sleigh: one Blender-built 3D GLB in the live Three.js scene + sparkle trail ----------
     const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
-    g.scale.setScalar(1.50);
+    g.scale.setScalar(0.88);
     const sRim = new THREE.DirectionalLight(0xb8d7f2, 2.2);
     sRim.position.set(-3, 4, -4); g.add(sRim);
     const sRimTarget = new THREE.Object3D(); g.add(sRimTarget); sRim.target = sRimTarget;
@@ -1855,7 +1855,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
           // relaxed_canter is baked with a real 1.6 stride/sec cycle (61 sampled keys).
           // Only the sleigh / Santa secondary clips are slowed to float with it.
           let slow = 1.0;
-          if (clip.name.indexOf('SleighRoot') === 0 || clip.name.indexOf('SantaRoot') === 0) slow = 0.476;
+          if (clip.name.indexOf('ai_fly') === 0) slow = 0.60;              // relaxed ~0.8 stride/sec
+          else if (clip.name.indexOf('SleighRoot') === 0 || clip.name.indexOf('SantaRoot') === 0) slow = 0.286;
           action.timeScale = slow;
           action.play();
         });
@@ -1939,8 +1940,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       m.flare.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE * pulse);
     }
     // ---------- NORAD-style flyover: real-time 3D group, moving through the scene + particle trail ----------
-    let sPhase = (t - 4) % 40; if (sPhase < 0) sPhase += 40;
-    const sFlying = sPhase < 18 && santaGroup && santaGroup.userData.loaded;
+    let sPhase = (t - 4) % 46; if (sPhase < 0) sPhase += 46;
+    const sFlying = sPhase < 24 && santaGroup && santaGroup.userData.loaded;
     if (santaGroup) {
       santaGroup.visible = !!sFlying;
       if (sFlying && santaGroup.userData.mixer) {
@@ -1968,12 +1969,12 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       }
       const tr = santaGroup.userData.trail;
       if (sFlying) {
-        const sp = sPhase / 18;
+        const sp = sPhase / 24;
         const nx = 1.16 - sp * 2.32;
-        const ny = 0.60 + sp * 0.18 + Math.sin(sp * Math.PI * 2) * 0.008;
+        const ny = 0.60 + sp * 0.10 + Math.sin(sp * Math.PI * 2) * 0.006;
         const headPos = meteorScreenPoint(nx, ny, 66);
         santaGroup.position.copy(headPos);
-        santaGroup.position.y += Math.sin(t * 2.4) * 0.09;
+        santaGroup.position.y += Math.sin(t * 1.8) * 0.06;
         // Keep the silhouette in a fixed horizontal side profile (camera plane).
         // The old code tilted the whole group along the path slope, which made the
         // reindeer nose-up whenever the path gained height on Y.
