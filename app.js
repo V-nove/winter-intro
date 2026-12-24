@@ -1114,6 +1114,7 @@
   const tourOpen = $('#tourOpen');
   let touring = false;
   let tourIndex = 0;
+  let tourTimer = null;
 
   function updateTourCard() {
     if (!tourCard) return;
@@ -1142,20 +1143,28 @@
     touring = true; tourIndex = 0;
     tourWorldEl.classList.add('is-touring');
     tourCard.hidden = false;
-    updateTourCard(); selectPlace(tourIndex); worldApi.flyToPlace(tourIndex);
+    tourGo(0);
   }
   function stopTour(home = true) {
     if (!touring) return;
     touring = false;
+    window.clearTimeout(tourTimer); tourTimer = null;
     if (tourWorldEl) tourWorldEl.classList.remove('is-touring');
-    if (tourCard) tourCard.hidden = true;
+    if (tourCard) { tourCard.hidden = true; tourCard.classList.remove('is-auto'); }
     if (home && worldApi && typeof worldApi.flyHome === 'function') worldApi.flyHome();
   }
   function tourGo(index) {
     if (!touring) return;
     tourIndex = (index + TOTAL) % TOTAL;
     selectPlace(tourIndex); updateTourCard();
-    if (worldApi && typeof worldApi.flyToPlace === 'function') worldApi.flyToPlace(tourIndex);
+    if (worldApi && typeof worldApi.flyToPlace === 'function') worldApi.flyToPlace(tourIndex, 2800);
+    if (tourCard) {
+      tourCard.classList.remove('is-auto');
+      void tourCard.offsetWidth;
+      tourCard.classList.add('is-auto');
+    }
+    window.clearTimeout(tourTimer);
+    tourTimer = window.setTimeout(() => { if (touring) tourGo(tourIndex + 1); }, 5400);
   }
   const startTourBtn = $('#startTour');
   if (startTourBtn) startTourBtn.addEventListener('click', startTour);
@@ -1900,17 +1909,46 @@
         }
       }));
     }
+    const spiritCard = document.getElementById('snowSpiritCard');
+    const spiritMood = document.getElementById('snowSpiritMood');
+    const spiritSay = document.getElementById('snowSpiritSay');
+    let spiritSayTimer = 0;
+    function syncSpiritCard(state) {
+      if (!spiritMood) return;
+      if (state && typeof state.sleeping === 'boolean') spiritMood.textContent = state.sleeping ? '在打盹' : '在岛上闲逛';
+    }
+    function showSpiritSay(text) {
+      if (!spiritCard || !text) return;
+      spiritCard.hidden = false;
+      if (spiritSay) spiritSay.textContent = text;
+      window.clearTimeout(spiritSayTimer);
+      spiritSayTimer = window.setTimeout(() => { if (spiritSay) spiritSay.textContent = ''; }, 5600);
+    }
+    window.addEventListener('winter-spirit-state', (e) => syncSpiritCard(e.detail));
+    if (spiritCard) {
+      document.querySelectorAll('[data-spirit-action]').forEach((btn) => {
+        btn.addEventListener('click', () => runWithWorld((api) => { if (typeof api.spiritAction === 'function') api.spiritAction(btn.dataset.spiritAction); }));
+      });
+      const spiritMain = document.getElementById('snowSpiritMain');
+      if (spiritMain) spiritMain.addEventListener('click', () => runWithWorld((api) => { if (typeof api.spiritAction === 'function') api.spiritAction('pet'); }));
+    }
     const startWorld = () => {
-      import('./assets/world3d.js?v=76').then((mod) => {
+      import('./assets/world3d.js?v=78').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
         pins,
         onEgg: collectEgg,
+        onSpiritSay: showSpiritSay,
         onReady() { worldEl.classList.add('has-3d'); }
       });
       window.dispatchEvent(new Event('winter-world-ready'));
       applyMood(currentMood, false);
+      if (spiritCard) {
+        spiritCard.hidden = false;
+        syncSpiritCard(worldApi.spiritStatus ? worldApi.spiritStatus() : null);
+        window.setTimeout(() => { if (!document.querySelector('.world.is-touring')) showSpiritSay('今晚我也在守夜。'); }, 1600);
+      }
       }).catch((err) => {
         console.warn('3D island fallback:', err);
       });

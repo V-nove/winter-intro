@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=35">
-  <script src="app.js?v=80" defer></script>
+  <link rel="stylesheet" href="style.css?v=36">
+  <script src="app.js?v=82" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -98,6 +98,7 @@
     <section class="world" id="world" aria-labelledby="worldTitle">
       <div class="aurora" aria-hidden="true"></div>
       <div class="moon" aria-hidden="true"></div>
+      <div class="tour-vignette" aria-hidden="true"></div>
 <div class="world__scene" id="mapCanvasFallback">
 <svg class="island-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一座夜晚的雪国小岛：有码头、剧场、唱片店、相片馆、雪道、小屋、天文台和手帐屋">
   <defs>
@@ -426,6 +427,7 @@
         </div>
         <h2 class="tour-card__title" id="tourTitle" aria-live="polite"></h2>
         <p class="tour-card__desc" id="tourDesc"></p>
+        <span class="tour-progress" id="tourProgress" aria-hidden="true"></span>
         <div class="tour-card__actions">
           <button class="tour-btn tour-btn--ghost" id="tourExit" type="button">结束夜游</button>
           <span class="tour-card__spacer"></span>
@@ -433,6 +435,20 @@
           <button class="tour-btn tour-btn--ink" id="tourNext" type="button">下一站 →</button>
           <button class="tour-btn tour-btn--ghost" id="tourOpen" type="button">打开这里</button>
         </div>
+      </div>
+      <div class="snow-spirit-card" id="snowSpiritCard" hidden>
+        <div class="snow-spirit-card__row">
+          <button class="snow-spirit-card__head" id="snowSpiritMain" type="button" aria-label="摸摸雪团">
+            <span class="snow-spirit-card__orb" aria-hidden="true"></span>
+            <span><strong>雪团</strong><small id="snowSpiritMood">正在醒来…</small></span>
+          </button>
+          <div class="snow-spirit-card__buttons">
+            <button type="button" data-spirit-action="pet">摸摸</button>
+            <button type="button" data-spirit-action="cocoa">热可可</button>
+            <button type="button" data-spirit-action="wake">叫醒</button>
+          </div>
+        </div>
+        <p class="snow-spirit-card__say" id="snowSpiritSay" aria-live="polite"></p>
       </div>
       <div class="cam-tools" aria-label="视角控制">
         <button type="button" id="zoomIn" aria-label="拉近">＋</button>
