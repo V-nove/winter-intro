@@ -42,6 +42,27 @@ let toastTimer = 0;
 let localId = 'local:me';
 let localName = '雪客·LOCAL';
 let localSeq = 0;
+const SCORE_MAX = 6;
+const DEFAULT_STUDIO_ACTS = [
+  { text: '雪国在等你。', camera: 'wide', action: 'none', gate: 'time', duration: 4 },
+  { text: '点亮一盏灯。', camera: 'heart', action: 'brighten', gate: 'signal', duration: 4 },
+  { text: '所有灯，结成一片雪花。', camera: 'arms', action: 'gather', gate: 'time', duration: 6 }
+];
+const BUILTIN_SCORE = {
+  score_id: 'builtin:first-snow',
+  title: '初雪 · 一个人的放映',
+  author: '雪国旧谱',
+  acts: [
+    { text: '雪国睡着了。', camera: 'wide', action: 'none', gate: 'time', duration: 4 },
+    { text: '你来了。', camera: 'heart', action: 'brighten', gate: 'time', duration: 3 },
+    { text: '点亮一盏灯，雪就落下来。', camera: 'arms', action: 'snow', gate: 'signal', duration: 6 },
+    { text: '雪停在半空。', camera: 'sky', action: 'snow', gate: 'time', duration: 4 },
+    { text: '今夜，所有灯结成一片雪花。', camera: 'wide', action: 'gather', gate: 'time', duration: 6 }
+  ]
+};
+let film = { active: false, score: null, acts: [], index: 0, timer: 0, gate: 'time', ended: false, pending: null };
+let studio = { opened: false, loaded: false, loading: false, title: '未命名雪谱', acts: [], edit: 0, scoreId: null };
+let scoreList = [];
 
 function clampHue(v) { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(2, Math.round(n))) : 0; }
 function normalizeRule(raw) {
@@ -84,6 +105,24 @@ function ruleLines(rule) {
 }
 function hueName(i) { return ['暖金', '霜蓝', '雪粉'][clampHue(i)]; }
 function todayStr() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }); }
+
+function normalizeAct(raw) {
+  const a = raw && typeof raw === 'object' ? raw : {};
+  const camera = ['wide', 'heart', 'arms', 'sky'].includes(a.camera) ? a.camera : 'wide';
+  const action = ['none', 'lean', 'snow', 'brighten', 'pulse', 'gather'].includes(a.action) ? a.action : 'none';
+  const gate = a.gate === 'signal' ? 'signal' : 'time';
+  return {
+    text: Array.from(String(a.text || '').replace(/\n+/g, ' ').trim()).slice(0, 60).join(''),
+    camera, action, gate,
+    duration: Math.max(2, Math.min(30, Math.round(Number(a.duration) || 4)))
+  };
+}
+function normalizeActs(raw) { return Array.isArray(raw) ? raw.slice(0, SCORE_MAX).map(normalizeAct) : []; }
+function defaultNewAct() { return { text: '', camera: 'wide', action: 'none', gate: 'time', duration: 4 }; }
+function cameraLabel(c) { return { wide: '远景', heart: '推近机芯', arms: '六角冰晶', sky: '仰望雪夜' }[c] || '远景'; }
+function actActionLabel(a) { return { none: '只留字', lean: '万灯向心', snow: '落雪', brighten: '亮起来', pulse: '一声回响', gather: '结成雪花' }[a] || '只留字'; }
+function gateLabel(g) { return g === 'signal' ? '等观众点亮' : '停留几秒'; }
+function scoreLink(id) { const u = new URL(location.href); u.search = ''; u.hash = ''; u.searchParams.set('score', id); return u.toString(); }
 
 // ---------------------------------------------------------------- toast & sound
 
@@ -283,6 +322,10 @@ async function rpcCall(type, payload = {}) {
   if (type === 'world') res = await backend.db.rpc('snow_engine_world', {});
   else if (type === 'save') res = await backend.db.rpc('snow_engine_save', { p_rule: payload.rule || null, p_hue: payload.hue ?? null });
   else if (type === 'light') res = await backend.db.rpc('snow_engine_light', { p_rule: payload.rule || null, p_hue: payload.hue ?? null });
+  else if (type === 'score_mine') res = await backend.db.rpc('snow_score_mine', {});
+  else if (type === 'score_save') res = await backend.db.rpc('snow_score_save', { p_title: payload.title || '', p_acts: payload.acts || [] });
+  else if (type === 'score_get') res = await backend.db.rpc('snow_score_get', { p_score_id: payload.score_id });
+  else if (type === 'score_list') res = await backend.db.rpc('snow_score_list', {});
   else throw new Error('unknown op');
   if (res && res.error) throw res.error;
   return res ? res.data : null;
@@ -461,9 +504,9 @@ function onSignal(target) {
   } else {
     text += ' 雪国安静了一拍。';
   }
-  showToast(text, 5600);
+  if (!film.active) showToast(text, 5600);
   playSignalSound(target, reactions);
-  flashLawRows(reactions.map(r => r.sourceId));
+  if (!film.active) flashLawRows(reactions.map(r => r.sourceId));
 }
 
 function flashLawRows(ids) {
@@ -691,6 +734,304 @@ function previewCurrent() {
   }
 }
 
+
+// ---------------------------------------------------------------- snow scores: studio & interactive film
+
+async function openStudio() {
+  const el = $('#scoreStudio');
+  if (!el) return;
+  el.hidden = false; studio.opened = true;
+  if (!studio.loaded && !studio.loading) {
+    studio.loading = true;
+    let saved = null;
+    try { if (backend.mode !== 'offline') saved = await rpcCall('score_mine', {}); } catch (e) { console.warn(e); }
+    if (saved && saved.acts && Array.isArray(saved.acts) && saved.acts.length) {
+      studio.scoreId = saved.score_id || null;
+      studio.title = saved.title || '未命名雪谱';
+      studio.acts = normalizeActs(saved.acts);
+      studio.edit = 0;
+    } else {
+      studio.scoreId = null; studio.title = '未命名雪谱'; studio.acts = normalizeActs(DEFAULT_STUDIO_ACTS); studio.edit = 0;
+    }
+    studio.loaded = true; studio.loading = false;
+    if (backend.mode !== 'offline') refreshScoreGallery().catch(() => {});
+  }
+  renderStudio();
+}
+
+function closeStudio() {
+  const el = $('#scoreStudio'); if (el) el.hidden = true;
+  studio.opened = false;
+}
+
+async function refreshScoreGallery() {
+  try { const list = await rpcCall('score_list', {}); scoreList = Array.isArray(list) ? list : []; } catch (e) { scoreList = []; }
+  renderScoreGallery();
+}
+
+function renderStudio() {
+  const ti = $('#scoreTitleInput'); if (ti) ti.value = studio.title || '';
+  renderStudioActs(); renderStudioEditor(); renderScoreShare(); renderScoreGallery();
+}
+
+function renderStudioActs() {
+  const el = $('#studioActs'); if (!el) return;
+  el.textContent = '';
+  studio.acts.forEach((act, i) => {
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'studioAct' + (studio.edit === i ? ' is-on' : ''); b.dataset.actIndex = String(i);
+    const no = document.createElement('span'); no.className = 'studioAct__no'; no.textContent = String(i + 1).padStart(2, '0');
+    const wrap = document.createElement('span'); wrap.className = 'studioAct__text';
+    const title = document.createElement('b'); title.textContent = act.text || '（无字幕）';
+    const meta = document.createElement('small'); meta.textContent = `${cameraLabel(act.camera)} · ${actActionLabel(act.action)} · ${gateLabel(act.gate)}`;
+    wrap.append(title, meta); b.append(no, wrap); li.appendChild(b); el.appendChild(li);
+  });
+}
+
+function renderStudioEditor() {
+  const ed = $('#studioActEditor'); if (!ed) return;
+  const act = studio.acts[studio.edit];
+  if (!act) { ed.style.opacity = '.35'; return; }
+  ed.style.opacity = '1';
+  const text = $('#actTextInput'); if (text) text.value = act.text || '';
+  $$('#actCameraChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.cam === act.camera));
+  $$('#actActionChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.act === act.action));
+  $$('#actGateChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.gate === act.gate));
+  const sel = $('#actDurationSelect');
+  if (sel) {
+    if (!Array.from(sel.options).some(o => Number(o.value) === act.duration)) { const o = document.createElement('option'); o.value = String(act.duration); o.textContent = String(act.duration); sel.appendChild(o); }
+    sel.value = String(act.duration);
+    sel.disabled = act.gate === 'signal';
+  }
+  const dur = $('#actDurWrap'); if (dur) dur.style.opacity = act.gate === 'signal' ? '.38' : '1';
+}
+
+function renderScoreShare() {
+  const el = $('#scoreShare'); if (!el) return;
+  el.textContent = '';
+  if (studio.scoreId) {
+    const a = document.createElement('a'); a.href = scoreLink(studio.scoreId); a.textContent = '打开这条雪谱的链接'; a.target = '_blank'; a.rel = 'noopener';
+    const c = document.createElement('button'); c.type = 'button'; c.className = 'studioShare__copy'; c.textContent = '复制链接';
+    c.addEventListener('click', async () => { try { await navigator.clipboard.writeText(scoreLink(studio.scoreId)); showToast('链接已复制。', 2200); } catch (e) { showToast('复制失败，长按链接复制。', 2600); } });
+    el.append(document.createTextNode('已发布 · '), a, c);
+  } else {
+    el.textContent = '保存后会得到可分享的链接；别人点开就能看。';
+  }
+}
+
+function renderScoreGallery() {
+  const el = $('#scoreGalleryList'); if (!el) return;
+  el.textContent = '';
+  const add = (score) => {
+    if (!score) return;
+    const li = document.createElement('li');
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'studioGallery__item'; b.dataset.scoreId = score.score_id;
+    const title = document.createElement('b'); title.textContent = score.title || '未命名雪谱';
+    const small = document.createElement('small'); small.textContent = `${score.author || '雪国'} · ${score.act_count || (score.acts ? score.acts.length : 0)} 幕`;
+    b.append(title, small); li.appendChild(b); el.appendChild(li);
+  };
+  add(BUILTIN_SCORE);
+  for (const s of scoreList) add(s);
+}
+
+async function saveScore() {
+  if (studio.loading) return;
+  if (!studio.acts.length) { showToast('先加一幕再发布。', 2600); return; }
+  const title = Array.from(String(studio.title || '').trim()).slice(0, 30).join('') || '未命名雪谱';
+  studio.title = title;
+  if (backend.mode === 'offline') { showToast('离线状态只能试演，发布需要连上雪国。', 3200); return; }
+  try {
+    const res = await rpcCall('score_save', { title, acts: normalizeActs(studio.acts) });
+    if (!res || !res.score_id) throw new Error('empty score');
+    studio.scoreId = res.score_id; studio.title = res.title || title; studio.acts = normalizeActs(res.acts || studio.acts);
+    studio.loaded = true;
+    renderStudio(); refreshScoreGallery().catch(() => {});
+    showToast('雪谱刻进了雪国 · 已可分享。', 3000);
+  } catch (e) {
+    console.warn(e);
+    showToast('雪谱没有刻上，再试一次。', 3000);
+  }
+}
+
+function bindScoreAndFilm() {
+  $('#scoreStudioOpen').addEventListener('click', openStudio);
+  $('#studioClose').addEventListener('click', closeStudio);
+  $('#scoreTitleInput').addEventListener('input', (e) => { studio.title = Array.from(String(e.target.value)).slice(0, 30).join(''); });
+  $('#scoreAddAct').addEventListener('click', () => {
+    if (studio.acts.length >= SCORE_MAX) { showToast('一条雪谱最多六幕。', 2400); return; }
+    studio.acts.push(defaultNewAct()); studio.edit = studio.acts.length - 1; renderStudioActs(); renderStudioEditor();
+  });
+  $('#studioActs').addEventListener('click', (e) => {
+    const b = e.target.closest('.studioAct'); if (!b) return;
+    studio.edit = Math.max(0, Math.min(studio.acts.length - 1, Number(b.dataset.actIndex) || 0));
+    renderStudioActs(); renderStudioEditor();
+  });
+  $('#actTextInput').addEventListener('input', (e) => {
+    const a = studio.acts[studio.edit]; if (!a) return;
+    a.text = Array.from(String(e.target.value)).slice(0, 60).join('');
+    renderStudioActs();
+  });
+  $('#actCameraChips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return; const a = studio.acts[studio.edit]; if (!a) return;
+    a.camera = b.dataset.cam; renderStudioActs(); renderStudioEditor();
+  });
+  $('#actActionChips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return; const a = studio.acts[studio.edit]; if (!a) return;
+    a.action = b.dataset.act; renderStudioActs(); renderStudioEditor();
+  });
+  $('#actGateChips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return; const a = studio.acts[studio.edit]; if (!a) return;
+    a.gate = b.dataset.gate; renderStudioActs(); renderStudioEditor();
+  });
+  $('#actDurationSelect').addEventListener('change', (e) => {
+    const a = studio.acts[studio.edit]; if (!a) return;
+    a.duration = Math.max(2, Math.min(30, Number(e.target.value) || 4)); renderStudioEditor();
+  });
+  $('#actUp').addEventListener('click', () => {
+    const i = studio.edit; if (i <= 0) return;
+    [studio.acts[i - 1], studio.acts[i]] = [studio.acts[i], studio.acts[i - 1]]; studio.edit = i - 1; renderStudio();
+  });
+  $('#actDown').addEventListener('click', () => {
+    const i = studio.edit; if (i >= studio.acts.length - 1) return;
+    [studio.acts[i + 1], studio.acts[i]] = [studio.acts[i], studio.acts[i + 1]]; studio.edit = i + 1; renderStudio();
+  });
+  $('#actDelete').addEventListener('click', () => {
+    if (!studio.acts.length) return;
+    studio.acts.splice(studio.edit, 1); studio.edit = Math.max(0, Math.min(studio.edit, studio.acts.length - 1)); renderStudio();
+  });
+  $('#scorePlayDraft').addEventListener('click', () => {
+    if (!studio.acts.length) { showToast('先加一幕再试演。', 2400); return; }
+    startFilm({ title: studio.title || '未命名雪谱', author: myLamp ? myLamp.name : '你', acts: normalizeActs(studio.acts), mine: true });
+  });
+  $('#scoreSaveBtn').addEventListener('click', saveScore);
+  $('#scoreGalleryList').addEventListener('click', async (e) => {
+    const b = e.target.closest('.studioGallery__item'); if (!b) return;
+    const id = b.dataset.scoreId;
+    if (id === 'builtin:first-snow') { startFilm(BUILTIN_SCORE); return; }
+    try { const score = await rpcCall('score_get', { score_id: id }); if (score && score.acts && score.acts.length) startFilm(score); else showToast('这条雪谱没有找到。', 2400); }
+    catch (err) { console.warn(err); showToast('这条雪谱没有找到。', 2400); }
+  });
+  $('#filmStartBtn').addEventListener('click', () => { if (film.pending) startFilm(film.pending); });
+  $('#filmIntroClose').addEventListener('click', exitFilm);
+  $('#playExitBtn').addEventListener('click', exitFilm);
+  $('#playReplayBtn').addEventListener('click', () => { if (film.score) startFilm(film.score); });
+  $('#playLightBtn').addEventListener('click', filmLightNext);
+}
+
+function startFilm(raw, opts = {}) {
+  const acts = normalizeActs(raw && raw.acts);
+  if (!acts.length) { showToast('这条雪谱还没有幕。', 2600); return; }
+  closeStudio();
+  const intro = $('#filmIntro'); if (intro) intro.hidden = true;
+  film = { active: true, score: raw, acts, index: 0, timer: 0, gate: 'time', ended: false, pending: null };
+  const layer = $('#filmLayer'); if (layer) layer.hidden = false;
+  app.classList.add('is-playing');
+  const title = raw.title || '未命名雪谱';
+  const author = raw.author || (myLamp ? myLamp.name : '雪客');
+  const pt = $('#playScoreTitle'); if (pt) pt.textContent = `${title} · ${author}`;
+  const cap = $('#filmCaption'); if (cap) { cap.classList.remove('is-on'); cap.textContent = ''; }
+  ensureAudio();
+  scene.setCinematic(true);
+  runFilmAct(0);
+}
+
+function runFilmAct(i) {
+  window.clearTimeout(film.timer); film.timer = 0;
+  if (!film.active) return;
+  if (i >= film.acts.length) { endFilm(); return; }
+  film.index = i;
+  const act = film.acts[i]; film.gate = act.gate;
+  scene.setCameraPreset(act.camera || 'wide');
+  if (act.action && act.action !== 'none') scene.playDirection(act.action);
+  const cap = $('#filmCaption');
+  if (cap) {
+    cap.classList.remove('is-on'); cap.textContent = act.text || '';
+    if (act.text) { void cap.offsetWidth; cap.classList.add('is-on'); }
+  }
+  const prog = $('#playProgress'); if (prog) prog.textContent = `幕 ${i + 1} / ${film.acts.length}`;
+  const lightBtn = $('#playLightBtn'); const replay = $('#playReplayBtn'); const exit = $('#playExitBtn');
+  if (act.gate === 'signal') {
+    if (lightBtn) { lightBtn.hidden = false; lightBtn.disabled = false; lightBtn.textContent = '点亮一盏灯 · 继续'; }
+  } else {
+    if (lightBtn) lightBtn.hidden = true;
+    film.timer = window.setTimeout(() => { if (film.active) runFilmAct(film.index + 1); }, Math.max(2, act.duration || 4) * 1000);
+  }
+  if (replay) replay.hidden = false;
+  if (exit) { exit.hidden = false; exit.textContent = '退出放映'; }
+  if (audio.on) chime(261.63, 0, 1.5, 'sine', 0.018);
+}
+
+function endFilm() {
+  window.clearTimeout(film.timer); film.timer = 0; film.ended = true;
+  const cap = $('#filmCaption'); if (cap) { cap.textContent = '谢幕。'; cap.classList.add('is-on'); }
+  const prog = $('#playProgress'); if (prog) prog.textContent = '完';
+  const lightBtn = $('#playLightBtn'); if (lightBtn) lightBtn.hidden = true;
+  scene.setCameraPreset('wide');
+}
+
+function exitFilm() {
+  window.clearTimeout(film.timer); film.timer = 0;
+  film.active = false; film.pending = null; film.ended = false;
+  app.classList.remove('is-playing');
+  const layer = $('#filmLayer'); if (layer) layer.hidden = true;
+  const intro = $('#filmIntro'); if (intro) intro.hidden = true;
+  const cap = $('#filmCaption'); if (cap) { cap.classList.remove('is-on'); cap.textContent = ''; }
+  if (scene) { scene.setCinematic(false); scene.setCameraPreset('wide'); }
+}
+
+function showFilmIntro(score) {
+  if (!score || !score.acts || !score.acts.length) return;
+  film.pending = score;
+  const layer = $('#filmLayer'); if (layer) layer.hidden = false;
+  const intro = $('#filmIntro'); if (intro) intro.hidden = false;
+  const it = $('#filmIntroTitle'); if (it) it.textContent = score.title || '未命名雪谱';
+  const ia = $('#filmIntroAuthor'); if (ia) ia.textContent = score.author || '雪国';
+  app.classList.add('is-playing');
+  scene.setCinematic(true); scene.setCameraPreset('wide');
+}
+
+function maybeOpenSharedScore() {
+  let id = '';
+  try { id = new URLSearchParams(location.search).get('score') || ''; } catch (e) { /* ignore */ }
+  if (!id) return;
+  if (id === 'builtin:first-snow') { showFilmIntro(BUILTIN_SCORE); return; }
+  (async () => {
+    try { const score = await rpcCall('score_get', { score_id: id }); if (score && score.acts && score.acts.length) showFilmIntro(score); else showToast('这条雪谱没有找到。', 2600); }
+    catch (e) { console.warn(e); showToast('这条雪谱没有找到。', 2600); }
+  })();
+}
+
+async function filmLightNext() {
+  if (!film.active) return;
+  const act = film.acts[film.index];
+  if (!act || act.gate !== 'signal' || busy) return;
+  const btn = $('#playLightBtn'); if (btn) btn.disabled = true;
+  const rules = myRules.length ? myRules.map(r => normalizeRule(r)) : [normalizeRule(DEFAULT_RULE)];
+  let ok = false;
+  ensureAudio(); setBusy(true);
+  try {
+    if (backend.mode === 'offline') {
+      dirtyRule = false;
+      const next = offlineAction('light', rules, hueSel);
+      ingestWorld(next, { animate: true });
+      ok = true;
+    } else {
+      const next = await rpcCall('light', { rule: rules, hue: hueSel });
+      if (!next || !Array.isArray(next.lamps)) throw new Error('empty world');
+      dirtyRule = false;
+      ingestWorld(next, { animate: true });
+      ok = true;
+    }
+  } catch (e) {
+    console.warn(e); setSync('retry'); showToast('雪国没有听清，再试一次。', 2600);
+  } finally {
+    setBusy(false);
+    if (btn) btn.disabled = false;
+  }
+  if (ok && film.active && film.acts[film.index] && film.acts[film.index].gate === 'signal') runFilmAct(film.index + 1);
+}
+
 function startBoot() {
   if (startBoot.done) return;
   startBoot.done = true;
@@ -735,6 +1076,7 @@ function startBoot() {
   $('#previewBtn').addEventListener('click', previewCurrent);
   $('#removeRuleBtn').addEventListener('click', removeCurrentRule);
   $('#soundToggle').addEventListener('click', toggleSound);
+  bindScoreAndFilm();
 
   setBusy(false);
   applyRuleUI();
@@ -762,6 +1104,7 @@ function startBoot() {
     const intro = $('#intro');
     if (intro) window.setTimeout(() => { intro.classList.add('is-gone'); }, 620);
     if (!world) updateBootState('雪国暂时安静');
+    window.setTimeout(maybeOpenSharedScore, 900);
   })();
 }
 

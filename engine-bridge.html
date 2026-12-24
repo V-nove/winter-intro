@@ -68,6 +68,24 @@
             const r = await db.rpc('snow_engine_light', { p_rule: p.rule || null, p_hue: typeof p.hue === 'number' ? p.hue : null });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'score_mine') {
+            const r = await db.rpc('snow_score_mine', {});
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'score_save') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_score_save', { p_title: String(p.title || '').slice(0, 30), p_acts: Array.isArray(p.acts) ? p.acts : [] });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'score_get') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_score_get', { p_score_id: p.score_id });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'score_list') {
+            const r = await db.rpc('snow_score_list', {});
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }

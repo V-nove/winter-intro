@@ -7,8 +7,8 @@
   <meta name="description" content="雪国机芯：写下一条雪律，和所有来访者一起驱动同一片雪国。">
   <title>雪国机芯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="engine.css?v=3">
-  <script type="module" src="engine.js?v=3"></script>
+  <link rel="stylesheet" href="engine.css?v=5">
+  <script type="module" src="engine.js?v=5"></script>
 </head>
 <body>
   <div id="app" class="engine is-loading">
@@ -33,6 +33,7 @@
       </a>
       <div class="topbar__right">
         <span class="topbar__meta">PROTOTYPE 01 · SHARED WORLD</span>
+        <button id="scoreStudioOpen" class="topbar__studio" type="button" title="编写一段串联的雪律演出">写雪谱</button>
         <button id="soundToggle" class="soundToggle" type="button" aria-pressed="false" title="开启或关闭雪声">声</button>
         <a class="topbar__back" href="../">回到雪国 <span>↗</span></a>
       </div>
@@ -127,6 +128,110 @@
       </header>
       <ul class="lawList" id="lawList"></ul>
     </section>
+
+    <section class="studio" id="scoreStudio" aria-label="雪谱导演台" hidden>
+      <div class="studio__panel">
+        <header class="studio__head">
+          <div>
+            <p class="micro">SNOW SCORE · INTERACTIVE FILM</p>
+            <h2>雪谱 · 导演台</h2>
+          </div>
+          <button class="studio__close" id="studioClose" type="button" aria-label="关闭导演台">×</button>
+        </header>
+        <div class="studio__body">
+          <div class="studio__left">
+            <label class="studio__label" for="scoreTitleInput">雪谱名</label>
+            <input id="scoreTitleInput" class="studioInput" type="text" maxlength="30" placeholder="给这场雪起个名字" autocomplete="off">
+            <div class="studio__listHead">
+              <span>幕 · 按顺序执行</span>
+              <button id="scoreAddAct" class="studioMiniBtn" type="button">＋ 加一幕</button>
+            </div>
+            <ol class="studioActs" id="studioActs"></ol>
+            <div class="studio__ctaRow">
+              <button id="scorePlayDraft" class="btn btn--ghost" type="button">试演整谱</button>
+              <button id="scoreSaveBtn" class="btn btn--light" type="button">保存并发布</button>
+            </div>
+            <div class="studioShare" id="scoreShare"></div>
+          </div>
+          <div class="studio__right">
+            <p class="micro">EDIT ACT</p>
+            <div class="studioActEditor" id="studioActEditor">
+              <label class="studio__label" for="actTextInput">这一幕的字幕</label>
+              <textarea id="actTextInput" class="studioInput" maxlength="60" rows="2" placeholder="这时屏幕上出现的一句话"></textarea>
+              <div class="studioField">
+                <span class="studio__label">镜头</span>
+                <div class="chips" id="actCameraChips">
+                  <button class="chip" data-cam="wide" type="button">远景</button>
+                  <button class="chip" data-cam="heart" type="button">推近机芯</button>
+                  <button class="chip" data-cam="arms" type="button">六角冰晶</button>
+                  <button class="chip" data-cam="sky" type="button">仰望雪夜</button>
+                </div>
+              </div>
+              <div class="studioField">
+                <span class="studio__label">这一幕发生什么</span>
+                <div class="chips" id="actActionChips">
+                  <button class="chip" data-act="none" type="button">只留字</button>
+                  <button class="chip" data-act="lean" type="button">万灯向心</button>
+                  <button class="chip" data-act="snow" type="button">落雪</button>
+                  <button class="chip" data-act="brighten" type="button">亮起来</button>
+                  <button class="chip" data-act="pulse" type="button">一声回响</button>
+                  <button class="chip" data-act="gather" type="button">结成雪花</button>
+                </div>
+              </div>
+              <div class="studioField">
+                <span class="studio__label">什么时候进下一幕</span>
+                <div class="chips" id="actGateChips">
+                  <button class="chip" data-gate="time" type="button">停留几秒</button>
+                  <button class="chip" data-gate="signal" type="button">等观众点亮一盏灯</button>
+                </div>
+              </div>
+              <div class="studioDur" id="actDurWrap">
+                <span class="studio__label">停留</span>
+                <select id="actDurationSelect" aria-label="停留秒数">
+                  <option value="2">2</option><option value="3">3</option><option value="4">4</option>
+                  <option value="5">5</option><option value="7">7</option><option value="10">10</option>
+                  <option value="15">15</option><option value="20">20</option>
+                </select>
+                <span>秒</span>
+              </div>
+              <div class="studioActOrder">
+                <button class="studioMiniBtn" id="actUp" type="button">↑ 上移</button>
+                <button class="studioMiniBtn" id="actDown" type="button">↓ 下移</button>
+                <button class="studioMiniBtn studioMiniBtn--danger" id="actDelete" type="button">删除这一幕</button>
+              </div>
+            </div>
+            <div class="studioGallery">
+              <div class="micro">雪谱馆 · 点开就能看</div>
+              <ul id="scoreGalleryList"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="filmLayer" id="filmLayer" hidden>
+      <div class="filmIntro" id="filmIntro" hidden>
+        <div class="filmIntro__card">
+          <p class="micro">A SNOW SCORE BY <span id="filmIntroAuthor">雪国</span></p>
+          <h2 id="filmIntroTitle">雪谱</h2>
+          <p class="filmIntro__hint">点亮时，雪国会替所有人演下去。</p>
+          <div class="filmIntro__buttons">
+            <button id="filmStartBtn" class="btn btn--light" type="button">开演</button>
+            <button id="filmIntroClose" class="btn btn--ghost" type="button">退出</button>
+          </div>
+        </div>
+      </div>
+      <div class="filmTop">
+        <span id="playScoreTitle">雪谱</span>
+        <span id="playProgress"></span>
+      </div>
+      <div class="filmCaption" id="filmCaption" aria-live="polite"></div>
+      <div class="playHud">
+        <button id="playLightBtn" class="btn btn--light playHud__light" type="button" hidden>点亮一盏灯 · 继续</button>
+        <button id="playReplayBtn" class="btn btn--ghost playHud__small" type="button">重播</button>
+        <button id="playExitBtn" class="btn btn--ghost playHud__small" type="button">退出放映</button>
+      </div>
+    </div>
 
     <div class="eventToast" id="eventToast" role="status" aria-live="polite"></div>
 

@@ -204,6 +204,12 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   let currentMaxRadius = 5.75;
   let rootY = 0;
   const formation = { age: -1, dur: 5.4 };
+  let cinematic = false;
+  let cameraPreset = 'wide';
+  const camPosCur = new THREE.Vector3(0, 2.9, 24);
+  const camLookCur = new THREE.Vector3(0, 2.25, 0);
+  function setCinematic(v) { cinematic = !!v; }
+  function setCameraPreset(preset) { cameraPreset = ['wide', 'heart', 'arms', 'sky'].includes(preset) ? preset : 'wide'; }
 
   function lampPosition(index, isSeed, seedIndex, userIndex, userCount) {
     if (isSeed) {
@@ -418,6 +424,36 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     return true;
   }
 
+  function playDirection(action) {
+    if (!lampObjs.size) return false;
+    const center = new THREE.Vector3(0, CENTER_Y, 0.2);
+    if (action === 'pulse') { pulseMachine(); return true; }
+    if (action === 'gather') { startFormation(); return true; }
+    if (action === 'snow') {
+      machineState.boost = Math.max(machineState.boost, 0.8);
+      spawnSnowBurst(new THREE.Vector3(0, CENTER_Y + 2.2, 0.3), new THREE.Color(0.92, 0.96, 1.0));
+      return true;
+    }
+    if (action === 'brighten') {
+      machineState.boost = 1;
+      ripple(center, 0xffd59d, 13, 2.2, 0);
+      ripple(center, 0xd7efff, 9, 1.8, 0.12);
+      return true;
+    }
+    if (action === 'lean') {
+      machineState.boost = Math.max(machineState.boost, 0.7);
+      const target = { pos: new THREE.Vector3(0, CENTER_Y, 0.7) };
+      let n = 0;
+      for (const [id, obj] of lampObjs) {
+        if (id.startsWith('__')) continue;
+        if (n++ >= 12) break;
+        spawnBeam(obj, target, new THREE.Color(HUE[obj.hue][0], HUE[obj.hue][1], HUE[obj.hue][2]));
+      }
+      return true;
+    }
+    return false;
+  }
+
   // ---------- camera / interaction ----------
   let camDist = 24;
   let camDistTarget = 24;
@@ -526,10 +562,22 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     pointer.x += (pointer.tx - pointer.x) * Math.min(1, dt * 3);
     pointer.y += (pointer.ty - pointer.y) * Math.min(1, dt * 3);
     camDist += (camDistTarget - camDist) * Math.min(1, dt * 2.2);
-    camera.position.x = pointer.x * 0.55;
-    camera.position.y = 2.9 + pointer.y * 0.35;
-    camera.position.z = camDist;
-    camera.lookAt(0, 2.25, 0);
+    let dPosX = 0, dPosY = 2.9, dPosZ = camDist, dLookX = 0, dLookY = 2.25, dLookZ = 0;
+    if (cinematic) {
+      const cy = CENTER_Y + rootY;
+      if (cameraPreset === 'heart') { dPosY = cy + 0.25; dPosZ = camDist * 0.56; dLookY = cy; }
+      else if (cameraPreset === 'arms') { dPosY = cy + 0.8; dPosZ = camDist * 0.8; dLookY = cy + 0.25; }
+      else if (cameraPreset === 'sky') { dPosY = cy - 0.15; dPosZ = camDist * 1.02; dLookY = cy + 2.5; }
+      else { dPosY = cy + 1.0; dPosZ = camDist * 0.95; dLookY = cy + 0.15; }
+      dPosX = pointer.x * 0.28; dPosY += pointer.y * 0.12;
+    } else {
+      dPosX = pointer.x * 0.55; dPosY = 2.9 + pointer.y * 0.35;
+    }
+    const kCam = 1 - Math.exp(-dt * 2.6);
+    camPosCur.x += (dPosX - camPosCur.x) * kCam; camPosCur.y += (dPosY - camPosCur.y) * kCam; camPosCur.z += (dPosZ - camPosCur.z) * kCam;
+    camLookCur.x += (dLookX - camLookCur.x) * kCam; camLookCur.y += (dLookY - camLookCur.y) * kCam; camLookCur.z += (dLookZ - camLookCur.z) * kCam;
+    camera.position.copy(camPosCur);
+    camera.lookAt(camLookCur);
 
     machineState.boost = Math.max(0, machineState.boost - dt * 0.75);
     machineState.spin = Math.max(0, machineState.spin - dt * 0.55);
@@ -670,6 +718,9 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     setLamps,
     triggerEvent,
     previewAction,
+    playDirection,
+    setCinematic,
+    setCameraPreset,
     resize,
     dispose() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); renderer.dispose(); }
   };
