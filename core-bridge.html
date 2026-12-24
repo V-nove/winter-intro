@@ -21,7 +21,7 @@
       'http://localhost:18818',
       'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com'
     ];
-    let db = null, ready = false;
+    let db = null, ready = false, readyPoster = 0;
     let queue = Promise.resolve();
     function post(msg, target) {
       try { window.parent.postMessage(Object.assign({ source: 'snow-core-bridge' }, msg), target || '*'); } catch (e) {}
@@ -38,6 +38,13 @@
         db = app.rdb();
         ready = true;
         post({ type: 'ready', ok: true });
+        if (!readyPoster) {
+          let tries = 0;
+          readyPoster = setInterval(() => {
+            if (!ready || tries++ > 30) { clearInterval(readyPoster); readyPoster = 0; return; }
+            post({ type: 'ready', ok: true });
+          }, 350);
+        }
       } catch (err) {
         ready = false;
         post({ type: 'ready', ok: false, error: String(err && err.message || err).slice(0, 400) });
@@ -49,6 +56,7 @@
       const target = event.origin;
       const msg = event.data || {};
       if (msg.source !== 'snow-core-parent') return;
+      if (readyPoster) { clearInterval(readyPoster); readyPoster = 0; }
       if (msg.type === 'ping') { reply(msg.id, ready, { ready }, target); return; }
       queue = queue.then(async () => {
         try {
