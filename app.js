@@ -2006,47 +2006,18 @@
         }
       }));
     }
-    const spiritCard = document.getElementById('snowSpiritCard');
-    const spiritMood = document.getElementById('snowSpiritMood');
-    const spiritSay = document.getElementById('snowSpiritSay');
-    let spiritSayTimer = 0;
-    function syncSpiritCard(state) {
-      if (!spiritMood) return;
-      if (state && typeof state.sleeping === 'boolean') spiritMood.textContent = state.sleeping ? '在打盹' : '在岛上闲逛';
-    }
-    function showSpiritSay(text) {
-      if (!spiritCard || !text) return;
-      spiritCard.hidden = false;
-      if (spiritSay) spiritSay.textContent = text;
-      window.clearTimeout(spiritSayTimer);
-      spiritSayTimer = window.setTimeout(() => { if (spiritSay) spiritSay.textContent = ''; }, 5600);
-    }
-    window.addEventListener('winter-spirit-state', (e) => syncSpiritCard(e.detail));
-    if (spiritCard) {
-      document.querySelectorAll('[data-spirit-action]').forEach((btn) => {
-        btn.addEventListener('click', () => runWithWorld((api) => { if (typeof api.spiritAction === 'function') api.spiritAction(btn.dataset.spiritAction); }));
-      });
-      const spiritMain = document.getElementById('snowSpiritMain');
-      if (spiritMain) spiritMain.addEventListener('click', () => runWithWorld((api) => { if (typeof api.spiritAction === 'function') api.spiritAction('pet'); }));
-    }
     const startWorld = () => {
-      import('./assets/world3d.js?v=79').then((mod) => {
+      import('./assets/world3d.js?v=80').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
         pins,
         onEgg: collectEgg,
-        onSpiritSay: showSpiritSay,
         onRadioToggle: () => toggleSoloPlayback(),
         onReady() { worldEl.classList.add('has-3d'); }
       });
       window.dispatchEvent(new Event('winter-world-ready'));
       applyMood(currentMood, false);
-      if (spiritCard) {
-        spiritCard.hidden = false;
-        syncSpiritCard(worldApi.spiritStatus ? worldApi.spiritStatus() : null);
-        window.setTimeout(() => { if (!document.querySelector('.world.is-touring')) showSpiritSay('今晚我也在守夜。'); }, 1600);
-      }
       }).catch((err) => {
         console.warn('3D island fallback:', err);
       });

@@ -2,7 +2,7 @@
 import * as THREE from './vendor/three.module.min.js';
 import { mergeGeometries } from './vendor/BufferGeometryUtils.js';
 
-export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay, onRadioToggle }) {
+export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle }) {
   const smallScreen = window.matchMedia && window.matchMedia('(max-width: 700px)').matches;
   const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const pixelCap = Math.min(window.devicePixelRatio || 1, smallScreen ? 1.3 : 1.5);
@@ -398,7 +398,6 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay, 
   let treeGroup = null, snowmanGroup = null, stageGroup = null, lighthouseGroup = null, windmillGroup = null;
     const meteorPool = [];
   let nextMeteorAt = 4.5;
-  let snowSpirit = null;
   let iceRadio = null;
   let treeLight = null;
   let treeBoost = 0, snowmanBoost = 0, stageBoost = 0, lighthouseBoost = 0, windmillBoost = 0;
@@ -1589,7 +1588,6 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay, 
   const raycaster = new THREE.Raycaster();
   const tapVec = new THREE.Vector2();
   function pickEgg(e) {
-    if (trySpiritTap(e)) return;
     if (tryRadioTap(e)) return;
     const rect = canvas.getBoundingClientRect();
     tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1777,207 +1775,6 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay, 
       if (isDynamicBranch(obj)) return;
       obj.matrixAutoUpdate = false;
     });
-  }
-
-  /* ---------- 雪团：岛上的一只雪球精灵 ---------- */
-  function createSnowSpirit() {
-    const g = new THREE.Group(); g.name = 'SnowSpirit';
-    const bodyMat = new THREE.MeshStandardMaterial({ color: 0x9ccbf4, roughness: 0.44, metalness: 0.0, emissive: 0x4e8acd, emissiveIntensity: 0.32 });
-    const iceMat = new THREE.MeshStandardMaterial({ color: 0xc5e3ff, roughness: 0.42, metalness: 0.0, emissive: 0x4f8ec7, emissiveIntensity: 0.22 });
-    const darkMat = new THREE.MeshStandardMaterial({ color: 0x14202b, roughness: 0.16, metalness: 0.1 });
-    const cheekMat = new THREE.MeshStandardMaterial({ color: 0xffb7c5, roughness: 0.8 });
-    const scarfMat = new THREE.MeshStandardMaterial({ color: 0xe0525b, roughness: 0.72 });
-    const orange = new THREE.MeshStandardMaterial({ color: 0xf19a4a, roughness: 0.6 });
-
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 18), bodyMat);
-    body.position.y = 0.25; body.scale.set(1.04, 0.96, 0.95); g.add(body);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.185, 24, 18), bodyMat);
-    head.position.set(0, 0.53, 0.03); g.add(head);
-    const earL = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 8), iceMat);
-    earL.position.set(-0.115, 0.69, 0); earL.rotation.z = 0.42; g.add(earL);
-    const earR = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.16, 8), iceMat);
-    earR.position.set(0.115, 0.69, 0); earR.rotation.z = -0.42; g.add(earR);
-    const eyeGeo = new THREE.SphereGeometry(0.03, 12, 10);
-    const eyeL = new THREE.Mesh(eyeGeo, darkMat), eyeR = new THREE.Mesh(eyeGeo, darkMat);
-    eyeL.position.set(-0.063, 0.56, 0.183); eyeR.position.set(0.063, 0.56, 0.183);
-    eyeL.scale.set(1, 1.25, 0.55); eyeR.scale.set(1, 1.25, 0.55); g.add(eyeL, eyeR);
-    const glintGeo = new THREE.SphereGeometry(0.009, 8, 6), glintMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-    const glL = new THREE.Mesh(glintGeo, glintMat), glR = new THREE.Mesh(glintGeo, glintMat);
-    glL.position.set(-0.054, 0.572, 0.199); glR.position.set(0.072, 0.572, 0.199); g.add(glL, glR);
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.065, 10), orange);
-    nose.position.set(0, 0.522, 0.20); nose.rotation.x = Math.PI / 2; g.add(nose);
-    const cheekGeo = new THREE.SphereGeometry(0.032, 10, 8);
-    const ckL = new THREE.Mesh(cheekGeo, cheekMat), ckR = new THREE.Mesh(cheekGeo, cheekMat);
-    ckL.position.set(-0.112, 0.50, 0.165); ckR.position.set(0.112, 0.50, 0.165); ckL.scale.z = ckR.scale.z = 0.35; g.add(ckL, ckR);
-    const armGeo = new THREE.SphereGeometry(0.072, 12, 10);
-    const armL = new THREE.Mesh(armGeo, bodyMat), armR = new THREE.Mesh(armGeo, bodyMat);
-    armL.position.set(-0.255, 0.32, 0.02); armR.position.set(0.255, 0.32, 0.02); armL.scale.set(0.85, 1.1, 0.8); armR.scale.set(0.85, 1.1, 0.8); g.add(armL, armR);
-    const footGeo = new THREE.SphereGeometry(0.10, 12, 9), footMat = bodyMat;
-    const footL = new THREE.Mesh(footGeo, footMat), footR = new THREE.Mesh(footGeo, footMat);
-    footL.position.set(-0.105, 0.075, 0.05); footR.position.set(0.105, 0.075, 0.05);
-    footL.scale.set(1, 0.55, 1.2); footR.scale.set(1, 0.55, 1.2); g.add(footL, footR);
-    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.128, 0.038, 10, 28), scarfMat);
-    scarf.position.set(0, 0.405, 0.015); scarf.rotation.x = Math.PI / 2; g.add(scarf);
-    const scarfTail = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.22, 0.03), scarfMat);
-    scarfTail.position.set(0.125, 0.285, 0.05); scarfTail.rotation.z = -0.22; g.add(scarfTail);
-    const scarfTail2 = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.16, 0.028), scarfMat);
-    scarfTail2.position.set(0.16, 0.315, 0.03); scarfTail2.rotation.z = 0.30; g.add(scarfTail2);
-    const hat = new THREE.Mesh(new THREE.ConeGeometry(0.145, 0.25, 14), scarfMat);
-    hat.position.set(0.02, 0.80, 0.0); hat.rotation.z = 0.10; g.add(hat);
-    const hatBrim = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.036, 8, 22), new THREE.MeshStandardMaterial({ color: 0xf6f8fb, roughness: 0.85 }));
-    hatBrim.position.set(0.02, 0.685, 0.0); hatBrim.rotation.x = Math.PI / 2; g.add(hatBrim);
-    const hatPom = new THREE.Mesh(new THREE.SphereGeometry(0.052, 12, 10), new THREE.MeshStandardMaterial({ color: 0xf7fbff, roughness: 0.85 }));
-    hatPom.position.set(0.085, 0.925, 0.0); g.add(hatPom);
-    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), new THREE.MeshBasicMaterial({ color: 0xe1f5ff }));
-    star.position.set(0, 0.76, 0); star.scale.set(0.8, 1.2, 0.8); g.add(star);
-    addGlow(g, 0, 0.46, 0, 1.85, 0xcde9ff, 0.42);
-
-    const home = new THREE.Vector3(3.2, 0, 3.4);
-    home.y = terrainY(home.x, home.z);
-    g.position.set(home.x, home.y + 0.64, home.z);
-    g.scale.setScalar(2.2);
-    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = false; } });
-    scene.add(g);
-
-    let saved = {};
-    try { saved = JSON.parse(window.localStorage.getItem('winter-snow-spirit-v1') || '{}') || {}; } catch (e) {}
-    const S = {
-      group: g, parts: { body, head, eyeL, eyeR, glL, glR, earL, earR, armL, armR, scarfTail, scarfTail2, star },
-      home, x: home.x, z: home.z, pointerTarget: new THREE.Vector3(home.x, home.y, home.z), pointerAt: -999,
-      sleeping: false, lastAction: performance.now(), happiness: Number(saved.happiness) || 0,
-      react: 0, reactKind: '', blinkNext: performance.now() + 2200, blinkEnd: 0, phase: Math.random() * 6.28,
-      sparkles: [], hitMeshes: [body, head, earL, earR, armL, armR, footL, footR]
-    };
-    return S;
-  }
-
-  snowSpirit = createSnowSpirit();
-
-  function emitSpiritState() {
-    if (!snowSpirit) return;
-    try { window.dispatchEvent(new CustomEvent('winter-spirit-state', { detail: { sleeping: snowSpirit.sleeping, happiness: snowSpirit.happiness } })); } catch (e) {}
-  }
-  function saveSpiritState() {
-    if (!snowSpirit) return;
-    try { window.localStorage.setItem('winter-snow-spirit-v1', JSON.stringify({ happiness: snowSpirit.happiness })); } catch (e) {}
-  }
-  function spawnSpiritSparkles(color, count) {
-    if (!snowSpirit) return;
-    const p = new THREE.Vector3(); snowSpirit.group.getWorldPosition(p); p.y += 0.35;
-    for (let i = 0; i < count; i++) {
-      const mat = new THREE.SpriteMaterial({ map: glowTex, color, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
-      const sp = new THREE.Sprite(mat); sp.scale.setScalar(0.16 + Math.random() * 0.22);
-      sp.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * 0.35, Math.random() * 0.25, (Math.random() - 0.5) * 0.35));
-      scene.add(sp);
-      snowSpirit.sparkles.push({ sprite: sp, vx: (Math.random() - 0.5) * 0.7, vy: 0.35 + Math.random() * 0.65, vz: (Math.random() - 0.5) * 0.55, life: 0.8 + Math.random() * 0.6, max: 1.4 });
-    }
-  }
-  function spiritSay(text) { if (typeof onSpiritSay === 'function') onSpiritSay(text); }
-  function spiritAction(action) {
-    if (!snowSpirit) return '';
-    const s = snowSpirit, wasAsleep = s.sleeping;
-    s.sleeping = false; s.lastAction = performance.now();
-    let text = '';
-    if (action === 'cocoa') {
-      s.happiness = Math.min(100, s.happiness + 7); s.react = 1.25; s.reactKind = 'cocoa'; s.blinkNext = performance.now() + 2400;
-      text = ['热可可！甜的，谢谢。', '呼…暖到围巾里了。', '再喝一口，我就更有精神守夜。'][Math.floor(Math.random() * 3)];
-      spawnSpiritSparkles(0xffcfc0, 10);
-    } else if (action === 'wake') {
-      s.react = 0.85; s.reactKind = 'wake';
-      text = wasAsleep ? '醒啦醒啦，我一直在。' : '我没睡，只是闭着眼睛看雪。';
-      if (wasAsleep) spawnSpiritSparkles(0xd9efff, 6);
-    } else {
-      s.happiness = Math.min(100, s.happiness + 5); s.react = 1.0; s.reactKind = 'pet'; s.blinkNext = performance.now() + 2400;
-      text = wasAsleep ? '唔…你来了。' : ['唔…好暖和。', '再摸一下也可以。', '今晚的雪很轻，我陪你。', '我记得你来看过我。'][Math.floor(Math.random() * 4)];
-      spawnSpiritSparkles(0xd9efff, 8);
-    }
-    saveSpiritState(); emitSpiritState(); spiritSay(text);
-    return text;
-  }
-  function trySpiritTap(e) {
-    if (!snowSpirit) return false;
-    const rect = canvas.getBoundingClientRect();
-    tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    tapVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(tapVec, camera);
-    const hits = raycaster.intersectObjects(snowSpirit.hitMeshes, false);
-    if (!hits.length) return false;
-    spiritAction('pet');
-    return true;
-  }
-  const spiritPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(snowSpirit.home.y + 0.64));
-  const spiritHitPoint = new THREE.Vector3();
-  canvas.addEventListener('pointermove', (e) => {
-    if (!snowSpirit || e.pointerType === 'touch' || dragging) return;
-    const rect = canvas.getBoundingClientRect();
-    tapVec.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-    tapVec.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-    raycaster.setFromCamera(tapVec, camera);
-    if (raycaster.ray.intersectPlane(spiritPlane, spiritHitPoint)) {
-      const dx = spiritHitPoint.x - snowSpirit.home.x, dz = spiritHitPoint.z - snowSpirit.home.z;
-      const d = Math.hypot(dx, dz);
-      if (d > 2.6) { spiritHitPoint.x = snowSpirit.home.x + dx / d * 2.6; spiritHitPoint.z = snowSpirit.home.z + dz / d * 2.6; }
-      snowSpirit.pointerTarget.set(spiritHitPoint.x, snowSpirit.home.y, spiritHitPoint.z);
-      snowSpirit.pointerAt = performance.now();
-    }
-  }, { passive: true });
-
-  function updateSnowSpirit(t, dt) {
-    const s = snowSpirit; if (!s) return;
-    const now = performance.now();
-    // idle sleep after ~15s without interaction
-    if (!s.sleeping && now - s.lastAction > 15000) { s.sleeping = true; emitSpiritState(); }
-    const pAge = (now - s.pointerAt) / 1000;
-    let tx = s.home.x + Math.cos(t * 0.28 + s.phase) * 0.55;
-    let tz = s.home.z + Math.sin(t * 0.34 + s.phase * 1.3) * 0.45;
-    if (!s.sleeping && pAge < 2.6) { tx = s.pointerTarget.x; tz = s.pointerTarget.z; }
-    if (s.sleeping) { tx = s.home.x; tz = s.home.z; }
-    const ease = Math.min(1, dt * (s.sleeping ? 0.8 : 1.5));
-    s.x += (tx - s.x) * ease; s.z += (tz - s.z) * ease;
-    const gy = terrainY(s.x, s.z);
-    const bobAmp = s.sleeping ? 0.018 : 0.045;
-    const bobSpd = s.sleeping ? 0.8 : 1.8;
-    s.react = Math.max(0, s.react - dt * 2.6);
-    const jump = Math.sin(Math.min(1, s.react) * Math.PI) * 0.16;
-    s.group.position.set(s.x, gy + 0.64 + Math.sin(t * bobSpd + s.phase) * bobAmp + jump, s.z);
-    // face the viewer (slight tilt toward pointer when awake)
-    const yaw = Math.atan2(camera.position.x - s.group.position.x, camera.position.z - s.group.position.z);
-    let dy = yaw - s.group.rotation.y; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
-    s.group.rotation.y += dy * Math.min(1, dt * 3.0);
-    const ps = s.parts;
-    // breathing & reaction squash
-    const breath = 1 + Math.sin(t * (s.sleeping ? 0.9 : 2.3) + s.phase) * (s.sleeping ? 0.018 : 0.03);
-    const squash = s.react > 0 ? (1 - Math.sin(Math.min(1, s.react) * Math.PI) * 0.12) : 1;
-    s.group.scale.set(2.2 * breath * (1 / Math.sqrt(squash || 1)), 2.2 * breath * squash, 2.2 * breath * (1 / Math.sqrt(squash || 1)));
-    s.group.rotation.z = Math.sin(t * 0.9 + s.phase) * (s.sleeping ? 0.02 : 0.05);
-    if (ps.body) ps.body.rotation.z = Math.sin(t * 1.1 + s.phase) * 0.03;
-    if (ps.head) ps.head.rotation.x = s.sleeping ? 0.14 : Math.sin(t * 1.4 + s.phase) * 0.035;
-    // blink / sleep eyes
-    let blink = s.sleeping ? 0.10 : 1;
-    if (!s.sleeping) {
-      if (now > s.blinkNext) { s.blinkEnd = now + 130; s.blinkNext = now + 2300 + Math.random() * 2600; }
-      if (now < s.blinkEnd) blink = 0.1;
-    }
-    ps.eyeL.scale.y = 1.25 * blink; ps.eyeR.scale.y = 1.25 * blink;
-    ps.glL.visible = ps.glR.visible = blink > 0.5 && !s.sleeping;
-    // ears / arms / scarf / star
-    const earTilt = s.sleeping ? 0.65 : 0.42 + Math.sin(t * 2.0 + s.phase) * 0.05;
-    ps.earL.rotation.z = earTilt; ps.earR.rotation.z = -earTilt;
-    const armGlow = s.react > 0 ? 0.25 : 0;
-    ps.armL.rotation.z = 0.32 + Math.sin(t * 1.8) * 0.16 + armGlow;
-    ps.armR.rotation.z = -0.32 - Math.sin(t * 1.8 + 0.4) * 0.16 - armGlow;
-    ps.scarfTail.rotation.x = Math.sin(t * 2.0 + 0.4) * 0.28;
-    ps.scarfTail2.rotation.x = Math.sin(t * 2.0 + 1.1) * 0.30;
-    ps.star.rotation.y += dt * (s.sleeping ? 0.35 : 1.1);
-    ps.star.position.y = 0.76 + Math.sin(t * 2.2 + s.phase) * 0.012;
-    // sparkle particles
-    for (let i = s.sparkles.length - 1; i >= 0; i--) {
-      const p = s.sparkles[i]; p.life -= dt;
-      if (p.life <= 0) { scene.remove(p.sprite); p.sprite.material.dispose(); s.sparkles.splice(i, 1); continue; }
-      p.sprite.position.x += p.vx * dt; p.sprite.position.y += p.vy * dt; p.sprite.position.z += p.vz * dt; p.vy -= dt * 0.45;
-      const k = p.life / p.max; p.sprite.material.opacity = Math.min(1, k * 1.8) * 0.9;
-      p.sprite.scale.setScalar(0.14 + 0.16 * k);
-    }
   }
 
   /* ---------- 冰晶唱片机：岛上的雪国电台 ---------- */
@@ -2287,7 +2084,6 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay, 
     }
     updateIceRadio(t, dt);
     updateChristmasSky(t, dt);
-    updateSnowSpirit(t, dt);
     for (let i = bursts.length - 1; i >= 0; i--) {
       const b = bursts[i]; b.life -= dt * 0.85;
       if (b.life <= 0) { scene.remove(b.pts); b.pts.geometry.dispose(); b.pts.material.dispose(); bursts.splice(i, 1); continue; }
@@ -2379,7 +2175,5 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onSpiritSay, 
     flyToPlace,
     flyHome,
     setMood,
-    spiritAction,
-    spiritStatus() { return snowSpirit ? { sleeping: snowSpirit.sleeping, happiness: snowSpirit.happiness } : null; }
   };
 }
