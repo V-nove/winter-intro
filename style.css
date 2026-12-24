@@ -1912,3 +1912,98 @@ a.os-icon { text-decoration: none; }
   100% { transform: translate3d(3%, .8%, 0) skewY(-4deg) scale(1.06, 1); }
 }
 .world.is-radio-on .dock { box-shadow: 0 0 0 1px rgba(174, 215, 255, .25), 0 12px 36px rgba(44, 113, 180, .28); }
+
+/* ---------- 雪国雪信 ---------- */
+.topnav .topnav__letter { color: #ffe3b5; }
+.topnav .topnav__letter:hover { color: #fff; }
+.topnav__letter-mini { display: none; }
+
+.snow-letter-compose { position: fixed; inset: 0; margin: 0; padding: clamp(10px, 3vw, 24px); width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; box-sizing: border-box; border: 0; background: transparent; overflow: auto; color: #22313b; }
+.snow-letter-compose[open] { display: flex; align-items: center; justify-content: center; }
+.snow-letter-paper {
+  position: relative; width: min(92vw, 540px); max-height: 92vh; overflow: auto;
+  padding: 28px 30px 24px; border-radius: 7px; color: #22313b;
+  background:
+    radial-gradient(circle at 86% 8%, rgba(255,255,255,.75), transparent 34%),
+    radial-gradient(circle at 8% 96%, rgba(140,168,184,.12), transparent 40%),
+    linear-gradient(158deg, #fcf7eb 0%, #f2e8d5 100%);
+  box-shadow: 0 32px 90px rgba(0, 0, 0, .55), inset 0 0 0 1px rgba(255, 255, 255, .7);
+}
+.snow-letter-paper::before { content: ''; position: absolute; inset: 11px; border: 1px solid rgba(105, 122, 128, .2); pointer-events: none; border-radius: 2px; }
+.snow-letter-paper::after { content: '❄'; position: absolute; right: 20px; bottom: 2px; font-size: 96px; line-height: 1; color: rgba(58, 98, 128, .075); pointer-events: none; }
+.snow-letter-paper .modal__close { position: absolute; right: 14px; top: 14px; z-index: 4; background: rgba(34, 54, 65, .08); }
+.snow-letter-paper > *:not(.modal__close) { position: relative; z-index: 1; }
+.letter-paper__kicker { margin: 2px 0 10px; font-size: 10px; font-weight: 700; letter-spacing: .2em; color: #8a6844; }
+.snow-letter-paper h2 { margin: 0 0 10px; padding-right: 38px; font-family: var(--serif); font-size: clamp(26px, 3.2vw, 34px); line-height: 1.25; font-weight: 600; color: #1f2f39; }
+.letter-paper__lead { margin: 0 0 20px; font-size: 13px; line-height: 1.8; color: #64737a; }
+.letter-paper__label { display: block; margin: 0 0 6px; font-size: 11px; letter-spacing: .12em; color: #7a6b5a; }
+.snow-letter-paper textarea, .snow-letter-paper input[type="text"] {
+  display: block; width: 100%; box-sizing: border-box; border: 1px solid rgba(61, 84, 94, .25); border-radius: 4px;
+  background: rgba(255, 255, 255, .42); color: #1f2f39; font-family: var(--serif); outline: none;
+  transition: border-color .2s, background .2s;
+}
+.snow-letter-paper textarea { resize: none; padding: 12px 13px; font-size: 22px; line-height: 1.5; }
+.snow-letter-paper input[type="text"] { padding: 10px 12px; font-size: 15px; }
+.snow-letter-paper textarea:focus, .snow-letter-paper input[type="text"]:focus { border-color: #a37b4e; background: rgba(255, 255, 255, .66); }
+.snow-letter-paper textarea::placeholder, .snow-letter-paper input::placeholder { color: rgba(72, 88, 96, .42); }
+.letter-paper__row { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: 6px 0 16px; font-size: 11px; color: #8a7864; }
+.letter-paper__hint { color: rgba(81, 102, 112, .62); }
+.letter-paper__error { margin: 2px 0 0; min-height: 18px; font-size: 12px; color: #a2403f; }
+.letter-paper__actions { display: flex; justify-content: flex-end; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 2px; }
+.letter-paper__actions .btn--line { color: #33464f; border-color: rgba(45, 66, 76, .32); background: transparent; }
+.letter-paper__actions .btn--line:hover { border-color: #2a3f49; background: rgba(34, 55, 66, .07); }
+.letter-paper__actions .btn--ink { background: #253943; color: #f7f1e3; }
+.letter-paper__actions .btn--ink:hover { background: #14252e; }
+.letter-paper__recent { margin-top: 18px; padding-top: 14px; border-top: 1px dashed rgba(91, 109, 116, .28); font-size: 11px; letter-spacing: .08em; color: #8a7864; }
+.letter-paper__recent[hidden] { display: none; }
+.letter-paper__recent-list { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.letter-paper__recent-list button { border: 1px solid rgba(61, 84, 94, .25); background: rgba(255, 255, 255, .38); color: #354a54; border-radius: 999px; padding: 7px 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: inherit; font-size: 12px; cursor: pointer; transition: background .18s, border-color .18s; }
+.letter-paper__recent-list button:hover { background: rgba(255, 255, 255, .8); border-color: #a37b4e; }
+
+.snow-letter-layer { position: fixed; inset: 0; z-index: 130; overflow: hidden; color: #eef8ff; background: #04101c; opacity: 0; transition: opacity .8s ease; }
+.snow-letter-layer[hidden] { display: none !important; }
+.snow-letter-layer.is-visible { opacity: 1; }
+#snowLetterCanvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.snow-letter-stage { position: absolute; z-index: 3; left: clamp(18px, 4vw, 48px); top: clamp(18px, 4vh, 42px); pointer-events: none; }
+.snow-letter-stage__kicker { margin: 0 0 6px; font-size: 10px; font-weight: 700; letter-spacing: .26em; color: rgba(190, 220, 248, .58); }
+.snow-letter-stage__by { margin: 0; min-height: 22px; font-family: var(--serif); font-size: 16px; color: rgba(247, 239, 223, .88); letter-spacing: .03em; }
+.snow-letter-skip { position: absolute; z-index: 6; right: clamp(18px, 4vw, 44px); top: clamp(18px, 4vh, 42px); padding: 8px 13px; border-radius: 999px; border: 1px solid rgba(190, 220, 245, .22); background: rgba(140, 181, 216, .08); color: rgba(220, 238, 255, .74); font-size: 11px; cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.snow-letter-skip:hover { background: rgba(190, 222, 250, .16); border-color: rgba(220, 241, 255, .5); color: #fff; }
+.snow-letter-skip[hidden] { display: none; }
+.snow-letter-panel {
+  position: absolute; z-index: 7; left: 50%; bottom: clamp(20px, 6vh, 64px); transform: translateX(-50%);
+  width: min(92vw, 570px); max-height: 78vh; overflow: auto; padding: 22px 24px 20px; text-align: center;
+  border-radius: 20px; border: 1px solid rgba(186, 220, 250, .22);
+  background: linear-gradient(160deg, rgba(14, 35, 54, .9), rgba(6, 18, 30, .94));
+  box-shadow: 0 28px 76px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(227, 242, 255, .1);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+}
+.snow-letter-panel[hidden] { display: none; }
+.snow-letter-panel__kicker { margin: 0 0 10px; font-size: 10px; font-weight: 700; letter-spacing: .28em; color: rgba(185, 216, 244, .58); }
+.snow-letter-panel__quote { margin: 0 0 8px; font-family: var(--serif); font-size: clamp(22px, 2.8vw, 32px); line-height: 1.55; color: #fff7e9; overflow-wrap: anywhere; }
+.snow-letter-panel__by { margin: 0 0 15px; font-size: 12px; color: rgba(202, 227, 248, .72); }
+.snow-letter-panel__link { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.snow-letter-panel__link input { flex: 1; min-width: 0; box-sizing: border-box; padding: 9px 11px; border: 1px solid rgba(180, 214, 243, .22); border-radius: 10px; background: rgba(163, 201, 234, .08); color: #d8ecff; font-size: 11px; outline: none; }
+.snow-letter-panel__link input:focus { border-color: rgba(205, 229, 250, .55); }
+.snow-letter-panel__link button { flex: 0 0 auto; border: 0; border-radius: 10px; padding: 10px 14px; background: #efc78a; color: #2a2029; font-weight: 600; font-size: 12px; cursor: pointer; transition: background .2s; }
+.snow-letter-panel__link button:hover { background: #ffe0aa; }
+.snow-letter-panel__tip { margin: 0 0 14px; font-size: 11px; line-height: 1.6; color: rgba(183, 212, 238, .5); }
+.snow-letter-panel__actions { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; }
+.snow-letter-panel__actions .btn { font-size: 12px; }
+.snow-letter-panel .btn--line { color: #e9f6ff; border-color: rgba(186, 222, 251, .38); background: rgba(166, 207, 241, .09); }
+.snow-letter-panel .btn--line:hover { background: rgba(191, 224, 251, .2); border-color: rgba(224, 243, 255, .68); }
+.snow-letter-panel .btn--ink { background: #efc78a; color: #251e26; }
+.snow-letter-panel .btn--ink:hover { background: #ffe0aa; }
+body.is-letter-open { overflow: hidden; }
+body.is-letter-open .miniplayer { opacity: 0; pointer-events: none; }
+@media (max-width: 720px) {
+  .topnav__letter-full { display: none; }
+  .topnav__letter-mini { display: inline; font-size: 15px; }
+  .topnav .topnav__letter { padding: 4px 2px; }
+  .snow-letter-paper { padding: 24px 20px 20px; }
+  .snow-letter-paper textarea { font-size: 19px; }
+  .letter-paper__hint { display: none; }
+  .snow-letter-panel { padding: 18px 16px 16px; border-radius: 16px; }
+  .snow-letter-stage { left: 16px; top: 16px; }
+  .snow-letter-skip { right: 14px; top: 14px; }
+}

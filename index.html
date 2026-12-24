@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=47">
-<script src="app.js?v=94" defer></script>
+  <link rel="stylesheet" href="style.css?v=48">
+<script src="app.js?v=95" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -89,6 +89,9 @@
       <button type="button" data-open-directory>地点志</button>
       <button type="button" data-open-os>电脑</button>
       <button type="button" data-open-place="7">手记</button>
+      <button type="button" class="topnav__letter" id="openSnowLetter" aria-label="写一封雪信">
+        <span class="topnav__letter-full">写雪信</span><span class="topnav__letter-mini" aria-hidden="true">✉</span>
+      </button>
       <a class="topnav__out" href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站 <span aria-hidden="true">↗</span></a>
     </nav>
   </header>
@@ -1606,6 +1609,57 @@
       <p class="modal__cap" id="photoCap"></p>
     </div>
   </dialog>
+
+  <!-- 雪国雪信 · 写信 -->
+  <dialog class="modal snow-letter-compose" id="snowLetterCompose" aria-labelledby="snowLetterTitle">
+    <form class="snow-letter-paper" id="snowLetterForm" novalidate>
+      <button class="modal__close" type="button" data-close aria-label="关闭">×</button>
+      <p class="letter-paper__kicker">SNOW LETTER · 雪国雪信</p>
+      <h2 id="snowLetterTitle">把想说的话，下成一场雪</h2>
+      <p class="letter-paper__lead">写下 24 字以内的一句话。它会先在夜空里由雪粒拼成，再散成一场雪。</p>
+      <label class="letter-paper__label" for="snowLetterText">想说的话</label>
+      <textarea id="snowLetterText" maxlength="24" rows="2" placeholder="比如：WINTER，新年也要健康" required></textarea>
+      <div class="letter-paper__row">
+        <span id="snowLetterCount">0 / 24</span>
+        <span class="letter-paper__hint">会生成一条可分享的链接</span>
+      </div>
+      <label class="letter-paper__label" for="snowLetterFrom">落款（可选）</label>
+      <input id="snowLetterFrom" type="text" maxlength="10" placeholder="雪国旅人" autocomplete="off">
+      <p class="letter-paper__error" id="snowLetterError" role="alert"></p>
+      <div class="letter-paper__actions">
+        <button type="button" class="btn btn--line" id="snowLetterCancel">先不写</button>
+        <button type="submit" class="btn btn--ink" id="snowLetterSend">写进雪里</button>
+      </div>
+      <div class="letter-paper__recent" id="snowLetterRecent" hidden>
+        <span>寄过的雪信</span>
+        <div class="letter-paper__recent-list" id="snowLetterRecentList"></div>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- 雪国雪信 · 播放与分享 -->
+  <div class="snow-letter-layer" id="snowLetterLayer" role="dialog" aria-modal="true" aria-label="雪国雪信" hidden>
+    <canvas id="snowLetterCanvas" aria-hidden="true"></canvas>
+    <div class="snow-letter-stage">
+      <p class="snow-letter-stage__kicker">SNOW LETTER · 雪国雪信</p>
+      <p class="snow-letter-stage__by" id="snowLetterStageBy"></p>
+    </div>
+    <button class="snow-letter-skip" id="snowLetterSkip" type="button">跳过动画</button>
+    <div class="snow-letter-panel" id="snowLetterPanel" hidden>
+      <p class="snow-letter-panel__kicker">A LETTER IN THE SNOW</p>
+      <p class="snow-letter-panel__quote" id="snowLetterQuote"></p>
+      <p class="snow-letter-panel__by" id="snowLetterBy"></p>
+      <div class="snow-letter-panel__link">
+        <input id="snowLetterLink" type="text" readonly aria-label="雪信分享链接">
+        <button id="snowLetterCopy" type="button">复制链接</button>
+      </div>
+      <p class="snow-letter-panel__tip">链接里带着这句话，打开就能在雪国看到同一场雪。</p>
+      <div class="snow-letter-panel__actions">
+        <button class="btn btn--line" id="snowLetterAgain" type="button">再写一封</button>
+        <button class="btn btn--ink" id="snowLetterClose" type="button">回到雪国</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 迷你播放器 -->
   <div class="miniplayer" id="miniPlayer" hidden>

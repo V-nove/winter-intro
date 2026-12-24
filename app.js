@@ -2021,6 +2021,443 @@
     else window.addEventListener('load', scheduleWorld, { once: true });
   }
 
+  /* ---------- 雪国雪信 ---------- */
+  const SNOW_LETTER_SENT_KEY = 'winterland-snow-letter-sent-v1';
+  const SNOW_LETTER_FROM_KEY = 'winterland-snow-letter-from-v1';
+  const snowLetterCompose = $('#snowLetterCompose');
+  const snowLetterForm = $('#snowLetterForm');
+  const snowLetterText = $('#snowLetterText');
+  const snowLetterFrom = $('#snowLetterFrom');
+  const snowLetterCount = $('#snowLetterCount');
+  const snowLetterError = $('#snowLetterError');
+  const snowLetterCancel = $('#snowLetterCancel');
+  const snowLetterRecent = $('#snowLetterRecent');
+  const snowLetterRecentList = $('#snowLetterRecentList');
+  const snowLetterLayer = $('#snowLetterLayer');
+  const snowLetterCanvas = $('#snowLetterCanvas');
+  const snowLetterStageBy = $('#snowLetterStageBy');
+  const snowLetterSkip = $('#snowLetterSkip');
+  const snowLetterPanel = $('#snowLetterPanel');
+  const snowLetterQuote = $('#snowLetterQuote');
+  const snowLetterBy = $('#snowLetterBy');
+  const snowLetterLinkEl = $('#snowLetterLink');
+  const snowLetterCopy = $('#snowLetterCopy');
+  const snowLetterAgain = $('#snowLetterAgain');
+  const snowLetterClose = $('#snowLetterClose');
+  const openSnowLetterBtn = $('#openSnowLetter');
+  const letterCtx = snowLetterCanvas ? snowLetterCanvas.getContext('2d') : null;
+  const LETTER_FULL_TL = { gather: 2.45, holdEnd: 5.4, dissolveEnd: 7.4 };
+  const LETTER_FAST_TL = { gather: 0.35, holdEnd: 2.2, dissolveEnd: 2.8 };
+  let letterReducedMotion = false;
+  try { letterReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { /* ignore */ }
+  let letterRaf = 0, letterStart = 0, letterPanelShown = false, letterState = null;
+  let letterW = 0, letterH = 0, letterDpr = 1, letterStars = [], letterAmbient = [], letterGlowSprite = null;
+
+  function letterBase64UrlEncode(str) {
+    const bytes = new TextEncoder().encode(str);
+    let binary = '';
+    bytes.forEach((b) => { binary += String.fromCharCode(b); });
+    return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function letterBase64UrlDecode(str) {
+    let s = String(str).replace(/-/g, '+').replace(/_/g, '/');
+    while (s.length % 4) s += '=';
+    const binary = atob(s);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function normalizeLetterMessage(raw) {
+    return Array.from(String(raw || '').replace(/\s+/g, ' ').trim()).slice(0, 24).join('');
+  }
+  function normalizeLetterFrom(raw) {
+    return Array.from(String(raw || '').replace(/\s+/g, ' ').trim()).slice(0, 10).join('') || '雪国旅人';
+  }
+  function encodeSnowLetter(data) {
+    return letterBase64UrlEncode(JSON.stringify({ m: data.m, f: data.f || '雪国旅人', t: data.t || Date.now() }));
+  }
+  function decodeSnowLetter(code) {
+    try {
+      const obj = JSON.parse(letterBase64UrlDecode(code));
+      if (!obj || typeof obj.m !== 'string') return null;
+      const m = normalizeLetterMessage(obj.m);
+      if (!m) return null;
+      return { m, f: normalizeLetterFrom(obj.f), t: Number(obj.t) || Date.now() };
+    } catch (e) { return null; }
+  }
+  function makeSnowLetterLink(data) {
+    return `${window.location.href.split('#')[0]}#letter=${encodeSnowLetter(data)}`;
+  }
+  function letterTimeline() { return letterReducedMotion ? LETTER_FAST_TL : LETTER_FULL_TL; }
+
+  /* compose */
+  function updateLetterCount() {
+    if (!snowLetterCount || !snowLetterText) return;
+    snowLetterCount.textContent = `${Array.from(snowLetterText.value).length} / 24`;
+  }
+  function readSentLetters() {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem(SNOW_LETTER_SENT_KEY) || '[]');
+      return Array.isArray(raw) ? raw.filter((x) => x && typeof x.m === 'string').slice(0, 5) : [];
+    } catch (e) { return []; }
+  }
+  function saveSentLetter(data) {
+    try {
+      const list = readSentLetters().filter((x) => !(x.m === data.m && x.f === data.f));
+      list.unshift({ m: data.m, f: data.f, t: data.t });
+      window.localStorage.setItem(SNOW_LETTER_SENT_KEY, JSON.stringify(list.slice(0, 5)));
+    } catch (e) { /* ignore */ }
+  }
+  function renderRecentLetters() {
+    if (!snowLetterRecent || !snowLetterRecentList) return;
+    const list = readSentLetters();
+    snowLetterRecent.hidden = !list.length;
+    snowLetterRecentList.innerHTML = '';
+    list.forEach((item) => {
+      const btn = document.createElement('button');
+      btn.type = 'button'; btn.textContent = `“${item.m}”`; btn.title = `${item.f} · 再放一次`;
+      btn.addEventListener('click', () => {
+        if (snowLetterCompose && snowLetterCompose.open) snowLetterCompose.close();
+        syncLock();
+        startSnowLetter(item, false);
+      });
+      snowLetterRecentList.appendChild(btn);
+    });
+  }
+  function openLetterCompose() {
+    if (!snowLetterCompose) return;
+    if (snowLetterError) snowLetterError.textContent = '';
+    updateLetterCount();
+    renderRecentLetters();
+    if (!snowLetterCompose.open) snowLetterCompose.showModal();
+    syncLock();
+    window.setTimeout(() => { if (snowLetterText) snowLetterText.focus(); }, 60);
+  }
+  try {
+    const savedFrom = window.localStorage.getItem(SNOW_LETTER_FROM_KEY);
+    if (savedFrom && snowLetterFrom) snowLetterFrom.value = savedFrom;
+  } catch (e) { /* ignore */ }
+  if (snowLetterText) {
+    snowLetterText.addEventListener('input', updateLetterCount);
+    snowLetterText.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); if (snowLetterForm) snowLetterForm.requestSubmit(); }
+    });
+  }
+  if (snowLetterCancel) snowLetterCancel.addEventListener('click', () => { if (snowLetterCompose) snowLetterCompose.close(); });
+  if (snowLetterCompose) {
+    snowLetterCompose.addEventListener('close', () => syncLock());
+    const closeBtn = snowLetterCompose.querySelector('[data-close]');
+    if (closeBtn) closeBtn.addEventListener('click', () => snowLetterCompose.close());
+  }
+  if (snowLetterForm) snowLetterForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const message = normalizeLetterMessage(snowLetterText ? snowLetterText.value : '');
+    if (!message) {
+      if (snowLetterError) snowLetterError.textContent = '先写一句话，再让它下雪。';
+      if (snowLetterText) snowLetterText.focus();
+      return;
+    }
+    const from = normalizeLetterFrom(snowLetterFrom ? snowLetterFrom.value : '');
+    if (snowLetterText) snowLetterText.value = message;
+    try { window.localStorage.setItem(SNOW_LETTER_FROM_KEY, from); } catch (err) { /* ignore */ }
+    const data = { m: message, f: from, t: Date.now() };
+    saveSentLetter(data);
+    if (snowLetterCompose && snowLetterCompose.open) snowLetterCompose.close();
+    syncLock();
+    startSnowLetter(data, false);
+  });
+  if (openSnowLetterBtn) openSnowLetterBtn.addEventListener('click', openLetterCompose);
+
+  /* canvas scene */
+  function makeLetterGlow() {
+    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 64;
+    const x = cv.getContext('2d'); const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.28, 'rgba(224,243,255,.62)'); g.addColorStop(1, 'rgba(200,230,255,0)');
+    x.fillStyle = g; x.fillRect(0, 0, 64, 64); return cv;
+  }
+  function seedLetterSky() {
+    let seed = 20260101; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    letterStars = Array.from({ length: 130 }, () => ({ x: rng(), y: rng() * 0.82, r: 0.5 + rng() * 1.2, a: 0.12 + rng() * 0.46, p: rng() * 6.28 }));
+    letterAmbient = Array.from({ length: 86 }, () => ({ x: rng(), y: rng(), r: 0.8 + rng() * 2.2, sp: 0.006 + rng() * 0.026, drift: 0.006 + rng() * 0.022, a: 0.14 + rng() * 0.4, p: rng() * 6.28 }));
+  }
+  function resizeLetterCanvas(rebuild) {
+    if (!letterCtx || !snowLetterCanvas) return;
+    letterW = Math.max(320, window.innerWidth);
+    letterH = Math.max(480, window.innerHeight);
+    letterDpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    snowLetterCanvas.width = Math.round(letterW * letterDpr);
+    snowLetterCanvas.height = Math.round(letterH * letterDpr);
+    if (!letterStars.length) seedLetterSky();
+    if (rebuild && letterState && !letterPanelShown) buildLetterParticles(letterState.m);
+  }
+  function buildLetterParticles(message) {
+    if (!letterState) return;
+    const lines = (() => {
+      const chars = Array.from(message);
+      const maxPerLine = letterW < 640 ? 7 : letterW < 1050 ? 11 : 15;
+      const lineCount = Math.max(1, Math.ceil(chars.length / maxPerLine));
+      const perLine = Math.ceil(chars.length / lineCount);
+      const out = [];
+      for (let i = 0; i < chars.length; i += perLine) out.push(chars.slice(i, i + perLine).join(''));
+      return out;
+    })();
+    const fontSize = 150, lineH = 178, pad = 28;
+    const fontCss = `700 ${fontSize}px "Songti SC", "STSong", "SimSun", "Noto Serif SC", Georgia, serif`;
+    const probe = document.createElement('canvas'); const pc = probe.getContext('2d');
+    pc.font = fontCss;
+    let maxW = 0; for (const line of lines) maxW = Math.max(maxW, pc.measureText(line).width);
+    const mw = Math.max(120, Math.ceil(maxW + pad * 2)), mh = lines.length * lineH + pad * 2;
+    probe.width = mw; probe.height = mh;
+    pc.font = fontCss; pc.fillStyle = '#fff'; pc.textAlign = 'center'; pc.textBaseline = 'middle';
+    lines.forEach((line, i) => pc.fillText(line, mw / 2, pad + lineH * i + lineH / 2));
+    const data = pc.getImageData(0, 0, mw, mh).data;
+    const step = mw > 1400 ? 5 : 4;
+    let pts = [];
+    for (let y = 0; y < mh; y += step) for (let x = 0; x < mw; x += step) {
+      if (data[(y * mw + x) * 4 + 3] > 110) pts.push([x + step / 2, y + step / 2]);
+    }
+    const maxP = letterReducedMotion ? 1200 : (letterW < 640 ? 2800 : 3900);
+    if (pts.length > maxP) {
+      const stride = pts.length / maxP, out = [];
+      for (let i = 0; i < maxP; i++) out.push(pts[Math.floor(i * stride)]);
+      pts = out;
+    }
+    if (pts.length < 650) {
+      // fall back to a denser sample so short/rare glyphs still read
+      pts = [];
+      for (let y = 0; y < mh; y += 3) for (let x = 0; x < mw; x += 3) {
+        if (data[(y * mw + x) * 4 + 3] > 90) pts.push([x + 1.5, y + 1.5]);
+      }
+    }
+    const maxWidth = letterW * (letterW < 640 ? 0.9 : 0.8), maxHeight = letterH * (letterW < 640 ? 0.3 : 0.3);
+    const scale = Math.min(maxWidth / mw, maxHeight / mh);
+    const ox = letterW / 2 - mw * scale / 2;
+    const oy = letterH * (letterW < 640 ? 0.31 : 0.35) - mh * scale / 2;
+    let seed = 99117; const rng = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    letterState.particles = pts.map(([px, py]) => {
+      const fromBottom = rng() < 0.78;
+      return {
+        tx: ox + px * scale, ty: oy + py * scale,
+        sx: fromBottom ? (0.12 + rng() * 0.76) * letterW + (rng() - 0.5) * letterW * 0.12 : (rng() < 0.5 ? -40 : letterW + 40),
+        sy: fromBottom ? letterH + 24 + rng() * letterH * 0.25 : (0.35 + rng() * 0.55) * letterH,
+        delay: rng() * 0.52, dur: 1.45 + rng() * 0.55,
+        size: 0.9 + Math.pow(rng(), 1.6) * 2.2, alpha: 0.46 + rng() * 0.54,
+        phase: rng() * 6.28, warm: rng() < 0.07, glow: rng() < 0.1,
+        swirlDir: rng() < 0.5 ? -1 : 1, curl: 16 + rng() * 46,
+        drift: (rng() - 0.5) * 1.5, fall: 0.16 + rng() * 0.75
+      };
+    });
+    letterState.scale = scale;
+  }
+  function drawLetterHills(c, time) {
+    const W = letterW, H = letterH, base = H * 0.86;
+    c.save();
+    let g = c.createLinearGradient(0, base - H * 0.06, 0, H); g.addColorStop(0, 'rgba(11,33,52,.86)'); g.addColorStop(1, '#020912');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(0, H); c.lineTo(0, base);
+    c.bezierCurveTo(W * 0.18, base - H * 0.07, W * 0.32, base + H * 0.015, W * 0.5, base - H * 0.03);
+    c.bezierCurveTo(W * 0.66, base - H * 0.07, W * 0.82, base + H * 0.01, W, base - H * 0.025);
+    c.lineTo(W, H); c.closePath(); c.fill();
+    c.strokeStyle = 'rgba(159,205,238,.13)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, base);
+    c.bezierCurveTo(W * 0.18, base - H * 0.07, W * 0.32, base + H * 0.015, W * 0.5, base - H * 0.03);
+    c.bezierCurveTo(W * 0.66, base - H * 0.07, W * 0.82, base + H * 0.01, W, base - H * 0.025); c.stroke();
+    const firs = [[0.12, 0.94], [0.2, 0.9], [0.31, 0.915], [0.74, 0.895], [0.83, 0.93], [0.91, 0.9]];
+    firs.forEach(([fx, fy], i) => {
+      const x = W * fx, y = H * fy, h = H * (0.06 + 0.02 * (i % 2)), w = h * 0.42;
+      c.fillStyle = 'rgba(3,13,22,.92)';
+      for (let k = 0; k < 3; k++) { const yy = y - k * h * 0.28; c.beginPath(); c.moveTo(x, yy - h * 0.48); c.lineTo(x - w + k * w * 0.28, yy); c.lineTo(x + w - k * w * 0.28, yy); c.closePath(); c.fill(); }
+    });
+    for (let i = 0; i < 8; i++) {
+      const lx = W * (0.1 + 0.11 * i), ly = base + Math.sin(time * 0.6 + i) * 2 + H * 0.015;
+      const grd = c.createRadialGradient(lx, ly, 0, lx, ly, 15); grd.addColorStop(0, 'rgba(255,207,140,.4)'); grd.addColorStop(1, 'rgba(255,207,140,0)');
+      c.fillStyle = grd; c.fillRect(lx - 17, ly - 17, 34, 34);
+    }
+    c.restore();
+  }
+  function drawLetterBackdrop(c, time) {
+    const W = letterW, H = letterH;
+    let g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#03101c'); g.addColorStop(0.42, '#071b2e'); g.addColorStop(0.78, '#0b263c'); g.addColorStop(1, '#071827');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.save(); c.globalCompositeOperation = 'lighter';
+    const ax = W * 0.32 + Math.sin(time * 0.14) * W * 0.05, ay = H * 0.22;
+    g = c.createRadialGradient(ax, ay, 10, ax, ay, Math.max(W * 0.46, H * 0.28)); g.addColorStop(0, 'rgba(74,137,188,.26)'); g.addColorStop(0.45, 'rgba(55,100,140,.12)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H * 0.82);
+    const bx = W * 0.72 + Math.cos(time * 0.11) * W * 0.05, by = H * 0.2;
+    g = c.createRadialGradient(bx, by, 10, bx, by, Math.max(W * 0.38, H * 0.25)); g.addColorStop(0, 'rgba(57,106,168,.22)'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H * 0.82);
+    c.restore();
+    c.save();
+    for (const s of letterStars) {
+      c.globalAlpha = s.a * (0.65 + 0.35 * Math.sin(time * 1.1 + s.p)); c.fillStyle = '#e4f3ff';
+      c.beginPath(); c.arc(s.x * W, s.y * H, s.r, 0, 6.283); c.fill();
+    }
+    c.restore();
+    drawLetterHills(c, time);
+    c.save();
+    for (const f of letterAmbient) {
+      const y = ((f.y + time * f.sp) % 1.12) - 0.04;
+      const x = ((f.x + Math.sin(time * 0.22 + f.p) * f.drift * 4) % 1 + 1) % 1;
+      c.globalAlpha = f.a * (0.6 + 0.4 * Math.sin(time * 0.9 + f.p)); c.fillStyle = '#e9f6ff';
+      c.beginPath(); c.arc(x * W, y * H, f.r, 0, 6.283); c.fill();
+    }
+    c.restore();
+  }
+  function drawLetterGlyphs(c, elapsed, time) {
+    if (!letterState || !letterState.particles || !letterState.particles.length) return;
+    const TL = letterTimeline();
+    if (elapsed >= TL.dissolveEnd) return;
+    if (!letterGlowSprite) letterGlowSprite = makeLetterGlow();
+    c.save(); c.globalCompositeOperation = 'lighter';
+    for (let pass = 0; pass < 2; pass++) {
+      const warm = pass === 1;
+      c.fillStyle = warm ? '#ffe5b8' : '#f5fbff';
+      for (const p of letterState.particles) {
+        if (!!p.warm !== warm) continue;
+        let x, y, alpha, size;
+        if (elapsed < TL.holdEnd) {
+          const k = Math.min(1, Math.max(0, (elapsed - p.delay) / p.dur));
+          const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+          const inv = 1 - e;
+          const ang = p.phase + inv * p.swirlDir * 1.7;
+          x = p.tx + (p.sx - p.tx) * inv + Math.sin(ang) * p.curl * inv;
+          y = p.ty + (p.sy - p.ty) * inv + Math.cos(ang) * p.curl * 0.35 * inv;
+          if (e > 0.86) {
+            const settle = (e - 0.86) / 0.14;
+            x += Math.sin(time * 1.2 + p.phase) * 0.7 * settle;
+            y += Math.cos(time * 1.0 + p.phase * 1.7) * 0.9 * settle;
+          }
+          alpha = p.alpha * Math.min(1, e * 1.6);
+          size = p.size * (0.55 + 0.45 * e);
+        } else {
+          const k = Math.min(1, (elapsed - TL.holdEnd) / (TL.dissolveEnd - TL.holdEnd));
+          const e = k * k * (3 - 2 * k);
+          x = p.tx + Math.sin(time * 0.9 + p.phase) * 10 * e + p.drift * letterW * e;
+          y = p.ty + p.fall * letterH * (e * 0.5 + e * e * 0.5) + Math.cos(time * 0.8 + p.phase) * 8 * e;
+          alpha = p.alpha * Math.pow(1 - e, 1.15);
+          size = p.size * (1 - 0.35 * e);
+        }
+        if (alpha <= 0.015) continue;
+        if (p.glow) {
+          c.globalAlpha = Math.min(1, alpha * 0.42);
+          c.drawImage(letterGlowSprite, x - size * 5, y - size * 5, size * 10, size * 10);
+        }
+        c.globalAlpha = Math.min(1, alpha);
+        if (size > 2.5) { c.beginPath(); c.arc(x, y, size * 0.62, 0, 6.283); c.fill(); }
+        else c.fillRect(x - size / 2, y - size / 2, size, size);
+      }
+    }
+    c.restore();
+  }
+  function letterFrame(now) {
+    if (!letterState || !letterCtx || !snowLetterCanvas || !snowLetterLayer || snowLetterLayer.hidden) { letterRaf = 0; return; }
+    letterRaf = requestAnimationFrame(letterFrame);
+    if (!letterStart) letterStart = now;
+    const elapsed = (now - letterStart) / 1000;
+    const time = now / 1000;
+    letterCtx.setTransform(letterDpr, 0, 0, letterDpr, 0, 0);
+    letterCtx.clearRect(0, 0, letterW, letterH);
+    drawLetterBackdrop(letterCtx, time);
+    drawLetterGlyphs(letterCtx, elapsed, time);
+    if (!letterPanelShown && elapsed >= letterTimeline().dissolveEnd) showSnowLetterPanel();
+  }
+
+  /* play / share */
+  function showSnowLetterPanel() {
+    if (!letterState || letterPanelShown) return;
+    letterPanelShown = true;
+    if (snowLetterSkip) snowLetterSkip.hidden = true;
+    if (snowLetterQuote) snowLetterQuote.textContent = `“${letterState.m}”`;
+    let ds = '';
+    try { ds = new Date(letterState.t || Date.now()).toLocaleDateString('zh-CN', { year: 'numeric', month: 'long', day: 'numeric' }); }
+    catch (e) { ds = new Date(letterState.t || Date.now()).toLocaleDateString(); }
+    if (snowLetterBy) snowLetterBy.textContent = `${letterState.f} · ${ds}`;
+    if (snowLetterLinkEl) {
+      snowLetterLinkEl.value = makeSnowLetterLink(letterState);
+      snowLetterLinkEl.onfocus = () => snowLetterLinkEl.select();
+    }
+    if (snowLetterCopy) snowLetterCopy.textContent = '复制链接';
+    if (snowLetterPanel) snowLetterPanel.hidden = false;
+    if (snowLetterLayer) snowLetterLayer.classList.add('is-panel');
+  }
+  function startSnowLetter(data, shared) {
+    if (!letterCtx || !snowLetterLayer) return;
+    if (!snowLetterLayer.hidden) finishSnowLetter(false);
+    letterState = { m: data.m, f: data.f || '雪国旅人', t: data.t || Date.now(), particles: [] };
+    letterPanelShown = false; letterStart = 0;
+    resizeLetterCanvas(false);
+    buildLetterParticles(letterState.m);
+    if (snowLetterPanel) snowLetterPanel.hidden = true;
+    if (snowLetterSkip) snowLetterSkip.hidden = false;
+    if (snowLetterLayer) {
+      snowLetterLayer.hidden = false;
+      snowLetterLayer.classList.remove('is-panel', 'is-visible');
+      requestAnimationFrame(() => { if (snowLetterLayer && !snowLetterLayer.hidden) snowLetterLayer.classList.add('is-visible'); });
+    }
+    if (snowLetterStageBy) snowLetterStageBy.textContent = `${letterState.f} 寄自雪国`;
+    document.body.classList.add('is-letter-open');
+    if (!shared) {
+      try { window.history.replaceState(null, '', `${window.location.href.split('#')[0]}#letter=${encodeSnowLetter(letterState)}`); } catch (e) { /* ignore */ }
+    }
+    if (letterRaf) cancelAnimationFrame(letterRaf);
+    letterRaf = requestAnimationFrame(letterFrame);
+  }
+  function finishSnowLetter(clearHash) {
+    if (letterRaf) cancelAnimationFrame(letterRaf);
+    letterRaf = 0;
+    if (letterCtx && snowLetterCanvas) {
+      letterCtx.setTransform(1, 0, 0, 1, 0, 0);
+      letterCtx.clearRect(0, 0, snowLetterCanvas.width, snowLetterCanvas.height);
+    }
+    if (snowLetterLayer) { snowLetterLayer.hidden = true; snowLetterLayer.classList.remove('is-visible', 'is-panel'); }
+    if (snowLetterPanel) snowLetterPanel.hidden = true;
+    if (snowLetterSkip) snowLetterSkip.hidden = false;
+    document.body.classList.remove('is-letter-open');
+    letterState = null; letterPanelShown = false; letterStart = 0;
+    if (clearHash) {
+      try { if (window.location.hash.indexOf('#letter=') === 0) window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`); } catch (e) { /* ignore */ }
+    }
+  }
+  function copyLetterText(text, done) {
+    const fallback = () => {
+      const ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.left = '-9999px'; ta.style.top = '0';
+      document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      ta.remove(); done(ok);
+    };
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(() => done(true)).catch(fallback);
+    } else fallback();
+  }
+  if (snowLetterSkip) snowLetterSkip.addEventListener('click', showSnowLetterPanel);
+  if (snowLetterCopy) snowLetterCopy.addEventListener('click', () => {
+    if (!snowLetterLinkEl || !snowLetterLinkEl.value) return;
+    const btn = snowLetterCopy;
+    copyLetterText(snowLetterLinkEl.value, (ok) => {
+      btn.textContent = ok ? '已复制 ✓' : '请手动复制';
+      window.setTimeout(() => { if (btn) btn.textContent = '复制链接'; }, 1800);
+    });
+  });
+  if (snowLetterAgain) snowLetterAgain.addEventListener('click', () => { finishSnowLetter(true); openLetterCompose(); });
+  if (snowLetterClose) snowLetterClose.addEventListener('click', () => finishSnowLetter(true));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && letterState && snowLetterLayer && !snowLetterLayer.hidden) {
+      e.preventDefault(); finishSnowLetter(true);
+    }
+  });
+  window.addEventListener('resize', () => {
+    if (letterState && snowLetterLayer && !snowLetterLayer.hidden) resizeLetterCanvas(!letterPanelShown);
+  });
+  function startLetterFromHash() {
+    const m = (window.location.hash || '').match(/^#letter=(.+)$/);
+    if (!m) return false;
+    const data = decodeSnowLetter(m[1]);
+    if (!data) return false;
+    window.setTimeout(() => { if (snowLetterLayer && snowLetterLayer.hidden) startSnowLetter(data, true); }, 950);
+    return true;
+  }
+  window.addEventListener('hashchange', () => {
+    if (window.location.hash.indexOf('#letter=') === 0) startLetterFromHash();
+  });
+  if (window.location.hash.indexOf('#letter=') === 0) startLetterFromHash();
+
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);
   syncEggUI();
