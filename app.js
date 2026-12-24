@@ -1998,7 +1998,7 @@
       }));
     }
     const startWorld = () => {
-      import('./assets/world3d.js?v=80').then((mod) => {
+      import('./assets/world3d.js?v=81').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -2457,6 +2457,249 @@
     if (window.location.hash.indexOf('#letter=') === 0) startLetterFromHash();
   });
   if (window.location.hash.indexOf('#letter=') === 0) startLetterFromHash();
+
+  /* ---------- 雪国守夜灯（跨访客共享的夜空） ---------- */
+  const LANTERN_ENV = 'mid-monkey-d0ghm6an98f9767bf';
+  const LANTERN_REGION = 'ap-shanghai';
+  const LANTERN_KEY = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImFhODU1NWU2LWMzZjMtNDdjNi1hNDI3LTdiNzA0NDNlMGJiZCJ9.eyJpc3MiOiJodHRwczovL21pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6Im1pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYiLCJleHAiOjQxMDE4MTAxNzAsImlhdCI6MTc5ODEyNjk3MCwibm9uY2UiOiJTQjBTZzlaTVM2YW41SjM5b0hzMUlRIiwiYXRfaGFzaCI6IlNCMFNnOVpNUzZhbjVKMzlvSHMxSVEiLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoibWlkLW1vbmtleS1kMGdobTZhbjk4Zjk3NjdiZiIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.kGy4jCR4epCAI2R8PJeWJrCkX34AwCu53boqTVDKcBbf2TZRidjd7Oq6NMG-IOjzod2IKEghNrQm57pvvHVPolYjpomG05J0VvCqJDquWV-JgkVUGrgqfQKvcK2eOdgCsnvOIlzSWoLPJ4aWvBbQURcYUc26E9VhjmARnMhncB_DWAo0HGXhphwuIpuHotY_E7NsRMWZIIYjTNE3jxa2g-isMjWSo4O2-qQ_trlr6WkOIF5FytRgUzdm1222EWMiAAF_2WJLOklu43PB7iWU49kiZmtJdCz0Wf54OyBooPthbtneDZO9KLEO9q7n2OLlv7DpGquC1bJ6kOA3Wn3_2A';
+  const LANTERN_PROFILE_KEY = 'winterland-lantern-profile-v1';
+  const lanternDock = $('#lanternDock');
+  const lanternTodayEl = $('#lanternToday');
+  const lanternTotalEl = $('#lanternTotal');
+  const lanternMine = $('#lanternMine');
+  const lanternLightBtn = $('#lanternLightBtn');
+  const lanternEditBtn = $('#lanternEditBtn');
+  const lanternStatus = $('#lanternStatus');
+  const lanternModal = $('#lanternModal');
+  const lanternForm = $('#lanternForm');
+  const lanternModalTitle = $('#lanternModalTitle');
+  const lanternNameInput = $('#lanternNameInput');
+  const lanternFormError = $('#lanternFormError');
+  const lanternSubmit = $('#lanternSubmit');
+  const lanternMini = $('#lanternMini');
+  const lanternMiniText = $('#lanternMiniText');
+  const lanternBackdrop = $('#lanternBackdrop');
+  const lanternDockClose = $('#lanternDockClose');
+  const lanternToneBtns = $$('.lantern-tone');
+  let lanternApp = null, lanternDb = null, lanternSdkPromise = null, lanternBackend = 'loading';
+  let lanternProfile = null, lanternSelectedTone = 0, lanternModalMode = 'light';
+  let lanternMe = null, lanternServerDay = '', lanternTodayCount = 0, lanternTotalCount = 0;
+  let lanternCache = [], lanternBusy = false, lanternPolling = false, lanternPollTimer = 0;
+  function normalizeLanternName(raw) {
+    return Array.from(String(raw || '').replace(/\s+/g, ' ').trim()).slice(0, 8).join('') || '守夜人';
+  }
+  function clampLanternTone(t) {
+    const n = Number(t);
+    return Number.isFinite(n) ? Math.max(0, Math.min(2, Math.round(n))) : 0;
+  }
+  function loadLanternProfile() {
+    try {
+      const o = JSON.parse(window.localStorage.getItem(LANTERN_PROFILE_KEY) || 'null');
+      if (o && typeof o.name === 'string') return { name: normalizeLanternName(o.name), tone: clampLanternTone(o.tone) };
+    } catch (e) { /* ignore */ }
+    return null;
+  }
+  function saveLanternProfile(name, tone) {
+    lanternProfile = { name: normalizeLanternName(name), tone: clampLanternTone(tone) };
+    try { window.localStorage.setItem(LANTERN_PROFILE_KEY, JSON.stringify(lanternProfile)); } catch (e) { /* ignore */ }
+  }
+  lanternProfile = loadLanternProfile();
+
+  function loadLanternSdk() {
+    if (window.cloudbase) return Promise.resolve(true);
+    if (lanternSdkPromise) return lanternSdkPromise;
+    lanternSdkPromise = new Promise((resolve) => {
+      const s = document.createElement('script');
+      s.src = 'assets/vendor/cloudbase.full.js?v=1'; s.async = true;
+      s.onload = () => resolve(!!window.cloudbase);
+      s.onerror = () => { lanternSdkPromise = null; resolve(false); };
+      document.head.appendChild(s);
+    });
+    return lanternSdkPromise;
+  }
+  async function initLanternBackend() {
+    if (lanternDb) return true;
+    lanternBackend = 'loading'; updateLanternUI();
+    const ok = await loadLanternSdk();
+    if (!ok || !window.cloudbase) { lanternBackend = 'offline'; updateLanternUI(); return false; }
+    try {
+      const app = window.cloudbase.init({ env: LANTERN_ENV, region: LANTERN_REGION, accessKey: LANTERN_KEY });
+      const signed = await app.auth.signInAnonymously();
+      if (signed && signed.error) throw signed.error;
+      lanternApp = app; lanternDb = app.rdb();
+      return true;
+    } catch (err) {
+      console.warn('守夜灯连接失败:', err);
+      lanternBackend = 'offline'; lanternDb = null; lanternApp = null; updateLanternUI();
+      return false;
+    }
+  }
+  function applyLanternsToWorld() {
+    if (!worldApi || typeof worldApi.setLanterns !== 'function') return false;
+    worldApi.setLanterns(lanternCache, { today: lanternTodayCount, total: lanternTotalCount });
+    updateLanternGlow();
+    return true;
+  }
+  function updateLanternGlow() {
+    const world = document.getElementById('world'); if (!world) return;
+    const level = Math.min(1, 0.06 + Math.min(0.55, lanternTodayCount / 32) + Math.min(0.4, Math.log10(1 + lanternTotalCount) * 0.18));
+    world.style.setProperty('--lantern-level', level.toFixed(2));
+    world.classList.add('has-lanterns');
+  }
+  function updateLanternUI() {
+    const ready = lanternBackend === 'ready';
+    const myLit = !!(lanternMe && lanternServerDay && lanternMe.last_lit_day === lanternServerDay);
+    if (lanternTodayEl) lanternTodayEl.textContent = ready ? String(lanternTodayCount) : '—';
+    if (lanternTotalEl) lanternTotalEl.textContent = ready ? String(lanternTotalCount) : '—';
+    if (lanternMine) {
+      if (!ready) lanternMine.textContent = '灯海暂时没连上，旧灯还亮着。';
+      else if (lanternMe) {
+        const nm = (lanternProfile && lanternProfile.name) || lanternMe.name;
+        lanternMine.textContent = `${nm} · 已亮 ${Number(lanternMe.light_days) || 0} 夜${myLit ? ' · 今晚已亮' : ''}`;
+      } else lanternMine.textContent = '八盏旧灯亮着，等你的那一盏。';
+    }
+    if (lanternLightBtn) {
+      let label = '点亮我的灯', disabled = false;
+      if (lanternBackend === 'loading') { label = '正在连接…'; disabled = true; }
+      else if (!ready) { label = '重试连接'; disabled = false; }
+      else if (lanternBusy) { label = '正在点灯…'; disabled = true; }
+      else if (myLit) { label = '今晚已亮 ✓'; disabled = true; }
+      lanternLightBtn.textContent = label; lanternLightBtn.disabled = disabled;
+    }
+    if (lanternStatus) {
+      if (lanternBackend === 'loading') lanternStatus.textContent = '正在连接灯海…';
+      else if (!ready) lanternStatus.textContent = '没连上灯海，稍后会自动重试。';
+      else if (myLit) lanternStatus.textContent = '你的灯正在夜空里，明晚可以再点一次。';
+      else if (lanternMe) lanternStatus.textContent = '点亮后，别人也会在夜空里看见它。';
+      else lanternStatus.textContent = '点亮后，你的灯会留在同一片夜空里。';
+    }
+    if (lanternEditBtn) lanternEditBtn.disabled = !ready || lanternBusy;
+    if (lanternMiniText) lanternMiniText.textContent = ready ? `${lanternTodayCount} 人亮灯` : '守夜灯';
+  }
+  function setLanternSheet(open) {
+    if (lanternDock) lanternDock.classList.toggle('is-mobile-open', !!open);
+    if (lanternBackdrop) lanternBackdrop.hidden = !open;
+  }
+  async function refreshLanterns(force) {
+    if (lanternPolling) return;
+    if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) return; }
+    if (document.hidden && !force) return;
+    lanternPolling = true;
+    try {
+      const meRes = await lanternDb.rpc('winter_lamp_me', {});
+      if (meRes && meRes.error) throw meRes.error;
+      const pubRes = await lanternDb.from('winter_lamps_public').select('*').limit(600).order('created_at', { ascending: false });
+      if (pubRes && pubRes.error) throw pubRes.error;
+      const info = (meRes && meRes.data) || {};
+      lanternBackend = 'ready';
+      lanternMe = info.lamp || null;
+      lanternServerDay = info.server_day || lanternServerDay || '';
+      lanternTodayCount = Math.max(0, Number(info.today) || 0);
+      lanternTotalCount = Math.max(0, Number(info.total) || 0);
+      const rows = Array.isArray(pubRes && pubRes.data) ? pubRes.data : [];
+      lanternCache = rows.map((r) => ({
+        lamp_id: r.lamp_id, name: r.name, tone: r.tone,
+        x: Number(r.x), y: Number(r.y), z: Number(r.z), seed: Number(r.seed) || 0,
+        light_days: Number(r.light_days) || 0, last_lit_day: r.last_lit_day || '',
+        litToday: r.last_lit_day === lanternServerDay
+      })).filter((l) => Number.isFinite(l.x) && Number.isFinite(l.y) && Number.isFinite(l.z));
+      applyLanternsToWorld();
+      updateLanternUI();
+    } catch (err) {
+      console.warn('守夜灯同步失败:', err);
+      lanternBackend = 'offline'; lanternDb = null; lanternApp = null;
+      updateLanternUI();
+    } finally {
+      lanternPolling = false;
+    }
+  }
+  async function lightMyLantern(name, tone) {
+    if (lanternBusy) return;
+    if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) return; }
+    lanternBusy = true; updateLanternUI();
+    try {
+      const res = await lanternDb.rpc('winter_lamp_light', { p_name: normalizeLanternName(name), p_tone: clampLanternTone(tone) });
+      if (res && res.error) throw res.error;
+      const info = (res && res.data) || {};
+      if (info.lamp) {
+        lanternMe = info.lamp;
+        lanternServerDay = info.server_day || lanternServerDay;
+        lanternTodayCount = Math.max(0, Number(info.today) || 0);
+        lanternTotalCount = Math.max(0, Number(info.total) || 0);
+      }
+      lanternBusy = false;
+      await refreshLanterns(true);
+    } catch (err) {
+      lanternBusy = false;
+      console.warn('点灯失败:', err);
+      lanternBackend = 'offline'; lanternDb = null; lanternApp = null;
+      updateLanternUI();
+    }
+  }
+
+  function setLanternTone(t) {
+    lanternSelectedTone = clampLanternTone(t);
+    lanternToneBtns.forEach((btn) => {
+      const on = Number(btn.dataset.lanternTone) === lanternSelectedTone;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', String(on));
+    });
+  }
+  function openLanternModal(mode) {
+    if (!lanternModal) return;
+    lanternModalMode = mode === 'edit' ? 'edit' : 'light';
+    const p = lanternProfile || (lanternMe ? { name: lanternMe.name, tone: lanternMe.tone } : null);
+    if (lanternNameInput) lanternNameInput.value = p && p.name ? p.name : '';
+    setLanternTone(p ? p.tone : 0);
+    if (lanternFormError) lanternFormError.textContent = '';
+    if (lanternModalTitle) lanternModalTitle.textContent = lanternModalMode === 'edit' ? '改一盏你的守夜灯' : '给自己留一盏灯';
+    if (lanternSubmit) lanternSubmit.textContent = lanternModalMode === 'edit' ? '保存这盏灯' : '点亮这盏灯';
+    if (!lanternModal.open) lanternModal.showModal();
+    syncLock();
+    window.setTimeout(() => { if (lanternNameInput) { lanternNameInput.focus(); lanternNameInput.select(); } }, 60);
+  }
+  lanternToneBtns.forEach((btn) => btn.addEventListener('click', () => setLanternTone(btn.dataset.lanternTone)));
+  if (lanternLightBtn) lanternLightBtn.addEventListener('click', async () => {
+    if (lanternBackend !== 'ready') {
+      const ok = await initLanternBackend();
+      if (ok) await refreshLanterns(true);
+      if (!ok) return;
+    }
+    const p = lanternProfile || (lanternMe ? { name: lanternMe.name, tone: lanternMe.tone } : null);
+    if (!p) { openLanternModal('light'); return; }
+    if (lanternMe && lanternServerDay && lanternMe.last_lit_day === lanternServerDay) return;
+    lightMyLantern(p.name, p.tone);
+  });
+  if (lanternEditBtn) lanternEditBtn.addEventListener('click', () => openLanternModal('edit'));
+  if (lanternModal) {
+    lanternModal.addEventListener('close', () => syncLock());
+    const closeBtn = lanternModal.querySelector('[data-close]');
+    if (closeBtn) closeBtn.addEventListener('click', () => lanternModal.close());
+  }
+  if (lanternForm) lanternForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = normalizeLanternName(lanternNameInput ? lanternNameInput.value : '');
+    const tone = clampLanternTone(lanternSelectedTone);
+    saveLanternProfile(name, tone);
+    if (lanternModal && lanternModal.open) lanternModal.close();
+    syncLock();
+    const myLit = !!(lanternMe && lanternServerDay && lanternMe.last_lit_day === lanternServerDay);
+    if (lanternModalMode === 'light') lightMyLantern(name, tone);
+    else if (myLit) lightMyLantern(name, tone);
+    else updateLanternUI();
+  });
+  if (lanternMini) lanternMini.addEventListener('click', () => setLanternSheet(true));
+  if (lanternDockClose) lanternDockClose.addEventListener('click', () => setLanternSheet(false));
+  if (lanternBackdrop) lanternBackdrop.addEventListener('click', () => setLanternSheet(false));
+  if (lanternDock) {
+    window.setInterval(() => { if (!document.hidden && lanternDb) refreshLanterns(); }, 22000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshLanterns(); });
+    window.addEventListener('winter-world-ready', () => { applyLanternsToWorld(); });
+    const kick = () => { refreshLanterns(); };
+    if ('requestIdleCallback' in window) requestIdleCallback(kick, { timeout: 2200 });
+    else window.setTimeout(kick, 1200);
+  }
+  updateLanternUI();
 
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);

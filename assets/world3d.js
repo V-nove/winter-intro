@@ -399,6 +399,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
     const meteorPool = [];
   let nextMeteorAt = 4.5;
   let iceRadio = null;
+  let lanternGlow = 0;
   let treeLight = null;
   let treeBoost = 0, snowmanBoost = 0, stageBoost = 0, lighthouseBoost = 0, windmillBoost = 0;
   const bursts = [];
@@ -1842,6 +1843,113 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
     iceRadio.horn.material.emissiveIntensity = on ? 0.15 + bass * 0.25 : 0.12;
   }
 
+  /* ---------- 雪国守夜灯：共用的夜空灯海 ---------- */
+  const LAMP_MAX = 640;
+  const LAMP_OLD = [
+    { x: -17.0, y: 11.2, z: -4.6, s: 2.7, tone: 0, phase: 0.3 },
+    { x: -10.4, y: 14.2, z: 5.2, s: 2.3, tone: 1, phase: 1.4 },
+    { x: -2.4, y: 10.4, z: -8.6, s: 2.9, tone: 0, phase: 2.2 },
+    { x: 5.5, y: 13.6, z: -5.4, s: 2.4, tone: 0, phase: 3.1 },
+    { x: 11.6, y: 10.6, z: 3.4, s: 2.5, tone: 1, phase: 4.3 },
+    { x: 3.0, y: 15.6, z: 5.4, s: 2.3, tone: 0, phase: 5.2 },
+    { x: -8.4, y: 9.2, z: 8.4, s: 2.4, tone: 2, phase: 0.9 },
+    { x: 13.2, y: 14.4, z: -8.2, s: 2.2, tone: 0, phase: 2.8 }
+  ];
+  const LAMP_TONE_COLORS = [[1.0, 0.68, 0.34], [0.45, 0.74, 1.0], [1.0, 0.54, 0.74]];
+  const lampPos = new Float32Array(LAMP_MAX * 3);
+  const lampCol = new Float32Array(LAMP_MAX * 3);
+  const lampSize = new Float32Array(LAMP_MAX);
+  const lampPhase = new Float32Array(LAMP_MAX);
+  const lampBright = new Float32Array(LAMP_MAX);
+  const lampGeo = new THREE.BufferGeometry();
+  lampGeo.setAttribute('position', new THREE.BufferAttribute(lampPos, 3));
+  lampGeo.setAttribute('aColor', new THREE.BufferAttribute(lampCol, 3));
+  lampGeo.setAttribute('aSize', new THREE.BufferAttribute(lampSize, 1));
+  lampGeo.setAttribute('aPhase', new THREE.BufferAttribute(lampPhase, 1));
+  lampGeo.setAttribute('aBright', new THREE.BufferAttribute(lampBright, 1));
+  lampGeo.setDrawRange(0, 0);
+  const lampMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uScale: { value: 420 } },
+    vertexShader: `
+      uniform float uTime;
+      uniform float uScale;
+      attribute vec3 aColor;
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aBright;
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vBright;
+      void main() {
+        vec3 p = position;
+        p.y += sin(uTime * 0.34 + aPhase) * 0.32;
+        p.x += cos(uTime * 0.27 + aPhase * 1.7) * 0.22;
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        gl_Position = projectionMatrix * mv;
+        float tw = 0.78 + 0.22 * sin(uTime * 1.05 + aPhase * 2.3);
+        float sz = clamp(aSize * uScale / max(12.0, -mv.z), 2.0, 96.0);
+        gl_PointSize = sz * (0.86 + 0.14 * tw);
+        vColor = aColor;
+        vTwinkle = tw;
+        vBright = aBright;
+      }`,
+    fragmentShader: `
+      varying vec3 vColor;
+      varying float vTwinkle;
+      varying float vBright;
+      void main() {
+        vec2 p = gl_PointCoord - vec2(0.5);
+        float d = length(p);
+        if (d > 0.5) discard;
+        float core = smoothstep(0.5, 0.055, d);
+        float halo = smoothstep(0.5, 0.16, d);
+        float edge = pow(max(0.0, 1.0 - d * 2.0), 2.0);
+        vec3 col = vColor * (0.42 * halo + 1.18 * core + 0.25 * edge);
+        float a = clamp(0.32 * halo + 0.9 * core, 0.0, 1.0) * vTwinkle * vBright;
+        gl_FragColor = vec4(col * vTwinkle * vBright, a);
+      }`,
+    transparent: true, depthWrite: false, depthTest: true, blending: THREE.AdditiveBlending
+  });
+  const lampPoints = new THREE.Points(lampGeo, lampMat);
+  lampPoints.frustumCulled = false; lampPoints.renderOrder = 6;
+  scene.add(lampPoints);
+
+  function setLanterns(list, stats) {
+    let i = 0;
+    const writeLamp = (x, y, z, tone, size, phase, bright) => {
+      if (i >= LAMP_MAX) return;
+      const c = LAMP_TONE_COLORS[Math.max(0, Math.min(2, Number(tone) || 0))];
+      lampPos[i * 3] = x; lampPos[i * 3 + 1] = y; lampPos[i * 3 + 2] = z;
+      lampCol[i * 3] = c[0]; lampCol[i * 3 + 1] = c[1]; lampCol[i * 3 + 2] = c[2];
+      lampSize[i] = size; lampPhase[i] = phase; lampBright[i] = bright;
+      i++;
+    };
+    for (const l of LAMP_OLD) writeLamp(l.x, l.y, l.z, l.tone, l.s, l.phase, 0.82);
+    const arr = Array.isArray(list) ? list : [];
+    for (let k = 0; k < arr.length && i < LAMP_MAX; k++) {
+      const l = arr[k];
+      const x = Number(l.x), y = Number(l.y), z = Number(l.z);
+      if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(z)) continue;
+      const lit = l.litToday === true;
+      const days = Math.max(0, Number(l.light_days) || 0);
+      const size = (1.8 + Math.min(1.5, days * 0.045)) * (lit ? 1.0 : 0.86);
+      const seed = Number(l.seed) || 0;
+      writeLamp(x, y, z, l.tone, size, (seed % 6283) / 1000, lit ? 1.0 : 0.36 + Math.min(0.2, days * 0.012));
+    }
+    lampGeo.setDrawRange(0, i);
+    for (const k of ['position', 'aColor', 'aSize', 'aPhase', 'aBright']) {
+      const attr = lampGeo.attributes[k]; if (attr) attr.needsUpdate = true;
+    }
+    const today = Math.max(0, Number(stats && stats.today) || 0);
+    const total = Math.max(0, Number(stats && stats.total) || 0);
+    lanternGlow = Math.min(1, 0.06 + Math.min(0.55, today / 32) + Math.min(0.4, Math.log10(1 + total) * 0.18));
+    // ensure there is always something in the sky even before the first visitor lights one
+    if (!i) {
+      lampGeo.setDrawRange(0, 0);
+    }
+  }
+  setLanterns([], { today: 0, total: 0 });
+
   /* ---------- Christmas sky: shooting stars ---------- */
   const meteorNdcV = new THREE.Vector3();
   const METEOR_DIST = 90; // well behind the island so buildings/trees occlude it instead of it drawing over them
@@ -2082,6 +2190,11 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
       snowBoost = Math.max(snowBoost, 0.08 + bassNow * 0.85);
       if (treeLight) treeLight.intensity = Math.max(treeLight.intensity, 20 + bassNow * 34);
     }
+    if (lampMat) {
+      lampMat.uniforms.uTime.value = t;
+      lampMat.uniforms.uScale.value = renderer.domElement.height * 0.5;
+      if (treeLight && lanternGlow > 0.01) treeLight.intensity = Math.max(treeLight.intensity, 20 + lanternGlow * 22);
+    }
     updateIceRadio(t, dt);
     updateChristmasSky(t, dt);
     for (let i = bursts.length - 1; i >= 0; i--) {
@@ -2175,5 +2288,6 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg, onRadioToggle
     flyToPlace,
     flyHome,
     setMood,
+    setLanterns
   };
 }

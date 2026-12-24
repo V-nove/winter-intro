@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=48">
-<script src="app.js?v=95" defer></script>
+  <link rel="stylesheet" href="style.css?v=49">
+<script src="app.js?v=96" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -101,6 +101,7 @@
     <section class="world" id="world" aria-labelledby="worldTitle">
       <div class="aurora" aria-hidden="true"></div>
       <div class="radio-aurora" aria-hidden="true"></div>
+      <div class="lantern-aurora" aria-hidden="true"></div>
       <div class="moon" aria-hidden="true"></div>
       <div class="tour-vignette" aria-hidden="true"></div>
 <div class="world__scene" id="mapCanvasFallback">
@@ -417,6 +418,28 @@
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-snow"/></svg><span>摇雪</span>
         </button>
       </div>
+
+      <div class="lantern-dock" id="lanternDock" aria-label="雪国守夜灯">
+        <div class="lantern-dock__top">
+          <span class="lantern-dock__flame" aria-hidden="true"></span>
+          <div>
+            <p class="lantern-dock__kicker">SNOW NIGHT WATCH</p>
+            <p class="lantern-dock__title">雪国守夜灯</p>
+          </div>
+        </div>
+        <p class="lantern-dock__stats"><strong id="lanternToday">—</strong> 人今夜亮灯 · 灯海 <strong id="lanternTotal">—</strong> 盏</p>
+        <p class="lantern-dock__mine" id="lanternMine">八盏旧灯亮着，等你的那一盏。</p>
+        <div class="lantern-dock__row">
+          <button class="lantern-dock__btn" id="lanternLightBtn" type="button" disabled>连接灯海</button>
+          <button class="lantern-dock__edit" id="lanternEditBtn" type="button" aria-label="修改我的守夜灯">改灯</button>
+        </div>
+        <p class="lantern-dock__status" id="lanternStatus">正在连接灯海…</p>
+        <button class="lantern-dock__close" id="lanternDockClose" type="button" aria-label="收起守夜灯">×</button>
+      </div>
+      <button class="lantern-mini" id="lanternMini" type="button" aria-label="打开雪国守夜灯">
+        <span class="lantern-mini__flame" aria-hidden="true"></span><span id="lanternMiniText">守夜灯</span>
+      </button>
+      <div class="lantern-backdrop" id="lanternBackdrop" hidden></div>
 
       <div class="dock">
         <button class="dock__play" id="dockPlay" type="button" data-track="0" aria-label="播放 Spark"><span class="track__icon" aria-hidden="true"></span></button>
@@ -1660,6 +1683,28 @@
       </div>
     </div>
   </div>
+
+  <!-- 雪国守夜灯 · 我的灯 -->
+  <dialog class="modal lantern-modal" id="lanternModal" aria-labelledby="lanternModalTitle">
+    <form class="lantern-panel" id="lanternForm" novalidate>
+      <button class="modal__close" type="button" data-close aria-label="关闭">×</button>
+      <p class="lantern-panel__kicker">A LAMP FOR THE NIGHT</p>
+      <h3 id="lanternModalTitle">给自己留一盏灯</h3>
+      <p class="lantern-panel__lead">不用注册。起一个 8 字以内的名字，选一盏灯的颜色；每天可以点亮一次。</p>
+      <label class="lantern-panel__label" for="lanternNameInput">守夜名字</label>
+      <input id="lanternNameInput" type="text" maxlength="8" placeholder="雪国旅人" autocomplete="off">
+      <div class="lantern-panel__tones" role="group" aria-label="灯的颜色">
+        <button type="button" class="lantern-tone is-active" data-lantern-tone="0" aria-pressed="true"><i></i><span>暖金</span></button>
+        <button type="button" class="lantern-tone" data-lantern-tone="1" aria-pressed="false"><i></i><span>冰蓝</span></button>
+        <button type="button" class="lantern-tone" data-lantern-tone="2" aria-pressed="false"><i></i><span>暮粉</span></button>
+      </div>
+      <p class="lantern-panel__error" id="lanternFormError" role="alert"></p>
+      <div class="lantern-panel__actions">
+        <button type="button" class="btn btn--line" data-close>取消</button>
+        <button type="submit" class="btn btn--ink" id="lanternSubmit">点亮这盏灯</button>
+      </div>
+    </form>
+  </dialog>
 
   <!-- 迷你播放器 -->
   <div class="miniplayer" id="miniPlayer" hidden>
