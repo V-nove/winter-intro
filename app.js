@@ -2624,7 +2624,21 @@
   }
   function applyLanternsToWorld() {
     if (!worldApi || typeof worldApi.setLanterns !== 'function') return false;
-    worldApi.setLanterns(lanternCache, { today: lanternTodayCount, total: lanternTotalCount, event: currentLanternEvent() }, lanternMe && lanternMe.lamp_id);
+    const meta = { today: lanternTodayCount, total: lanternTotalCount, event: currentLanternEvent() };
+    let lampsToRender = lanternCache;
+    if (window.WinterMachine && typeof window.WinterMachine.shape === 'function') {
+      try {
+        const shaped = window.WinterMachine.shape(lanternCache, {
+          today: lanternTodayCount, total: lanternTotalCount, event: meta.event,
+          day: lanternServerDay, ownId: lanternMe && lanternMe.lamp_id
+        });
+        if (shaped && Array.isArray(shaped.lanterns)) {
+          lampsToRender = shaped.lanterns;
+          if (shaped.event === 'snowflake' || shaped.event === '0101') meta.event = shaped.event;
+        }
+      } catch (err) { console.warn('machine shaper:', err); }
+    }
+    worldApi.setLanterns(lampsToRender, meta, lanternMe && lanternMe.lamp_id);
     updateLanternGlow();
     return true;
   }
@@ -2724,6 +2738,7 @@
       })).filter((l) => Number.isFinite(l.x) && Number.isFinite(l.y) && Number.isFinite(l.z));
       applyLanternsToWorld();
       updateLanternUI();
+      window.dispatchEvent(new Event('winter-lanterns-changed'));
     } catch (err) {
       console.warn('守夜灯同步失败:', err);
       lanternBackend = 'offline';
@@ -2842,6 +2857,34 @@
     else window.setTimeout(kick, 1200);
   }
   updateLanternUI();
+
+  window.WinterMachineHost = {
+    getSnapshot() {
+      return {
+        lamps: lanternCache.map((l) => ({ ...l })),
+        today: lanternTodayCount, total: lanternTotalCount, day: lanternServerDay,
+        event: currentLanternEvent(), ownId: (lanternMe && lanternMe.lamp_id) || '', mirror: LANTERN_MIRROR
+      };
+    },
+    apply() { applyLanternsToWorld(); },
+    refresh() { return refreshLanterns(true); },
+    shakeSnow() { if (worldApi && typeof worldApi.shakeSnow === 'function') worldApi.shakeSnow(); },
+    kick() { worldApi.shakeSnow(); },
+    async getLaws(program) {
+      if (LANTERN_MIRROR) return lanternBridgeCall('machine_get', { program });
+      if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) throw new Error('lantern backend offline'); }
+      const res = await lanternDb.rpc('winter_machine_get', { p_program: program });
+      if (res && res.error) throw res.error;
+      return (res && res.data) || null;
+    },
+    async saveLaws(program, laws) {
+      if (LANTERN_MIRROR) return lanternBridgeCall('machine_save', { program, laws });
+      if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) throw new Error('lantern backend offline'); }
+      const res = await lanternDb.rpc('winter_machine_save', { p_program: program, p_laws: laws });
+      if (res && res.error) throw res.error;
+      return (res && res.data) || null;
+    }
+  };
 
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);

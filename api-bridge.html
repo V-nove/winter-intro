@@ -70,6 +70,16 @@
             const r = await db.from('winter_lamps_public').select('*').limit(600).order('created_at', { ascending: false });
             if (r && r.error) throw r.error;
             payload = r ? r.data : [];
+          } else if (msg.type === 'machine_get') {
+            const p = msg.payload || {};
+            const r = await db.rpc('winter_machine_get', { p_program: String(p.program || 'lantern') });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'machine_save') {
+            const p = msg.payload || {};
+            const r = await db.rpc('winter_machine_save', { p_program: String(p.program || 'lantern'), p_laws: Array.isArray(p.laws) ? p.laws : [] });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown bridge operation');
           }
