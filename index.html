@@ -21,8 +21,8 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=32">
-  <script src="app.js?v=54" defer></script>
+  <link rel="stylesheet" href="style.css?v=33">
+  <script src="app.js?v=66" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>
@@ -98,6 +98,9 @@
     <section class="world" id="world" aria-labelledby="worldTitle">
       <div class="aurora" aria-hidden="true"></div>
       <div class="moon" aria-hidden="true"></div>
+      <video class="santa-ai" id="santaAi" muted playsinline preload="auto" aria-hidden="true">
+        <source src="assets/models/sleigh/santa-shadow-ai.webm?v=2" type="video/webm">
+      </video>
       <div class="world__scene" id="mapCanvasFallback">
 <svg class="island-art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid meet" role="img" aria-label="一座夜晚的雪国小岛：有码头、剧场、唱片店、相片馆、雪道、小屋、天文台和手帐屋">
   <defs>
@@ -556,7 +559,7 @@
         <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/">生日站</a>
         <a href="https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter0101/journey.html">3D 时间线</a>
       </nav>
-      <p class="foot__note">视频来源：KBS K-Choreo 8K、SBS 人气歌谣等。音乐版权归 SM Entertainment 所有。素材仅用于非商业应援展示。<br>飞行雪橇 3D 模型：<a href="https://grab3d.com/models/characters/santa-claus/" target="_blank" rel="noopener noreferrer">Santa Claus</a>、<a href="https://grab3d.com/models/animals/reindeer/" target="_blank" rel="noopener noreferrer">Reindeer</a>、<a href="https://grab3d.com/models/vehicles/sleigh/" target="_blank" rel="noopener noreferrer">Christmas Sleigh</a>，均来自 Grab3D（CC0）。</p>
+      <p class="foot__note">视频来源：KBS K-Choreo 8K、SBS 人气歌谣等。音乐版权归 SM Entertainment 所有。素材仅用于非商业应援展示。<br>飞行雪橇剪影：由豆包 AI 生成，站内做了透明抠像与合成。</p>
     </div>
   </footer>
 

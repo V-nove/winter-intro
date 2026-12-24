@@ -1871,7 +1871,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=54').then((mod) => {
+    import('./assets/world3d.js?v=64').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -1915,4 +1915,40 @@
       if (typeof openTicketModal === 'function' && !document.querySelector('dialog[open]')) openTicketModal();
     }, 360);
   }
+})();
+
+/* ---------- AI-generated shadow sleigh: 5s clip every 40s after the 4s mark ---------- */
+(function initAiSanta() {
+  const v = document.querySelector('.santa-ai');
+  const world = document.getElementById('world');
+  const moon = world ? world.querySelector('.moon') : null;
+  if (!v || !world || !moon) return;
+  // crop is 970x400; its (removed) moon centre sits at (409.8, 157.1) in the crop.
+  const CROP_W = 970, CROP_H = 400, M_CX = 560.2, M_CY = 157.1;
+  function place() {
+    const wr = world.getBoundingClientRect();
+    const mr = moon.getBoundingClientRect();
+    if (!wr.width || !mr.width) return;
+    const scale = Math.max(0.26, Math.min(0.60, (wr.width / 1440) * 0.50));
+    v.style.width = (CROP_W * scale) + 'px';
+    v.style.height = (CROP_H * scale) + 'px';
+    v.style.left = ((mr.left - wr.left) + mr.width / 2 - M_CX * scale) + 'px';
+    v.style.top = ((mr.top - wr.top) + mr.height / 2 - M_CY * scale) + 'px';
+  }
+  place();
+  window.addEventListener('resize', place, { passive: true });
+  let due = performance.now() + 4000;
+  function tick(now) {
+    if (now >= due) {
+      due = now + 40000;
+      try { v.currentTime = 0; } catch (e) {}
+      v.classList.add('is-on');
+      const p = v.play();
+      if (p && p.catch) p.catch(() => { v.classList.remove('is-on'); });
+    }
+    requestAnimationFrame(tick);
+  }
+  v.addEventListener('ended', () => v.classList.remove('is-on'));
+  v.addEventListener('error', () => v.classList.remove('is-on'));
+  requestAnimationFrame(tick);
 })();

@@ -1815,11 +1815,11 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     }
     // ---------- Santa sleigh: one Blender-built 3D GLB in the live Three.js scene + sparkle trail ----------
     const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
-    g.scale.setScalar(1.18);
-    const sRim = new THREE.DirectionalLight(0xb8d7f2, 3.1);
+    g.scale.setScalar(1.58);
+    const sRim = new THREE.DirectionalLight(0xb8d7f2, 2.2);
     sRim.position.set(-3, 4, -4); g.add(sRim);
     const sRimTarget = new THREE.Object3D(); g.add(sRimTarget); sRim.target = sRimTarget;
-    const sFill = new THREE.DirectionalLight(0x7fa3c8, 0.7);
+    const sFill = new THREE.DirectionalLight(0x9bbad6, 0.9);
     sFill.position.set(4, 2, 6); g.add(sFill);
     const S_TRAIL = 90;
     const stPos = new Float32Array(S_TRAIL * 3), stCol = new Float32Array(S_TRAIL * 3);
@@ -1833,8 +1833,9 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     g.userData.trail = { geo: stGeo, points: stPoints, pos: stPos, col: stCol, state: stState, cursor: 0, acc: 0 };
     g.userData.size = new THREE.Vector3(7, 2, 1.5);
     g.userData.loaded = false;
+    const SLEIGH_AI_VIDEO = true; // AI silhouette overlay is used; old 3D GLB is no longer loaded
     const sleighLoader = new GLTFLoader();
-    sleighLoader.load('assets/models/sleigh/santa-sleigh.glb?v=54', (gltf) => {
+    if (!SLEIGH_AI_VIDEO) sleighLoader.load('assets/models/sleigh/santa-sleigh-mixed.glb?v=63', (gltf) => {
       const model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
@@ -1851,10 +1852,41 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
         gltf.animations.forEach((clip) => {
           const action = mixer.clipAction(clip);
           action.setLoop(THREE.LoopRepeat, Infinity);
+          // relaxed_canter is baked with a real 1.6 stride/sec cycle (61 sampled keys).
+          // Only the sleigh / Santa secondary clips are slowed to float with it.
+          let slow = 1.0;
+          if (clip.name.indexOf('SleighRoot') === 0 || clip.name.indexOf('SantaRoot') === 0) slow = 0.57;
+          action.timeScale = slow;
           action.play();
         });
         g.userData.mixer = mixer;
       }
+      // secondary motion: per-deer head/neck/ear sway + independent body float; Santa breathing/shift
+      const deerRigs = [];
+      model.traverse((o) => {
+        if (/^DeerRig\d$/.test(o.name)) {
+          const parts = {};
+          o.traverse((n) => {
+            if (n.name === 'head') parts.head = n;
+            else if (n.name === 'neck1') parts.neck1 = n;
+            else if (n.name === 'neck2') parts.neck2 = n;
+            else if (n.name === 'ear.L') parts.earL = n;
+            else if (n.name === 'ear.R') parts.earR = n;
+          });
+          deerRigs.push({ root: o, parts, phase: deerRigs.length * 1.47, baseY: o.position.y, baseZ: o.position.z });
+        }
+      });
+      g.userData.deerRigs = deerRigs;
+      const santaMesh = model.getObjectByName('SantaMesh');
+      if (santaMesh) {
+        g.userData.santaMesh = santaMesh;
+        g.userData.santaBaseQ = santaMesh.quaternion.clone();
+        g.userData.santaBaseScale = santaMesh.scale.clone();
+      }
+      // pure shadow silhouette: hide all textures/material detail, only the contour remains
+      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x040b12, toneMapped: false });
+      model.traverse((o) => { if (o.isMesh) o.material = shadowMat; });
+      addGlow(g, 1.7, 1.0, -1.6, 12.0, 0x9fc4e8, 0.055);
       g.add(model); g.userData.loaded = true;
     }, undefined, (err) => { console.warn('sleigh GLB load failed', err); });
 
@@ -1907,14 +1939,36 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       m.flare.scale.setScalar((m.bright ? 0.85 : 0.62) * METEOR_SCALE * pulse);
     }
     // ---------- NORAD-style flyover: real-time 3D group, moving through the scene + particle trail ----------
-    let sPhase = (t - 4) % 34; if (sPhase < 0) sPhase += 34;
-    const sFlying = sPhase < 13 && santaGroup && santaGroup.userData.loaded;
+    let sPhase = (t - 4) % 40; if (sPhase < 0) sPhase += 40;
+    const sFlying = sPhase < 18 && santaGroup && santaGroup.userData.loaded;
     if (santaGroup) {
       santaGroup.visible = !!sFlying;
-      if (sFlying && santaGroup.userData.mixer) santaGroup.userData.mixer.update(dt);
+      if (sFlying && santaGroup.userData.mixer) {
+        santaGroup.userData.mixer.update(dt);
+        const rigs = santaGroup.userData.deerRigs;
+        if (rigs) {
+          for (let i = 0; i < rigs.length; i++) {
+            const r = rigs[i], ph = t * 1.65 + r.phase;
+            if (r.root) r.root.position.y = r.baseY + Math.sin(ph * 1.25) * 0.024;
+            if (r.parts.neck1) r.parts.neck1.rotateX(Math.sin(ph + 0.35) * 0.022);
+            if (r.parts.neck2) r.parts.neck2.rotateX(Math.sin(ph + 0.85) * 0.028);
+            if (r.parts.head) { r.parts.head.rotateX(Math.sin(ph + 1.25) * 0.036); r.parts.head.rotateZ(Math.sin(ph * 0.7 + 0.4) * 0.028); }
+            if (r.parts.earL) r.parts.earL.rotateZ(Math.sin(t * 2.1 + r.phase) * 0.075);
+            if (r.parts.earR) r.parts.earR.rotateZ(-Math.sin(t * 2.1 + r.phase + 0.5) * 0.075);
+          }
+        }
+        const sm = santaGroup.userData.santaMesh;
+        if (sm) {
+          sm.quaternion.copy(santaGroup.userData.santaBaseQ);
+          sm.rotateX(Math.sin(t * 1.15) * 0.016);
+          sm.rotateZ(Math.sin(t * 0.8 + 0.7) * 0.012);
+          const br = 1 + Math.sin(t * 1.5 + 0.4) * 0.006;
+          sm.scale.copy(santaGroup.userData.santaBaseScale).multiplyScalar(br);
+        }
+      }
       const tr = santaGroup.userData.trail;
       if (sFlying) {
-        const sp = sPhase / 13;
+        const sp = sPhase / 18;
         const nx = -1.16 + sp * 2.32;
         const ny = 0.12 + sp * 0.70 + Math.sin(sp * Math.PI * 2) * 0.018;
         const headPos = meteorScreenPoint(nx, ny, 66);
@@ -1929,7 +1983,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
         santaGroup.quaternion.setFromRotationMatrix(santaBasis);
         santaGroup.updateMatrixWorld();
         tr.points.visible = true;
-        tr.acc += dt * 26;
+        tr.acc += dt * 15;
         while (tr.acc >= 1) {
           tr.acc -= 1;
           const n = tr.pos.length / 3;
@@ -1939,8 +1993,8 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
           santaLocal.applyMatrix4(santaGroup.matrixWorld);
           tr.pos[i * 3] = santaLocal.x; tr.pos[i * 3 + 1] = santaLocal.y; tr.pos[i * 3 + 2] = santaLocal.z;
           const st = tr.state[i];
-          st.max = 1.1 + Math.random() * 1.4; st.life = st.max;
-          st.vx = (Math.random() - 0.5) * 0.22; st.vy = -0.05 - Math.random() * 0.2; st.vz = (Math.random() - 0.5) * 0.22;
+          st.max = 1.5 + Math.random() * 1.7; st.life = st.max;
+          st.vx = (Math.random() - 0.5) * 0.12; st.vy = -0.03 - Math.random() * 0.12; st.vz = (Math.random() - 0.5) * 0.12;
         }
       } else {
         tr.points.visible = tr.state.some((s) => s.life > 0);

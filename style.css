@@ -1873,3 +1873,15 @@ a.os-icon { text-decoration: none; }
   .route-bar__spacer { display: none; }
   .route-bar__next, .route-bar__exit { height: 28px; padding: 0 10px; font-size: 10px; }
 }
+
+
+/* ---------- AI-generated flying silhouette (豆包 AI · transparent WebM) ---------- */
+.santa-ai {
+  position: absolute; left: 0; top: 0; width: 520px; height: auto;
+  max-width: none; opacity: 0; pointer-events: none; z-index: 7;
+  transition: opacity .35s ease; will-change: opacity;
+}
+.santa-ai.is-on { opacity: 1; }
+@media (prefers-reduced-motion: reduce) {
+  .santa-ai { display: none; }
+}
