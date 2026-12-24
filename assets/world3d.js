@@ -1188,12 +1188,12 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     const rng = (() => { let s = 20270101; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; })();
     const trees = [];
     let guard = 0;
-    while (trees.length < 124 && guard++ < 6000) {
+    while (trees.length < 88 && guard++ < 6000) {
       const x = -10.5 + rng() * 26, z = -9.2 + rng() * 18;
       const m = mainMask(x, z);
       if (m < 0.2) continue;
-      if (nearSite(x, z, 2.05)) continue;
-      if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 < 2.15 * 2.15) continue;
+      if (nearSite(x, z, 2.62)) continue;
+      if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 < 2.85 * 2.85) continue;
       if ((x - 8.6) ** 2 + (z + 5.6) ** 2 < 1.8 * 1.8) continue;
       if ((x + 4.2) ** 2 + (z + 3.2) ** 2 < 1.6 * 1.6) continue;
       if ((x - 9.0) ** 2 + (z - 3.8) ** 2 < 1.5 * 1.5) continue;
@@ -1208,7 +1208,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       trees.push({ x, z, s: 0.55 + rng() * 0.45, w: 0.92 + rng() * 0.16, r: rng() * Math.PI * 2 }); isletTrees++;
     }
     // young saplings tucked around the mature trees
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 18; i++) {
       const b = trees[Math.floor(rng() * trees.length)];
       const ang = rng() * Math.PI * 2, dd = 0.8 + rng() * 1.9;
       const x = b.x + Math.cos(ang) * dd, z = b.z + Math.sin(ang) * dd;
@@ -1227,10 +1227,10 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       { r: 0.12, h: 0.48, y: 1.92, col: 0x2e6a5b }
     ];
     const greenIMs = tiers.map((t) => new THREE.InstancedMesh(
-      new THREE.ConeGeometry(t.r, t.h, 11).translate(0, t.y, 0), M(t.col, 0.9), count
+      new THREE.ConeGeometry(t.r, t.h, 13).translate(0, t.y, 0), M(t.col, 0.9), count
     ));
-    const snowIMs = tiers.map((t) => new THREE.InstancedMesh(
-      new THREE.ConeGeometry(t.r * 0.66, t.h * 0.30, 11).translate(0, t.y + t.h * 0.10, 0), snowMat, count
+    const snowIMs = tiers.slice(1).map((t) => new THREE.InstancedMesh(
+      new THREE.ConeGeometry(t.r * 0.60, t.h * 0.24, 13).translate(0, t.y + t.h * 0.12, 0), snowMat, count
     ));
     const trunkIM = new THREE.InstancedMesh(trunkGeo, M(0x493529, 0.94), count);
     const dummy = new THREE.Object3D();
@@ -1254,7 +1254,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       if (mainMask(x, z) > 0.12) drifts.push({ x, z, sx: 0.55 + rng() * 0.8, sy: 0.16 + rng() * 0.12, sz: 0.42 + rng() * 0.65, r: rng() * 6.28 });
     });
     let dguard = 0;
-    while (drifts.length < 150 && dguard++ < 2500) {
+    while (drifts.length < 125 && dguard++ < 2500) {
       const x = -10.2 + rng() * 25.5, z = -8.8 + rng() * 17.2;
       if (mainMask(x, z) < 0.18 || nearSite(x, z, 1.45)) continue;
       if ((x - PLAZA.x) ** 2 + (z - PLAZA.z) ** 2 < 1.9 * 1.9) continue;
@@ -1267,6 +1267,41 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       driftIM.setMatrixAt(i, dummy.matrix);
     });
     driftIM.castShadow = false; driftIM.receiveShadow = true; scene.add(driftIM);
+
+    // sculpted snow banks hugging the shoreline
+    const bankPts = [];
+    for (let i = 0; i < 44; i++) {
+      const a = (i / 44) * Math.PI * 2 + 0.11;
+      const ca = Math.cos(a), sa = Math.sin(a);
+      let lo = 0.2, hi = 1.45;
+      for (let it = 0; it < 14; it++) { const mid = (lo + hi) / 2; if (mainMask(2.5 + ca * 12.9 * mid, -0.3 + sa * 8.8 * mid) > 0) lo = mid; else hi = mid; }
+      const k = (lo + hi) / 2;
+      const x = 2.5 + ca * 12.9 * k * 0.985, z = -0.3 + sa * 8.8 * k * 0.985;
+      if (x < -9.0 && z > -0.1 && z < 3.4) continue;
+      bankPts.push({ x, z, r: -a + Math.PI / 2, sx: 0.7 + rng() * 0.75, sy: 0.16 + rng() * 0.12, sz: 0.45 + rng() * 0.35 });
+    }
+    const bankIM = new THREE.InstancedMesh(new THREE.SphereGeometry(0.5, 9, 5), snowMat, bankPts.length);
+    bankPts.forEach((b, i) => { dummy.position.set(b.x, terrainY(b.x, b.z) + b.sy * 0.42, b.z); dummy.rotation.set(0, b.r, 0); dummy.scale.set(b.sx, b.sy, b.sz); dummy.updateMatrix(); bankIM.setMatrixAt(i, dummy.matrix); });
+    bankIM.castShadow = false; bankIM.receiveShadow = true; scene.add(bankIM);
+
+    // a handful of little path lanterns with warm pools of light
+    const lampSpots = [[-6.1, 3.35], [-2.3, 4.05], [0.15, -2.85], [2.2, 1.35], [5.6, 0.4], [6.9, -2.2], [8.6, 2.5], [-6.8, -2.3]];
+    lampSpots.forEach(([lx, lz]) => {
+      if (mainMask(lx, lz) < 0.18 || nearSite(lx, lz, 1.12)) return;
+      if ((lx - PLAZA.x) ** 2 + (lz - PLAZA.z) ** 2 < 1.5 * 1.5) return;
+      const ly = terrainY(lx, lz);
+      const lg = new THREE.Group(); lg.position.set(lx, ly, lz); scene.add(lg);
+      const dark = M(0x292f35, 0.85);
+      addCyl(lg, 0.032, 0.05, 1.12, 6, dark, 0, 0.56, 0);
+      addBox(lg, 0.17, 0.035, 0.17, dark, 0, 1.32, 0, false);
+      addBox(lg, 0.15, 0.035, 0.15, dark, 0, 1.11, 0, false);
+      const glass = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.072, 0.18, 8), emitWarm);
+      glass.position.y = 1.215; lg.add(glass);
+      addBox(lg, 0.19, 0.05, 0.19, snowMat, 0, 1.36, 0, false);
+      addGlow(lg, 0, 1.22, 0, 1.25, 0xffc680, 0.52);
+      const pool = new THREE.Mesh(new THREE.CircleGeometry(0.85, 24), new THREE.MeshBasicMaterial({ map: glowTex, color: 0xffc680, transparent: true, opacity: 0.14, depthWrite: false, blending: THREE.AdditiveBlending }));
+      pool.rotation.x = -Math.PI / 2; pool.position.y = 0.035; lg.add(pool);
+    });
 
     // sparse glints on the snow surface
     const glintPos = [];
