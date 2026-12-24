@@ -2871,14 +2871,20 @@
     shakeSnow() { if (worldApi && typeof worldApi.shakeSnow === 'function') worldApi.shakeSnow(); },
     kick() { worldApi.shakeSnow(); },
     async getLaws(program) {
-      if (LANTERN_MIRROR) return lanternBridgeCall('machine_get', { program });
+      if (LANTERN_MIRROR) {
+        if (!lanternBridgeReady) { const ok = await initLanternBackend(); if (!ok) throw new Error('lantern bridge offline'); }
+        return lanternBridgeCall('machine_get', { program });
+      }
       if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) throw new Error('lantern backend offline'); }
       const res = await lanternDb.rpc('winter_machine_get', { p_program: program });
       if (res && res.error) throw res.error;
       return (res && res.data) || null;
     },
     async saveLaws(program, laws) {
-      if (LANTERN_MIRROR) return lanternBridgeCall('machine_save', { program, laws });
+      if (LANTERN_MIRROR) {
+        if (!lanternBridgeReady) { const ok = await initLanternBackend(); if (!ok) throw new Error('lantern bridge offline'); }
+        return lanternBridgeCall('machine_save', { program, laws });
+      }
       if (!lanternDb) { const ok = await initLanternBackend(); if (!ok) throw new Error('lantern backend offline'); }
       const res = await lanternDb.rpc('winter_machine_save', { p_program: program, p_laws: laws });
       if (res && res.error) throw res.error;
