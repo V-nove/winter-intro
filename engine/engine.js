@@ -9,12 +9,16 @@ const MIRROR = /(^|\.)github\.io$/i.test(location.hostname);
 const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
 const POLL_MS = 1300;
 const HUE_COLORS = ['#ffd08f', '#a9d8ff', '#ffa9c4'];
-const DEFAULT_RULE = { cond: 'always', action: 'lean', threshold: 3 };
+const DEFAULT_RULE = { trigger: 'signal', cond: 'always', action: 'lean', threshold: 3 };
 const SEEDS = [
-  { lamp_id: 'seed:engine:1', name: '初雪·壹', hue: 2, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, rule: { cond: 'always', action: 'lean', threshold: 3 }, created_at: 1 },
-  { lamp_id: 'seed:engine:2', name: '初雪·贰', hue: 1, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, rule: { cond: 'first_time', action: 'snow', threshold: 3 }, created_at: 2 },
-  { lamp_id: 'seed:engine:3', name: '初雪·叁', hue: 0, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, rule: { cond: 'many', action: 'brighten', threshold: 3 }, created_at: 3 },
-  { lamp_id: 'seed:engine:4', name: '初雪·肆', hue: 1, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, rule: { cond: 'many', action: 'pulse', threshold: 5 }, created_at: 4 }
+  { lamp_id: 'seed:engine:1', name: '初雪·壹', hue: 2, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, created_at: 1,
+    rules: [{ trigger: 'signal', cond: 'always', action: 'lean', threshold: 3 }, { trigger: 'gift', cond: 'always', action: 'brighten', threshold: 3 }] },
+  { lamp_id: 'seed:engine:2', name: '初雪·贰', hue: 1, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, created_at: 2,
+    rules: [{ trigger: 'signal', cond: 'first_time', action: 'snow', threshold: 3 }, { trigger: 'gift', cond: 'always', action: 'snow', threshold: 3 }] },
+  { lamp_id: 'seed:engine:3', name: '初雪·叁', hue: 0, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, created_at: 3,
+    rules: [{ trigger: 'signal', cond: 'many', action: 'brighten', threshold: 3 }, { trigger: 'gift', cond: 'always', action: 'lean', threshold: 3 }] },
+  { lamp_id: 'seed:engine:4', name: '初雪·肆', hue: 1, is_seed: true, mine: false, signal_seq: 0, signal_count: 0, last_signal_at: 0, created_at: 4,
+    rules: [{ trigger: 'signal', cond: 'many', action: 'gather', threshold: 5 }] }
 ];
 
 const app = $('#app');
@@ -24,7 +28,9 @@ let scene = null;
 let backend = { mode: 'loading', db: null, bridgeReady: false, bridgeFrame: null, bridgePromise: null, bridgePending: new Map(), bridgeSeq: 0 };
 let world = null;
 let myLamp = null;
-let ruleSel = { ...DEFAULT_RULE };
+let myRules = [];
+let editIndex = -1;          // -1 = editing a new rule; 0..2 = editing myRules[index]
+let draft = { ...DEFAULT_RULE };
 let hueSel = 0;
 let dirtyRule = false;
 let busy = false;
@@ -40,26 +46,41 @@ let localSeq = 0;
 function clampHue(v) { const n = Number(v); return Number.isFinite(n) ? Math.max(0, Math.min(2, Math.round(n))) : 0; }
 function normalizeRule(raw) {
   const r = raw && typeof raw === 'object' ? raw : {};
-  const cond = ['always', 'first_time', 'many'].includes(r.cond) ? r.cond : 'always';
-  const action = ['lean', 'snow', 'brighten', 'pulse'].includes(r.action) ? r.action : 'lean';
+  const trigger = ['signal', 'gift'].includes(r.trigger) ? r.trigger : 'signal';
+  const cond = ['always', 'first_time', 'many', 'mine'].includes(r.cond) ? r.cond : 'always';
+  const action = ['lean', 'snow', 'brighten', 'pulse', 'gather'].includes(r.action) ? r.action : 'lean';
   const t = Math.max(2, Math.min(99, Math.round(Number(r.threshold) || 3)));
-  return { cond, action, threshold: t };
+  return { trigger, cond, action, threshold: t };
 }
+function rulesOf(lamp) {
+  if (!lamp) return [];
+  const arr = Array.isArray(lamp.rules) ? lamp.rules : (lamp.rule ? [lamp.rule] : []);
+  return arr.slice(0, 3).map(normalizeRule);
+}
+function cloneRule(r) { return { ...normalizeRule(r) }; }
+function triggerText(t) { return t === 'gift' ? '有人回应我的灯' : '有人点亮一盏灯'; }
 function conditionText(r) {
   if (r.cond === 'first_time') return '那人第一次来';
+  if (r.cond === 'mine') return `我的灯已亮 ≥ ${r.threshold} 次`;
   if (r.cond === 'many') return `今夜已亮 ≥ ${r.threshold} 次`;
   return '总是';
 }
 function actionText(action) {
-  return { lean: '我的灯，向他偏一下', snow: '我为他，落一场雪', brighten: '把光，借给他一点', pulse: '所有灯，一起应一声' }[action] || '我的灯，向他偏一下';
+  return {
+    lean: '我的灯，向他偏一下',
+    snow: '我为他，落一场雪',
+    brighten: '把光，借给他一点',
+    pulse: '所有灯，一起应一声',
+    gather: '所有灯，结成一片雪花'
+  }[action] || '我的灯，向他偏一下';
 }
 function sentenceOf(rule) {
   const r = normalizeRule(rule);
-  return `当有人点亮一盏灯，若 ${conditionText(r)}，${actionText(r.action)}。`;
+  return `当${triggerText(r.trigger)}，若 ${conditionText(r)}，${actionText(r.action)}。`;
 }
 function ruleLines(rule) {
   const r = normalizeRule(rule);
-  return `当  有人点亮一盏灯\n若  ${conditionText(r)}\n那么  ${actionText(r.action)}`;
+  return `当  ${triggerText(r.trigger)}\n若  ${conditionText(r)}\n那么  ${actionText(r.action)}`;
 }
 function hueName(i) { return ['暖金', '霜蓝', '雪粉'][clampHue(i)]; }
 function todayStr() { return new Date().toLocaleDateString('sv-SE', { timeZone: 'Asia/Shanghai' }); }
@@ -116,7 +137,6 @@ function ensureAudio() {
     const filter = ctx.createBiquadFilter();
     filter.type = 'lowpass'; filter.frequency.value = 520;
     filter.connect(master);
-    // a very quiet winter drone
     const pads = [[73.42, 0.012], [110, 0.009], [146.83, 0.006], [174.61, 0.004]].map(([freq, gain]) => {
       const osc = ctx.createOscillator(); const g = ctx.createGain();
       osc.type = 'sine'; osc.frequency.value = freq; g.gain.value = gain;
@@ -158,7 +178,7 @@ function playSignalSound(target, reactions) {
   const base = NOTES[(lampIndex(target.lamp_id) + Number(target.hue || 0) * 2) % NOTES.length];
   chime(base, 0, 2.8, 'sine', 0.06);
   const seen = new Set();
-  for (const r of reactions.slice(0, 4)) {
+  for (const r of reactions.slice(0, 6)) {
     const key = r.action;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -166,6 +186,7 @@ function playSignalSound(target, reactions) {
     else if (key === 'snow') { chime(base * 2.0, 0.12, 2.1, 'sine', 0.026); chime(base * 2.5, 0.24, 2.2, 'sine', 0.018); }
     else if (key === 'brighten') chime(base * 1.25, 0.1, 2.0, 'triangle', 0.03);
     else if (key === 'pulse') { chime(98, 0, 3.6, 'sine', 0.05); chime(base * 2, 0.3, 2.6, 'sine', 0.022); }
+    else if (key === 'gather') { chime(73.42, 0, 4.4, 'sine', 0.06); chime(146.83, 0.25, 3.8, 'sine', 0.03); chime(base * 2, 0.45, 3.2, 'sine', 0.022); }
   }
 }
 
@@ -290,18 +311,19 @@ async function initBackend() {
 function offlineWorld() {
   return {
     server_now: Date.now(), day: todayStr(), people: 0, today_signals: 0,
-    lamps: SEEDS.map(s => ({ ...s, rule: { ...s.rule } }))
+    lamps: SEEDS.map(s => ({ ...s, rules: s.rules.map(r => ({ ...r })) }))
   };
 }
 
 function enterOffline() {
   backend.mode = 'offline';
   myLamp = null;
+  myRules = []; editIndex = -1; draft = cloneRule(DEFAULT_RULE);
   world = offlineWorld();
   knownSeq.clear();
   world.lamps.forEach(l => knownSeq.set(l.lamp_id, l.signal_seq || 0));
   lastLawSig = '';
-  if (!dirtyRule) { ruleSel = { ...DEFAULT_RULE }; hueSel = 0; }
+  dirtyRule = false;
   scene.setLamps(world.lamps, null);
   updateUI();
   setSync('offline');
@@ -310,6 +332,7 @@ function enterOffline() {
 function ingestWorld(next, { animate = true } = {}) {
   if (!next || !Array.isArray(next.lamps)) return;
   const first = !world;
+  const hadLamp = !!myLamp;
   let changed = null, changedAt = -1;
   if (world && animate) {
     for (const l of next.lamps) {
@@ -324,46 +347,102 @@ function ingestWorld(next, { animate = true } = {}) {
   world = next;
   knownSeq.clear();
   next.lamps.forEach(l => knownSeq.set(l.lamp_id, Number(l.signal_seq) || 0));
-  const found = next.lamps.find(l => l.mine) || null;
-  myLamp = found;
+  myLamp = next.lamps.find(l => l.mine) || null;
+  myRules = rulesOf(myLamp);
+
   if (!dirtyRule) {
-    if (myLamp) { ruleSel = normalizeRule(myLamp.rule); hueSel = clampHue(myLamp.hue); }
-    else { ruleSel = { ...DEFAULT_RULE }; hueSel = clampHue(hueSel); }
+    if (myLamp) {
+      if (editIndex < 0) {
+        if (!hadLamp && myRules.length) { editIndex = 0; draft = cloneRule(myRules[0]); }
+        else draft = cloneRule(DEFAULT_RULE);
+      } else if (editIndex < myRules.length) {
+        draft = cloneRule(myRules[editIndex]);
+      } else {
+        editIndex = myRules.length ? 0 : -1;
+        draft = myRules.length ? cloneRule(myRules[0]) : cloneRule(DEFAULT_RULE);
+      }
+      hueSel = clampHue(myLamp.hue);
+    } else {
+      editIndex = -1;
+      draft = cloneRule(DEFAULT_RULE);
+    }
   }
   scene.setLamps(next.lamps, myLamp && myLamp.lamp_id);
   updateUI();
   if (changed && !first) onSignal(changed);
 }
 
-function ruleMatches(rule, target) {
+function isDirected(action) { return action === 'lean' || action === 'snow' || action === 'brighten'; }
+function lampById(id) { return world ? world.lamps.find(l => l.lamp_id === id) || null : null; }
+function ruleMatches(rule, owner, eventPerson) {
   const r = normalizeRule(rule);
   if (r.cond === 'always') return true;
-  if (r.cond === 'first_time') return Number(target.signal_count) === 1;
+  if (r.cond === 'first_time') return Number(eventPerson && eventPerson.signal_count) === 1;
   if (r.cond === 'many') return Number(world && world.today_signals) >= r.threshold;
+  if (r.cond === 'mine') return Number(owner && owner.signal_count) >= r.threshold;
   return false;
 }
 
 function reactionsFor(target) {
   if (!world) return [];
   const out = [];
-  let pulseAdded = false;
-  for (const l of world.lamps) {
-    if (!l.rule) continue;
-    const r = normalizeRule(l.rule);
-    if (!ruleMatches(r, target)) continue;
-    if (r.action === 'pulse') { if (pulseAdded) continue; pulseAdded = true; }
-    out.push({ sourceId: l.lamp_id, action: r.action, sourceName: l.name, sourceMine: !!l.mine });
+  let pulseAdded = false, gatherAdded = false;
+  const MAX = 18;
+  const addReaction = (owner, r, targetLamp) => {
+    if (out.length >= MAX) return false;
+    if (r.action === 'pulse') { if (pulseAdded) return false; pulseAdded = true; }
+    if (r.action === 'gather') { if (gatherAdded) return false; gatherAdded = true; }
+    out.push({
+      sourceId: owner.lamp_id, targetId: targetLamp.lamp_id, action: r.action,
+      sourceName: owner.name, sourceMine: !!owner.mine, targetName: targetLamp.name, targetMine: !!targetLamp.mine
+    });
+    return true;
+  };
+  for (const owner of world.lamps) {
+    for (const r of rulesOf(owner)) {
+      if (r.trigger === 'signal' && ruleMatches(r, owner, target)) addReaction(owner, r, target);
+    }
   }
-  out.sort((a, b) => Number(b.sourceMine) - Number(a.sourceMine));
+  // Chain: a directed response is a gift. The receiver's gift-triggered laws may answer back.
+  const queue = [];
+  const seenGift = new Set();
+  for (const rx of out) {
+    if (isDirected(rx.action) && rx.sourceId !== rx.targetId) queue.push({ giverId: rx.sourceId, receiverId: rx.targetId, depth: 1 });
+  }
+  let guard = 0;
+  while (queue.length && guard++ < 60) {
+    const ev = queue.shift();
+    if (ev.depth > 2) continue;
+    const key = `${ev.giverId}>${ev.receiverId}`;
+    if (seenGift.has(key)) continue;
+    seenGift.add(key);
+    const receiver = lampById(ev.receiverId);
+    const giver = lampById(ev.giverId);
+    if (!receiver || !giver) continue;
+    for (const r of rulesOf(receiver)) {
+      if (r.trigger !== 'gift' || !ruleMatches(r, receiver, giver)) continue;
+      const before = out.length;
+      const ok = addReaction(receiver, r, giver);
+      if (ok && isDirected(r.action)) queue.push({ giverId: receiver.lamp_id, receiverId: giver.lamp_id, depth: ev.depth + 1 });
+    }
+  }
   return out;
 }
 
-const ACT_PHRASE = {
-  lean: '向他偏了一下',
-  snow: '为他落了一场雪',
-  brighten: '把光，借给了他一点',
-  pulse: '带着所有灯一起应了一声'
-};
+function describeReaction(r) {
+  const src = lampById(r.sourceId);
+  const tgt = lampById(r.targetId);
+  if (!src || !tgt) return '';
+  const srcLabel = src.mine ? '你的灯' : `「${src.name}」的灯`;
+  const tgtLabel = tgt.mine ? '你的灯' : `「${tgt.name}」的灯`;
+  if (r.action === 'pulse') return `${srcLabel}，带着所有灯应了一声`;
+  if (r.action === 'gather') return `${srcLabel}，让所有灯结成一片雪花`;
+  if (src.lamp_id === tgt.lamp_id) return `${srcLabel}也应了一声`;
+  if (r.action === 'lean') return `${srcLabel}向${tgtLabel}偏了一下`;
+  if (r.action === 'snow') return `${srcLabel}为${tgtLabel}落了一场雪`;
+  if (r.action === 'brighten') return `${srcLabel}把光借给了${tgtLabel}一点`;
+  return `${srcLabel}应了一声`;
+}
 
 function onSignal(target) {
   const reactions = reactionsFor(target);
@@ -371,18 +450,18 @@ function onSignal(target) {
   const isMine = !!target.mine;
   let text = isMine ? '你的灯亮了。' : `「${target.name}」点亮了。`;
   if (reactions.length) {
-    const chunks = reactions.slice(0, 3).map(r => {
-      const self = r.sourceId === target.lamp_id;
-      const who = (self || r.sourceMine) ? '你的灯' : `「${r.sourceName}」的灯`;
-      const phrase = self ? '也应了一声' : (ACT_PHRASE[r.action] || '应了一声');
-      return `${who}${phrase}`;
+    const ranked = reactions.slice().sort((a, b) => {
+      const pa = (a.sourceMine || a.targetMine) ? 1 : 0;
+      const pb = (b.sourceMine || b.targetMine) ? 1 : 0;
+      return pb - pa;
     });
-    if (reactions.length > 3) chunks.push(`还有 ${reactions.length - 3} 盏灯应声`);
+    const chunks = ranked.slice(0, 3).map(describeReaction).filter(Boolean);
     text += ' ' + chunks.join(' · ');
+    if (reactions.length > 3) text += ` · 连锁 ${reactions.length} 次`;
   } else {
     text += ' 雪国安静了一拍。';
   }
-  showToast(text, 5200);
+  showToast(text, 5600);
   playSignalSound(target, reactions);
   flashLawRows(reactions.map(r => r.sourceId));
 }
@@ -420,14 +499,45 @@ function startPolling() {
 
 // ---------------------------------------------------------------- UI
 
+function renderRuleSlots() {
+  const el = $('#ruleSlots');
+  if (!el) return;
+  el.textContent = '';
+  const addSlot = (slot, label, extraClass = '') => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'ruleSlot' + extraClass + (editIndex === slot ? ' is-on' : '');
+    b.dataset.slot = String(slot);
+    b.textContent = label;
+    el.appendChild(b);
+  };
+  if (!myRules.length) {
+    addSlot(-1, '＋ 第一条雪律', ' ruleSlot--new');
+    return;
+  }
+  myRules.forEach((r, i) => addSlot(i, `律 ${i + 1}`));
+  if (myRules.length < 3) addSlot(-1, '＋ 新律', ' ruleSlot--new');
+}
+
 function applyRuleUI() {
   $$('#tonePicker .tone').forEach(b => b.classList.toggle('is-on', Number(b.dataset.hue) === hueSel));
-  $$('#condChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.cond === ruleSel.cond));
-  $$('#actionChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.action === ruleSel.action));
+  $$('#triggerChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.trigger === draft.trigger));
+  $$('#condChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.cond === draft.cond));
+  $$('#actionChips .chip').forEach(b => b.classList.toggle('is-on', b.dataset.action === draft.action));
   const sel = $('#thresholdSelect');
-  if (sel) { sel.disabled = ruleSel.cond !== 'many'; if (!Array.from(sel.options).some(o => Number(o.value) === ruleSel.threshold)) { const o = document.createElement('option'); o.value = String(ruleSel.threshold); o.textContent = String(ruleSel.threshold); sel.appendChild(o); } sel.value = String(ruleSel.threshold); }
+  if (sel) {
+    const needs = draft.cond === 'many' || draft.cond === 'mine';
+    sel.disabled = !needs;
+    if (!Array.from(sel.options).some(o => Number(o.value) === draft.threshold)) {
+      const o = document.createElement('option'); o.value = String(draft.threshold); o.textContent = String(draft.threshold); sel.appendChild(o);
+    }
+    sel.value = String(draft.threshold);
+  }
   const lp = $('#lawPreview');
-  if (lp) lp.textContent = ruleLines(ruleSel);
+  if (lp) lp.textContent = ruleLines(draft);
+  const rb = $('#removeRuleBtn');
+  if (rb) rb.hidden = editIndex < 0 || !myRules[editIndex];
+  renderRuleSlots();
 }
 
 function renderLawList() {
@@ -438,41 +548,51 @@ function renderLawList() {
     const rank = l => l.mine ? 0 : (l.is_seed ? 2 : 1);
     return rank(x) - rank(y) || (Number(x.created_at) || 0) - (Number(y.created_at) || 0);
   });
+  let count = 0;
   for (const l of ordered) {
-    const li = document.createElement('li');
-    li.className = 'lawItem' + (l.mine ? ' is-mine' : '') + (l.is_seed ? ' is-seed' : '');
-    li.dataset.lawId = l.lamp_id;
-    const dot = document.createElement('span');
-    dot.className = 'lawItem__dot';
-    dot.style.background = HUE_COLORS[clampHue(l.hue)];
-    const main = document.createElement('div');
-    main.className = 'lawItem__main';
-    const top = document.createElement('div');
-    top.className = 'lawItem__name';
-    top.textContent = l.name || '守夜人';
-    const tag = document.createElement('span');
-    tag.className = 'lawItem__tag';
-    tag.textContent = l.mine ? '你' : (l.is_seed ? '旧律' : '');
-    top.appendChild(tag);
-    const sentence = document.createElement('p');
-    sentence.className = 'lawItem__sentence';
-    sentence.textContent = sentenceOf(l.rule);
-    main.append(top, sentence);
-    li.append(dot, main);
-    el.appendChild(li);
+    const rules = rulesOf(l);
+    if (!rules.length) continue;
+    for (const r of rules) {
+      count++;
+      const li = document.createElement('li');
+      li.className = 'lawItem' + (l.mine ? ' is-mine' : '') + (l.is_seed ? ' is-seed' : '');
+      li.dataset.lawId = l.lamp_id;
+      const dot = document.createElement('span');
+      dot.className = 'lawItem__dot';
+      dot.style.background = HUE_COLORS[clampHue(l.hue)];
+      const main = document.createElement('div');
+      main.className = 'lawItem__main';
+      const top = document.createElement('div');
+      top.className = 'lawItem__name';
+      top.textContent = l.name || '守夜人';
+      const tagText = l.mine ? '你' : (l.is_seed ? '旧律' : '');
+      if (tagText) {
+        const tag = document.createElement('span');
+        tag.className = 'lawItem__tag';
+        tag.textContent = tagText;
+        top.appendChild(tag);
+      }
+      const sentence = document.createElement('p');
+      sentence.className = 'lawItem__sentence';
+      sentence.textContent = sentenceOf(r);
+      main.append(top, sentence);
+      li.append(dot, main);
+      el.appendChild(li);
+    }
   }
-  const count = world.lamps.filter(l => l.rule).length;
   const lc = $('#lawCount');
   if (lc) lc.textContent = `${count} 条`;
+  const sl = $('#statLaws');
+  if (sl) sl.textContent = String(count);
 }
 
 function updateUI() {
   if (!world) return;
   const lamps = world.lamps || [];
-  const laws = lamps.filter(l => l.rule).length;
+  const rulesCount = lamps.reduce((n, l) => n + rulesOf(l).length, 0);
   const setText = (id, v) => { const e = $(id); if (e) e.textContent = String(v); };
   setText('#statLamps', lamps.length);
-  setText('#statLaws', laws);
+  setText('#statLaws', rulesCount);
   setText('#statSignals', world.today_signals || 0);
   setText('#lampName', myLamp ? myLamp.name : '尚未落灯');
   const hint = $('#panelHint');
@@ -480,36 +600,55 @@ function updateUI() {
   const lightText = $('#lightBtnText');
   if (lightText) lightText.textContent = myLamp ? '点亮我的灯' : '写下这条律 · 点亮我的灯';
   applyRuleUI();
-  const sig = lamps.map(l => `${l.lamp_id}|${l.name}|${JSON.stringify(normalizeRule(l.rule))}`).join(';');
+  const sig = JSON.stringify(lamps.map(l => ({ id: l.lamp_id, name: l.name, mine: l.mine, rules: rulesOf(l) })));
   if (sig !== lastLawSig) { lastLawSig = sig; renderLawList(); }
 }
 
 function setBusy(v) {
   busy = v;
-  ['#saveRuleBtn', '#lightBtn', '#previewBtn'].forEach(sel => { const b = $(sel); if (b) b.disabled = v; });
+  ['#saveRuleBtn', '#lightBtn', '#previewBtn', '#removeRuleBtn'].forEach(sel => { const b = $(sel); if (b) b.disabled = v; });
   const lb = $('#lightBtn');
   if (lb) lb.classList.toggle('is-busy', v);
 }
 
-async function commit(kind) {
+function candidateRules() {
+  const base = myRules.map(r => normalizeRule(r));
+  const r = normalizeRule(draft);
+  if (editIndex >= 0 && editIndex < base.length) {
+    base[editIndex] = r;
+    return { rules: base, nextEdit: editIndex };
+  }
+  if (base.length >= 3) return null;
+  base.push(r);
+  return { rules: base, nextEdit: base.length - 1 };
+}
+
+async function commit(kind, options = {}) {
   if (busy) return;
+  let cand;
+  if (Array.isArray(options.rules)) {
+    cand = { rules: options.rules.map(normalizeRule).slice(0, 3), nextEdit: Number.isInteger(options.nextEdit) ? options.nextEdit : (options.rules.length ? 0 : -1) };
+  } else {
+    cand = candidateRules();
+    if (!cand) { showToast('一盏灯最多刻三条雪律。先选中一条旧律改写它。', 3600); return; }
+  }
   if (kind === 'light') ensureAudio();
   setBusy(true);
-  const rule = normalizeRule(ruleSel);
   try {
     if (backend.mode === 'offline') {
       dirtyRule = false;
-      const next = offlineAction(kind, rule, hueSel);
+      editIndex = cand.nextEdit;
+      const next = offlineAction(kind, cand.rules, hueSel);
       ingestWorld(next, { animate: true });
-      showToast(kind === 'light' ? '你的灯亮了。离线试演中，只有你听得见。' : '雪律刻进了本机。');
+      if (kind === 'save') showToast(options.message || '雪律刻进了本机。');
       return;
     }
-    const next = await rpcCall(kind, { rule, hue: hueSel });
-    if (backend.mode !== 'offline' && next && Array.isArray(next.lamps)) {
-      dirtyRule = false;
-      ingestWorld(next, { animate: true });
-      if (kind === 'save') showToast('雪律刻进了机芯。');
-    } else throw new Error('empty world');
+    const next = await rpcCall(kind, { rule: cand.rules, hue: hueSel });
+    if (!next || !Array.isArray(next.lamps)) throw new Error('empty world');
+    dirtyRule = false;
+    editIndex = cand.nextEdit;
+    ingestWorld(next, { animate: true });
+    if (kind === 'save') showToast(options.message || '雪律刻进了机芯。', 3200);
   } catch (e) {
     console.warn(e);
     setSync('retry');
@@ -519,31 +658,37 @@ async function commit(kind) {
   }
 }
 
-function offlineAction(kind, rule, hue) {
+async function removeCurrentRule() {
+  if (editIndex < 0 || !myRules[editIndex]) return;
+  const remaining = myRules.filter((_, i) => i !== editIndex).map(r => normalizeRule(r));
+  const nextEdit = remaining.length ? Math.min(editIndex, remaining.length - 1) : -1;
+  await commit('save', { rules: remaining, nextEdit, message: '已从机芯抹去这条雪律。' });
+}
+
+function offlineAction(kind, rules, hue) {
   const now = Date.now();
-  const today = todayStr();
   let me = world.lamps.find(l => l.mine);
   if (!me) {
-    me = { lamp_id: localId, name: localName, hue: clampHue(hue), rule: { ...rule }, is_seed: false, mine: true, signal_seq: 0, signal_count: 0, last_signal_at: 0, created_at: 100 + now };
+    me = { lamp_id: localId, name: localName, hue: clampHue(hue), rules: rules.map(r => ({ ...r })), is_seed: false, mine: true, signal_seq: 0, signal_count: 0, last_signal_at: 0, created_at: 100 + now };
     world.lamps.push(me);
     world.people = 1;
   }
-  me.hue = clampHue(hue); me.rule = { ...rule };
+  me.hue = clampHue(hue);
+  me.rules = rules.map(r => normalizeRule(r));
   if (kind === 'light') {
-    if (me._day !== today) { me._day = today; me._today = 0; }
-    me._today = (me._today || 0) + 1;
     me.signal_seq = ++localSeq; me.signal_count += 1; me.last_signal_at = now;
-    world.today_signals = world.today_signals + 1;
-    // stale today's count is fine for the local rehearsal; seed threshold conditions use it
+    world.today_signals += 1;
   }
-  return { ...world, server_now: now, lamps: world.lamps.map(l => ({ ...l, rule: { ...l.rule } })) };
+  return { ...world, server_now: now, lamps: world.lamps.map(l => ({ ...l, rules: (l.rules || []).map(r => ({ ...r })) })) };
 }
 
 function previewCurrent() {
   if (!myLamp) { showToast('先点亮你的灯，雪国才会让风替你试演。'); return; }
-  if (!audio.ctx) { /* rehearsal is visual unless sound is on */ }
-  const res = scene.previewAction(myLamp.lamp_id, normalizeRule(ruleSel).action);
-  if (res) showToast('试演 · 只有你看得见（条件按已满足演示）。', 3000);
+  const res = scene.previewAction(myLamp.lamp_id, normalizeRule(draft).action);
+  if (res) {
+    const what = draft.trigger === 'gift' ? '假如下一次有人回应你的灯' : '假如现在有人点亮';
+    showToast(`试演 · ${what}（条件按已满足演示，只有你看得见）。`, 3200);
+  }
 }
 
 function startBoot() {
@@ -551,29 +696,44 @@ function startBoot() {
   startBoot.done = true;
   scene = createSnowEngineScene({ canvas, onLampClick: (lamp) => {
     if (!lamp) return;
-    showToast(`${lamp.mine ? '你的灯' : '「' + lamp.name + '」'} · ${sentenceOf(lamp.rule)}`, 4200);
+    const rs = rulesOf(lamp);
+    if (!rs.length) { showToast(`${lamp.mine ? '你的灯' : '「' + lamp.name + '」'} · 还没有雪律`, 3600); return; }
+    const more = rs.length > 1 ? ` · 另有 ${rs.length - 1} 条` : '';
+    showToast(`${lamp.mine ? '你的灯' : '「' + lamp.name + '」'} · ${sentenceOf(rs[0])}${more}`, 4600);
   } });
 
-  // tone picker
+  $('#ruleSlots').addEventListener('click', (e) => {
+    const b = e.target.closest('.ruleSlot'); if (!b) return;
+    const slot = Number(b.dataset.slot);
+    if (slot === -1) { editIndex = -1; draft = cloneRule(DEFAULT_RULE); dirtyRule = false; }
+    else if (myRules[slot]) { editIndex = slot; draft = cloneRule(myRules[slot]); dirtyRule = false; }
+    applyRuleUI();
+  });
   $('#tonePicker').addEventListener('click', (e) => {
     const b = e.target.closest('.tone'); if (!b) return;
     hueSel = clampHue(b.dataset.hue); dirtyRule = true; applyRuleUI();
   });
+  $('#triggerChips').addEventListener('click', (e) => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    draft.trigger = normalizeRule({ ...draft, trigger: b.dataset.trigger }).trigger; dirtyRule = true; applyRuleUI();
+  });
   $('#condChips').addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
-    ruleSel.cond = normalizeRule({ ...ruleSel, cond: b.dataset.cond }).cond; dirtyRule = true; applyRuleUI();
+    draft.cond = normalizeRule({ ...draft, cond: b.dataset.cond }).cond; dirtyRule = true; applyRuleUI();
   });
   $('#thresholdSelect').addEventListener('change', (e) => {
-    ruleSel.threshold = Math.max(2, Math.min(99, Number(e.target.value) || 3));
-    ruleSel.cond = 'many'; dirtyRule = true; applyRuleUI();
+    draft.threshold = Math.max(2, Math.min(99, Number(e.target.value) || 3));
+    if (draft.cond !== 'mine' && draft.cond !== 'many') draft.cond = 'many';
+    dirtyRule = true; applyRuleUI();
   });
   $('#actionChips').addEventListener('click', (e) => {
     const b = e.target.closest('.chip'); if (!b) return;
-    ruleSel.action = normalizeRule({ ...ruleSel, action: b.dataset.action }).action; dirtyRule = true; applyRuleUI();
+    draft.action = normalizeRule({ ...draft, action: b.dataset.action }).action; dirtyRule = true; applyRuleUI();
   });
   $('#saveRuleBtn').addEventListener('click', () => commit('save'));
   $('#lightBtn').addEventListener('click', () => commit('light'));
   $('#previewBtn').addEventListener('click', previewCurrent);
+  $('#removeRuleBtn').addEventListener('click', removeCurrentRule);
   $('#soundToggle').addEventListener('click', toggleSound);
 
   setBusy(false);

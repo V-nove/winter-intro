@@ -203,6 +203,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   let ownId = null;
   let currentMaxRadius = 5.75;
   let rootY = 0;
+  const formation = { age: -1, dur: 5.4 };
 
   function lampPosition(index, isSeed, seedIndex, userIndex, userCount) {
     if (isSeed) {
@@ -217,6 +218,14 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     const r = 7.0 + ring * 1.15;
     currentMaxRadius = Math.max(currentMaxRadius, r);
     return new THREE.Vector3(Math.cos(ang) * r, CENTER_Y + Math.sin(ang) * r * 0.78, 0.35 + Math.sin(ang * 2) * 0.35);
+  }
+
+  function formationPosition(index) {
+    const arm = index % 6;
+    const slot = Math.floor(index / 6);
+    const ang = arm * Math.PI / 3;
+    const r = 4.95 + slot * 0.46;
+    return new THREE.Vector3(Math.cos(ang) * r, CENTER_Y + Math.sin(ang) * r * 0.82, 0.72);
   }
 
   function makeLamp(lampId, hue, pos, data) {
@@ -244,11 +253,13 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     const users = list.filter(l => !l.is_seed);
     currentMaxRadius = 5.75;
     const seen = new Set();
+    let fIndex = 0;
     seeds.forEach((l, i) => {
       const id = l.lamp_id;
       const pos = lampPosition(i, true, i, 0, users.length);
       const obj = lampObjs.get(id) || makeLamp(id, l.hue, pos, l);
       obj.data = l; obj.pos.copy(pos); obj.group.position.copy(pos);
+      obj.formationPos = formationPosition(fIndex++);
       obj.hue = Number(l.hue) || 0;
       const c = HUE[Math.max(0, Math.min(2, obj.hue))];
       obj.halo.material.color.setRGB(c[0], c[1], c[2]);
@@ -261,6 +272,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
       const pos = lampPosition(0, false, 0, j, users.length);
       const obj = lampObjs.get(id) || makeLamp(id, l.hue, pos, l);
       obj.data = l; obj.pos.copy(pos); obj.group.position.copy(pos);
+      obj.formationPos = formationPosition(fIndex++);
       obj.hue = Number(l.hue) || 0;
       const c = HUE[Math.max(0, Math.min(2, obj.hue))];
       obj.halo.material.color.setRGB(c[0], c[1], c[2]);
@@ -334,6 +346,18 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     machineState.pulse = 1;
   }
 
+  function startFormation() {
+    formation.age = 0;
+    formation.dur = 5.4;
+    machineState.boost = 1;
+    machineState.spin = 1;
+    machineState.pulse = 1;
+    const center = new THREE.Vector3(0, CENTER_Y, 0.2);
+    ripple(center, 0xd7efff, 18, 2.8, 0);
+    ripple(center, 0xffd39a, 13, 2.4, 0.14);
+    spawnSnowBurst(new THREE.Vector3(0, CENTER_Y + 2.4, 0), new THREE.Color(0.92, 0.96, 1.0));
+  }
+
   function flareLamp(obj, amount = 1) {
     obj.flare = Math.min(2.4, Math.max(obj.flare, amount));
   }
@@ -345,20 +369,24 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     machineState.spin = 1;
     flareLamp(tgt, 1.15);
     ripple(tgt.pos, new THREE.Color(HUE[tgt.hue][0], HUE[tgt.hue][1], HUE[tgt.hue][2]), 2.5, 1.25, 0);
+    let pulseDone = false, gatherDone = false;
     for (const r of reactions || []) {
       const src = lampObjs.get(r.sourceId);
       if (!src) continue;
+      const to = lampObjs.get(r.targetId || targetId) || tgt;
       const action = r.action;
       if (action === 'lean') {
-        if (src === tgt) { flareLamp(src, 0.8); ripple(src.pos, 0xffe4bd, 1.5, 0.9, 0); }
-        else spawnBeam(src, tgt, new THREE.Color(HUE[src.hue][0], HUE[src.hue][1], HUE[src.hue][2]));
+        if (src === to) { flareLamp(src, 0.8); ripple(src.pos, 0xffe4bd, 1.5, 0.9, 0); }
+        else spawnBeam(src, to, new THREE.Color(HUE[src.hue][0], HUE[src.hue][1], HUE[src.hue][2]));
       } else if (action === 'snow') {
-        spawnSnowBurst(tgt.pos, new THREE.Color(0.9, 0.96, 1.0));
+        spawnSnowBurst(to.pos, new THREE.Color(0.9, 0.96, 1.0));
       } else if (action === 'brighten') {
-        flareLamp(tgt, 1.9);
-        ripple(tgt.pos, 0xffd59d, 3.3, 1.35, 0.06);
+        flareLamp(to, 1.9);
+        ripple(to.pos, 0xffd59d, 3.3, 1.35, 0.06);
       } else if (action === 'pulse') {
-        pulseMachine();
+        if (!pulseDone) { pulseMachine(); pulseDone = true; }
+      } else if (action === 'gather') {
+        if (!gatherDone) { startFormation(); gatherDone = true; }
       }
     }
   }
@@ -366,6 +394,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   function previewAction(sourceId, action) {
     const src = lampObjs.get(sourceId);
     if (!src) return false;
+    if (action === 'gather') { startFormation(); return true; }
     // a real, visible ghost light that only exists locally for this rehearsal
     let ghost = lampObjs.get('__ghost');
     if (ghost) { lampsRoot.remove(ghost.group); lampObjs.delete('__ghost'); ghost = null; }
@@ -505,6 +534,16 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     machineState.boost = Math.max(0, machineState.boost - dt * 0.75);
     machineState.spin = Math.max(0, machineState.spin - dt * 0.55);
     machineState.pulse = Math.max(0, machineState.pulse - dt * 1.2);
+    let formationEnv = 0;
+    if (formation.age >= 0) {
+      formation.age += dt;
+      const fk = Math.min(1, formation.age / formation.dur);
+      const rise = Math.min(1, fk / 0.16);
+      const fall = fk > 0.76 ? Math.max(0, (1 - fk) / 0.24) : 1;
+      formationEnv = Math.min(rise, fall);
+      formationEnv = formationEnv * formationEnv * (3 - 2 * formationEnv);
+      if (fk >= 1) formation.age = -1;
+    }
     const boost = machineState.boost;
     const pulse = machineState.pulse;
 
@@ -536,7 +575,12 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
       obj.halo.material.opacity = Math.min(1, 0.58 + f * 0.3);
       obj.core.scale.setScalar(0.43 + f * 0.18);
       obj.core.material.opacity = Math.min(1, 0.86 + f * 0.14);
-      obj.group.position.y = obj.pos.y + Math.sin(t * 0.5 + obj.phase) * 0.055;
+      if (formationEnv > 0 && obj.formationPos) {
+        tmpV.copy(obj.pos).lerp(obj.formationPos, formationEnv);
+        obj.group.position.set(tmpV.x, tmpV.y + Math.sin(t * 0.5 + obj.phase) * 0.055, tmpV.z);
+      } else {
+        obj.group.position.set(obj.pos.x, obj.pos.y + Math.sin(t * 0.5 + obj.phase) * 0.055, obj.pos.z);
+      }
       if (obj.own) {
         obj.ring.scale.setScalar(1 + Math.sin(t * 1.6 + obj.phase) * 0.06 + f * 0.3);
         obj.ring.material.opacity = Math.min(1, 0.62 + 0.18 * Math.sin(t * 1.2 + obj.phase) + f * 0.25);

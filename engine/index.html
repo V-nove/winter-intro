@@ -7,8 +7,8 @@
   <meta name="description" content="雪国机芯：写下一条雪律，和所有来访者一起驱动同一片雪国。">
   <title>雪国机芯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="engine.css?v=2">
-  <script type="module" src="engine.js?v=2"></script>
+  <link rel="stylesheet" href="engine.css?v=3">
+  <script type="module" src="engine.js?v=3"></script>
 </head>
 <body>
   <div id="app" class="engine is-loading">
@@ -64,19 +64,26 @@
         </div>
       </div>
 
+      <div class="ruleSlots" id="ruleSlots" role="group" aria-label="你的雪律"></div>
+
       <div class="lawPanel__rule">
         <div class="lawRow">
           <span class="lawRow__k">当</span>
-          <div class="lawRow__sentence">有人点亮一盏灯</div>
+          <div class="chips" id="triggerChips">
+            <button class="chip" data-trigger="signal" type="button">有人点亮一盏灯</button>
+            <button class="chip" data-trigger="gift" type="button">有人回应我的灯</button>
+          </div>
         </div>
         <div class="lawRow">
           <span class="lawRow__k">若</span>
           <div class="chips" id="condChips">
             <button class="chip" data-cond="always" type="button">总是</button>
             <button class="chip" data-cond="first_time" type="button">那人第一次来</button>
-            <span class="chipGroup">
-              <button class="chip" data-cond="many" type="button">今夜已亮</button>
-              <select id="thresholdSelect" aria-label="今夜点亮次数阈值">
+            <button class="chip" data-cond="many" type="button">今夜已亮</button>
+            <button class="chip" data-cond="mine" type="button">我的灯已亮</button>
+            <span class="thresholdWrap">
+              <span class="chipUnit">≥</span>
+              <select id="thresholdSelect" aria-label="次数阈值">
                 <option value="3">3</option>
                 <option value="5">5</option>
                 <option value="9">9</option>
@@ -93,6 +100,7 @@
             <button class="chip" data-action="snow" type="button">为他落一场雪</button>
             <button class="chip" data-action="brighten" type="button">把光借给他</button>
             <button class="chip" data-action="pulse" type="button">让所有灯应一声</button>
+            <button class="chip" data-action="gather" type="button">让所有灯结成雪花</button>
           </div>
         </div>
       </div>
@@ -101,7 +109,8 @@
 
       <div class="lawPanel__buttons">
         <button class="btn btn--ghost" id="previewBtn" type="button">试演</button>
-        <button class="btn btn--ghost" id="saveRuleBtn" type="button">只刻下雪律</button>
+        <button class="btn btn--ghost" id="saveRuleBtn" type="button">刻下雪律</button>
+        <button class="btn btn--ghost btn--remove" id="removeRuleBtn" type="button" hidden>删除</button>
       </div>
       <button class="btn btn--light" id="lightBtn" type="button">
         <span class="btn__spark" aria-hidden="true">✦</span>

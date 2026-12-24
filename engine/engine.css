@@ -256,3 +256,23 @@ button { color: inherit; }
   .intro__mark, .intro__line::after { animation: none; }
   .engine *, .engine *::before, .engine *::after { transition-duration: .01ms !important; }
 }
+
+/* ---------- v2: rule slots & thresholds ---------- */
+.ruleSlots { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+.ruleSlot { appearance: none; cursor: pointer; border: 1px solid rgba(168, 209, 235, .2); background: rgba(174, 214, 239, .05); color: #bcd4e3; border-radius: 999px; padding: 5px 11px; font-size: 10px; letter-spacing: .1em; transition: .2s; }
+.ruleSlot:hover { border-color: rgba(210, 232, 247, .48); color: #f6fbfe; }
+.ruleSlot--new { border-style: dashed; color: #a3bfd2; }
+.ruleSlot.is-on { border-color: rgba(255, 214, 166, .6); background: linear-gradient(180deg, rgba(255, 224, 184, .17), rgba(255, 202, 140, .06)); color: #fff0da; }
+.thresholdWrap { display: inline-flex; align-items: center; gap: 3px; padding: 2px 7px; border: 1px solid rgba(168, 209, 235, .14); border-radius: 999px; background: rgba(174, 214, 239, .03); transition: .2s; }
+.thresholdWrap:has(select:not(:disabled)) { border-color: rgba(255, 214, 166, .38); background: rgba(255, 214, 166, .055); }
+.thresholdWrap select { appearance: none; -webkit-appearance: none; border: 0; outline: 0; background: transparent; color: #ffe3bd; font-size: 12px; cursor: pointer; border-bottom: 1px dashed rgba(255, 212, 160, .45); width: 24px; text-align: center; padding: 3px 0; }
+.thresholdWrap select option { color: #1b2b35; background: #f0e9da; }
+.thresholdWrap select:disabled { opacity: .32; cursor: default; }
+.btn--remove { flex: 0 0 auto; color: #ffb4a2; border-color: rgba(255, 176, 160, .22); }
+.btn--remove:hover { color: #fff2e9; border-color: rgba(255, 176, 160, .55); background: rgba(255, 170, 150, .08); }
+@media (max-width: 900px) {
+  .ruleSlots { margin-top: 9px; gap: 5px; }
+  .ruleSlot { padding: 4px 9px; font-size: 9px; }
+  .thresholdWrap { padding: 1px 6px; }
+  .thresholdWrap select { width: 21px; font-size: 11px; }
+}
