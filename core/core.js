@@ -16,7 +16,8 @@ const MAX_RULES = 8;
 const PRESETS = {
   grow: {
     label: '雪光生长',
-    seedType: 'grow',
+    seedType: 'snowflake',
+    randomType: 'grow',
     rules: [
       { s: 1, n: 1, o: 'le', c: 8, t: 2 },
       { s: 2, n: 2, o: 'le', c: 8, t: 0 },
@@ -26,6 +27,7 @@ const PRESETS = {
   wave: {
     label: '三相波',
     seedType: 'wave',
+    randomType: 'wave',
     rules: [
       { s: 1, n: 2, o: 'ge', c: 2, t: 2 },
       { s: 2, n: 3, o: 'ge', c: 2, t: 3 },
@@ -34,7 +36,8 @@ const PRESETS = {
   },
   life: {
     label: '雪原生命',
-    seedType: 'life',
+    seedType: 'rpentomino',
+    randomType: 'life',
     rules: [
       { s: 1, n: 1, o: 'ge', c: 4, t: 0 },
       { s: 1, n: 1, o: 'le', c: 1, t: 0 },
@@ -45,6 +48,7 @@ const PRESETS = {
   shimmer: {
     label: '双相雪光',
     seedType: 'flicker',
+    randomType: 'flicker',
     rules: [
       { s: 1, n: 2, o: 'ge', c: 1, t: 2 },
       { s: 2, n: 1, o: 'ge', c: 1, t: 1 }
@@ -85,7 +89,7 @@ function presetKey() {
 }
 function seedTypeForRules() {
   const key = presetKey();
-  return key === 'custom' ? 'generic' : PRESETS[key].seedType;
+  return key === 'custom' ? 'generic' : (PRESETS[key].randomType || PRESETS[key].seedType);
 }
 
 function makeGlowTexture() {
@@ -429,13 +433,37 @@ window.addEventListener('resize', resize);
 // ------------------------------------------------------------------ simulation
 function randomizeSeed(type) {
   const arr = seedState;
-  for (let i = 0; i < N; i++) {
-    const r = Math.random();
-    if (type === 'life') arr[i] = r < 0.28 ? 1 : 0;
-    else if (type === 'flicker') arr[i] = r < 0.38 ? 0 : (Math.random() < 0.5 ? 1 : 2);
-    else if (type === 'grow') arr[i] = r < 0.22 ? 1 : 0;
-    else if (type === 'generic') arr[i] = r < 0.34 ? 0 : 1 + Math.floor(Math.random() * 3);
-    else arr[i] = r < 0.34 ? 0 : 1 + Math.floor(Math.random() * 3);
+  const put = (c, r, v = 1) => { if (c >= 0 && c < COLS && r >= 0 && r < ROWS) arr[r * COLS + c] = v; };
+  if (type === 'snowflake') {
+    // a six-armed snow crystal: under 雪光生长 it blooms, then bleeds back into cold dust
+    arr.fill(0);
+    const cx = (COLS - 1) / 2, cy = (ROWS - 1) / 2;
+    for (let a = 0; a < 6; a++) {
+      const ang = a * Math.PI / 3 + Math.PI / 6;
+      for (let rr = 1; rr <= 14; rr++) {
+        const c = Math.round(cx + Math.cos(ang) * rr), r = Math.round(cy + Math.sin(ang) * rr * 0.62);
+        put(c, r, 1);
+        if (rr === 4 || rr === 7 || rr === 10) {
+          for (const side of [-1, 1]) for (let k = 1; k <= 2; k++) {
+            const ba = ang + side * Math.PI / 3;
+            put(Math.round(c + Math.cos(ba) * k), Math.round(r + Math.sin(ba) * k * 0.62), 1);
+          }
+        }
+      }
+    }
+  } else if (type === 'rpentomino') {
+    arr.fill(0);
+    const cx = Math.floor(COLS / 2), cy = Math.floor(ROWS / 2);
+    for (const [dc, dr] of [[1, 0], [2, 0], [0, 1], [1, 1], [1, 2]]) put(cx + dc, cy + dr, 1);
+  } else {
+    for (let i = 0; i < N; i++) {
+      const r = Math.random();
+      if (type === 'life') arr[i] = r < 0.28 ? 1 : 0;
+      else if (type === 'flicker') arr[i] = r < 0.38 ? 0 : (Math.random() < 0.5 ? 1 : 2);
+      else if (type === 'grow') arr[i] = r < 0.22 ? 1 : 0;
+      else if (type === 'generic') arr[i] = r < 0.34 ? 0 : 1 + Math.floor(Math.random() * 3);
+      else arr[i] = r < 0.34 ? 0 : 1 + Math.floor(Math.random() * 3);
+    }
   }
   resetSim();
 }
@@ -714,8 +742,9 @@ function updateMachine(dt, t) {
 
   for (let i = 0; i < arms.length; i++) {
     const arm = arms[i], e = sectorEnergy[i];
-    arm.group.rotation.z = arm.baseAngle + Math.sin(t * 0.16 + arm.phase) * 0.011 + e * 0.026;
-    arm.group.position.z = e * 0.32;
+    arm.group.rotation.z = arm.baseAngle + Math.sin(t * 0.16 + arm.phase) * 0.011 + e * 0.042;
+    arm.group.position.z = e * 0.46;
+    arm.group.scale.setScalar(1 + e * 0.022);
     arm.lineMat.opacity = 0.24 + e * 0.22;
     arm.shardMat.opacity = 0.28 + e * 0.2;
     arm.pMat.opacity = 0.6 + e * 0.25;
@@ -878,7 +907,7 @@ function animate(now) {
   for (let i = 0; i < snowCount; i++) {
     const meta = snow.meta[i];
     sp[i * 3] += (Math.sin(t * 0.3 + meta.ph) * 0.08 + meta.vx) * dt * 2.5;
-    sp[i * 3 + 1] -= meta.vy * dt;
+    sp[i * 3 + 1] -= meta.vy * (1 + Math.min(1.2, globalEnergy) * 0.7) * dt;
     sp[i * 3 + 2] += Math.sin(t * 0.2 + meta.ph * 1.2) * 0.02 * dt;
     if (sp[i * 3 + 1] < -15) { sp[i * 3 + 1] = 15; sp[i * 3] = (Math.random() - 0.5) * 38; }
   }
@@ -958,7 +987,7 @@ function boot() {
   bindUI(); resize(); updateBrushUI(); updateRunUI(); renderRules();
   let loaded = false;
   try { loaded = loadFromHash(); } catch (e) { loaded = false; }
-  if (!loaded) { rules = cloneRules(PRESETS.grow.rules); randomizeSeed('grow'); }
+  if (!loaded) { rules = cloneRules(PRESETS.grow.rules); randomizeSeed('snowflake'); }
   running = true; updateRunUI(); renderRules(); updateStats();
   app.classList.remove('is-rules-open'); updateRulesToggle(false);
   app.classList.remove('is-loading'); requestAnimationFrame(() => app.classList.add('is-ready'));
