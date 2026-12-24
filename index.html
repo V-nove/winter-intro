@@ -21,14 +21,14 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/img/about-winter.webp" fetchpriority="high">
-  <link rel="stylesheet" href="style.css?v=40">
+  <link rel="stylesheet" href="style.css?v=41">
 
   <!-- 雪国护照 · 个人雪景球 -->
   <dialog class="modal snowglobe-modal" id="snowGlobeModal" aria-labelledby="snowGlobeTitle">
     <div class="snowglobe-studio">
       <button class="modal__close snowglobe-close" type="button" data-close aria-label="关闭雪景球">×</button>
       <div class="snowglobe-stage">
-        <canvas id="snowGlobeCanvas" width="900" height="1120" aria-label="WINTERLAND 雪国护照与个人雪景球"></canvas>
+        <canvas id="snowGlobeCanvas" width="900" height="1120" title="点击摇晃雪景球" aria-label="WINTERLAND 雪国护照与个人雪景球"></canvas>
       </div>
       <div class="snowglobe-side">
         <p class="sec-kicker">WINTERLAND · SNOW PASSPORT</p>
@@ -40,15 +40,15 @@
           <input id="snowGlobeName" type="text" maxlength="16" placeholder="雪国旅人" autocomplete="off">
         </label>
         <div class="snowglobe-actions">
-          <button class="btn btn--line" id="snowGlobeShake" type="button">再下一场雪</button>
+          <button class="btn btn--line" id="snowGlobeShake" type="button">摇晃雪景球</button>
           <button class="btn btn--ink" id="snowGlobeSave" type="button">保存雪景球 PNG</button>
         </div>
-        <p class="snowglobe-note" id="snowGlobeNote">雪景球只保存在你的浏览器里，不会上传。</p>
+        <p class="snowglobe-note" id="snowGlobeNote">轻点球体或按按钮摇晃；雪景球只保存在你的浏览器里，不会上传。</p>
       </div>
     </div>
   </dialog>
 
-  <script src="app.js?v=85" defer></script>
+  <script src="app.js?v=86" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#world">跳到雪国地图</a>

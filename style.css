@@ -1924,7 +1924,7 @@ a.os-icon { text-decoration: none; }
   box-shadow: 0 30px 90px rgba(0, 0, 0, .6), inset 0 1px 0 rgba(228, 244, 255, .1);
 }
 .snowglobe-stage { display: flex; justify-content: center; align-items: center; min-width: 0; }
-.snowglobe-stage canvas { display: block; width: 100%; max-width: 460px; height: auto; border-radius: 18px; box-shadow: 0 18px 46px rgba(0, 0, 0, .42); }
+.snowglobe-stage canvas { display: block; width: 100%; max-width: 460px; height: auto; border-radius: 18px; box-shadow: 0 18px 46px rgba(0, 0, 0, .42); cursor: pointer; user-select: none; }
 .snowglobe-side { min-width: 0; padding-right: 6px; }
 .snowglobe-side .sec-kicker { color: #a8c9e8; margin-bottom: 10px; }
 .snowglobe-side h2 { margin: 0 0 10px; font-family: var(--serif); font-weight: 600; font-size: clamp(24px, 2.4vw, 34px); color: #f5f9ff; }
