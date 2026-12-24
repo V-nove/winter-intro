@@ -2030,9 +2030,10 @@
     else window.addEventListener('load', scheduleWorld, { once: true });
   }
 
-  /* ---------- 雪国护照 · 个人雪景球（Three.js 3D） ---------- */
+  /* ---------- 雪国护照 · 个人雪景球 ---------- */
   const snowGlobeModal = $('#snowGlobeModal');
-  const snowGlobeView = $('#snowGlobeView');
+  const snowGlobeArtWrap = $('#snowGlobeArtWrap');
+  const snowGlobeArt = $('#snowGlobeArt');
   const snowGlobeName = $('#snowGlobeName');
   const snowGlobeStats = $('#snowGlobeStats');
   const snowGlobeStamps = $('#snowGlobeStamps');
@@ -2045,8 +2046,7 @@
   const SNOWGLOBE_KEY = 'winterland-snowglobe-v1';
   const GLOBE_TRACK_NAMES = ['Spark', 'BLUE', 'Saddle Up'];
   const GLOBE_STAMP_LABELS = ['初', '剧', '唱', '照', '道', '屋', '台', '帐'];
-  let snowGlobeApi = null;
-  let snowGlobePromise = null;
+  let snowGlobeShakeAnim = null;
   try {
     const saved = JSON.parse(window.localStorage.getItem(SNOWGLOBE_KEY) || '{}');
     if (saved && typeof saved.name === 'string' && snowGlobeName) snowGlobeName.value = saved.name;
@@ -2083,72 +2083,54 @@
         if (visited.has(i)) s.classList.add('is-on'); globeCaptionStamps.appendChild(s);
       }
     }
-    if (snowGlobeApi) snowGlobeApi.setCaption(name);
-  }
-  function ensureSnowGlobe3D() {
-    if (snowGlobeApi) return Promise.resolve(snowGlobeApi);
-    if (!snowGlobePromise) {
-      snowGlobePromise = import('./assets/snowglobe3d.js?v=2').then((mod) => {
-        if (!snowGlobeView) return null;
-        snowGlobeApi = mod.createSnowGlobe(snowGlobeView);
-        snowGlobeApi.setCaption(snowGlobeNameValue());
-        return snowGlobeApi;
-      }).catch((err) => { console.warn('snowglobe 3d init failed:', err); snowGlobePromise = null; return null; });
-    }
-    return snowGlobePromise;
   }
   function shakeSnowGlobe() {
-    if (!snowGlobeModal || !snowGlobeModal.open) return;
-    if (!snowGlobeApi) { ensureSnowGlobe3D().then((api) => { if (api) api.shake(); }); return; }
-    snowGlobeApi.shake();
+    if (!snowGlobeModal || !snowGlobeModal.open || !snowGlobeArtWrap) return;
+    if (snowGlobeShakeAnim) snowGlobeShakeAnim.cancel();
+    if (typeof snowGlobeArtWrap.animate !== 'function') {
+      snowGlobeArtWrap.classList.add('is-shaking');
+      window.setTimeout(() => snowGlobeArtWrap.classList.remove('is-shaking'), 900);
+      return;
+    }
+    const dir = Math.random() < 0.5 ? -1 : 1;
+    snowGlobeShakeAnim = snowGlobeArtWrap.animate([
+      { transform: 'translate3d(0, 0, 0) rotate(0deg)' },
+      { transform: `translate3d(${1.8 * dir}px, -0.7px, 0) rotate(${0.34 * dir}deg)`, offset: 0.14 },
+      { transform: `translate3d(${-1.25 * dir}px, 0.6px, 0) rotate(${-0.24 * dir}deg)`, offset: 0.30 },
+      { transform: `translate3d(${0.8 * dir}px, -0.35px, 0) rotate(${0.15 * dir}deg)`, offset: 0.47 },
+      { transform: `translate3d(${-0.4 * dir}px, 0.25px, 0) rotate(${-0.07 * dir}deg)`, offset: 0.64 },
+      { transform: 'translate3d(0, 0, 0) rotate(0deg)' }
+    ], { duration: 950, easing: 'cubic-bezier(.2, .72, .3, 1)' });
   }
   function openSnowGlobe() {
     if (!snowGlobeModal) return;
     updateSnowGlobeUI();
     snowGlobeModal.showModal(); syncLock();
-    ensureSnowGlobe3D().then((api) => {
-      if (!api) return;
-      updateSnowGlobeUI(); api.start();
-      if (!snowGlobeApi.ensureOpen) snowGlobeApi.ensureOpen = true;
-    });
   }
-  if (openSnowGlobeBtn) openSnowGlobeBtn.addEventListener('click', openSnowGlobe);
-  if (snowGlobeModal) snowGlobeModal.addEventListener('close', () => {
-    if (snowGlobeApi) snowGlobeApi.stop();
-    syncLock();
-  });
-  if (snowGlobeName) snowGlobeName.addEventListener('input', () => {
-    try { window.localStorage.setItem(SNOWGLOBE_KEY, JSON.stringify({ name: snowGlobeNameValue() })); } catch (e) { /* ignore */ }
-    updateSnowGlobeUI();
-  });
-  if (snowGlobeShake) snowGlobeShake.addEventListener('click', shakeSnowGlobe);
-  if (snowGlobeView) snowGlobeView.addEventListener('click', shakeSnowGlobe);
-  if (snowGlobeSave) snowGlobeSave.addEventListener('click', () => {
-    if (!snowGlobeApi) return;
-    const dataUrl = snowGlobeApi.snapshot();
-    const poster = document.createElement('canvas'); poster.width = 900; poster.height = 1120;
-    const c = poster.getContext('2d');
-    const img = new Image();
-    img.onload = () => {
+  function saveSnowGlobePoster() {
+    if (!snowGlobeArt) return;
+    const draw = () => {
+      const poster = document.createElement('canvas'); poster.width = 900; poster.height = 1120;
+      const c = poster.getContext('2d');
       let g = c.createLinearGradient(0, 0, 0, 1120);
       g.addColorStop(0, '#071524'); g.addColorStop(0.55, '#0c263a'); g.addColorStop(1, '#05101b');
       c.fillStyle = g; c.fillRect(0, 0, 900, 1120);
-      c.drawImage(img, 0, 0, 900, 900);
-      g = c.createLinearGradient(0, 800, 0, 1120);
-      g.addColorStop(0, 'rgba(4,16,27,0)'); g.addColorStop(0.28, 'rgba(4,16,27,.78)'); g.addColorStop(1, 'rgba(4,16,27,.98)');
-      c.fillStyle = g; c.fillRect(0, 800, 900, 320);
+      c.drawImage(snowGlobeArt, 0, 0, 900, 900);
+      g = c.createLinearGradient(0, 780, 0, 1120);
+      g.addColorStop(0, 'rgba(4,16,27,0)'); g.addColorStop(0.34, 'rgba(4,16,27,.82)'); g.addColorStop(1, 'rgba(4,16,27,.99)');
+      c.fillStyle = g; c.fillRect(0, 780, 900, 340);
       const name = snowGlobeNameValue(), song = GLOBE_TRACK_NAMES[snowGlobeTrackIndex()], date = snowGlobeDateString();
       c.textAlign = 'center';
       c.fillStyle = '#f8fcff'; c.font = '600 56px Georgia, "Times New Roman", "Songti SC", serif';
-      c.fillText('WINTERLAND', 450, 932);
+      c.fillText('WINTERLAND', 450, 930);
       c.fillStyle = 'rgba(205, 231, 253, .8)'; c.font = '600 14px "Segoe UI", "Microsoft YaHei", sans-serif';
-      c.fillText('W I N T E R   ·   0 1 0 1', 450, 962);
+      c.fillText('W I N T E R   ·   0 1 0 1', 450, 960);
       c.fillStyle = '#fff5e7'; c.font = '500 32px "Songti SC", "SimSun", "Microsoft YaHei", serif';
-      c.fillText(`${name} 的雪国雪景球`, 450, 1012, 760);
+      c.fillText(`${name} 的雪国雪景球`, 450, 1010, 760);
       c.fillStyle = 'rgba(198, 226, 249, .76)'; c.font = '400 19px "Microsoft YaHei", "PingFang SC", sans-serif';
-      c.fillText(`${date}  ·  主题曲 ${song}  ·  印章 ${visited.size} / ${TOTAL}`, 450, 1050, 760);
+      c.fillText(`${date}  ·  主题曲 ${song}  ·  印章 ${visited.size} / ${TOTAL}`, 450, 1048, 760);
       c.fillStyle = 'rgba(174, 208, 237, .55)'; c.font = '400 14px "Microsoft YaHei", sans-serif';
-      c.fillText('WINTERLAND · 雪国守夜计划', 450, 1092);
+      c.fillText('WINTERLAND · 雪国守夜计划', 450, 1090);
       poster.toBlob((blob) => {
         if (!blob) return;
         const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
@@ -2159,8 +2141,20 @@
         window.setTimeout(() => { snowGlobeSave.textContent = old; }, 1600);
       }, 'image/png');
     };
-    img.src = dataUrl;
+    if (snowGlobeArt.decode) snowGlobeArt.decode().then(draw).catch(draw); else draw();
+  }
+  if (openSnowGlobeBtn) openSnowGlobeBtn.addEventListener('click', openSnowGlobe);
+  if (snowGlobeModal) snowGlobeModal.addEventListener('close', () => {
+    if (snowGlobeShakeAnim) { snowGlobeShakeAnim.cancel(); snowGlobeShakeAnim = null; }
+    syncLock();
   });
+  if (snowGlobeName) snowGlobeName.addEventListener('input', () => {
+    try { window.localStorage.setItem(SNOWGLOBE_KEY, JSON.stringify({ name: snowGlobeNameValue() })); } catch (e) { /* ignore */ }
+    updateSnowGlobeUI();
+  });
+  if (snowGlobeShake) snowGlobeShake.addEventListener('click', shakeSnowGlobe);
+  if (snowGlobeArtWrap) snowGlobeArtWrap.addEventListener('click', shakeSnowGlobe);
+  if (snowGlobeSave) snowGlobeSave.addEventListener('click', saveSnowGlobePoster);
 
   /* ---------- 初始化 ---------- */
   applyMood(currentMood, false);
