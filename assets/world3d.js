@@ -1815,7 +1815,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     }
     // ---------- Santa sleigh: one Blender-built 3D GLB in the live Three.js scene + sparkle trail ----------
     const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
-    g.scale.setScalar(1.58);
+    g.scale.setScalar(1.50);
     const sRim = new THREE.DirectionalLight(0xb8d7f2, 2.2);
     sRim.position.set(-3, 4, -4); g.add(sRim);
     const sRimTarget = new THREE.Object3D(); g.add(sRimTarget); sRim.target = sRimTarget;
@@ -1833,9 +1833,9 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     g.userData.trail = { geo: stGeo, points: stPoints, pos: stPos, col: stCol, state: stState, cursor: 0, acc: 0 };
     g.userData.size = new THREE.Vector3(7, 2, 1.5);
     g.userData.loaded = false;
-    const SLEIGH_AI_VIDEO = true; // AI silhouette overlay is used; old 3D GLB is no longer loaded
+    const SLEIGH_AI_VIDEO = false; // 3D AI-reference flying gallop GLB is active
     const sleighLoader = new GLTFLoader();
-    if (!SLEIGH_AI_VIDEO) sleighLoader.load('assets/models/sleigh/santa-sleigh-mixed.glb?v=63', (gltf) => {
+    if (!SLEIGH_AI_VIDEO) sleighLoader.load('assets/models/sleigh/santa-sleigh-ai4.glb?v=1', (gltf) => {
       const model = gltf.scene;
       const box = new THREE.Box3().setFromObject(model);
       const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
@@ -1855,7 +1855,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
           // relaxed_canter is baked with a real 1.6 stride/sec cycle (61 sampled keys).
           // Only the sleigh / Santa secondary clips are slowed to float with it.
           let slow = 1.0;
-          if (clip.name.indexOf('SleighRoot') === 0 || clip.name.indexOf('SantaRoot') === 0) slow = 0.57;
+          if (clip.name.indexOf('SleighRoot') === 0 || clip.name.indexOf('SantaRoot') === 0) slow = 0.476;
           action.timeScale = slow;
           action.play();
         });
@@ -1886,7 +1886,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       // pure shadow silhouette: hide all textures/material detail, only the contour remains
       const shadowMat = new THREE.MeshBasicMaterial({ color: 0x040b12, toneMapped: false });
       model.traverse((o) => { if (o.isMesh) o.material = shadowMat; });
-      addGlow(g, 1.7, 1.0, -1.6, 12.0, 0x9fc4e8, 0.055);
+      addGlow(g, 1.8, 1.0, -1.6, 12.0, 0x9fc4e8, 0.08);
       g.add(model); g.userData.loaded = true;
     }, undefined, (err) => { console.warn('sleigh GLB load failed', err); });
 
@@ -1969,15 +1969,16 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
       const tr = santaGroup.userData.trail;
       if (sFlying) {
         const sp = sPhase / 18;
-        const nx = -1.16 + sp * 2.32;
-        const ny = 0.12 + sp * 0.70 + Math.sin(sp * Math.PI * 2) * 0.018;
+        const nx = 1.16 - sp * 2.32;
+        const ny = 0.60 + sp * 0.18 + Math.sin(sp * Math.PI * 2) * 0.008;
         const headPos = meteorScreenPoint(nx, ny, 66);
         santaGroup.position.copy(headPos);
-        santaGroup.position.y += Math.sin(t * 2.4) * 0.16;
-        const ahead = meteorScreenPoint(nx + 0.025, ny + 0.00754, 66);
-        santaFwd.copy(ahead).sub(headPos).normalize();
+        santaGroup.position.y += Math.sin(t * 2.4) * 0.09;
+        // Keep the silhouette in a fixed horizontal side profile (camera plane).
+        // The old code tilted the whole group along the path slope, which made the
+        // reindeer nose-up whenever the path gained height on Y.
+        santaFwd.setFromMatrixColumn(camera.matrixWorld, 0).normalize().multiplyScalar(-1); // fly right -> left
         santaUp.setFromMatrixColumn(camera.matrixWorld, 1).normalize();
-        santaUp.addScaledVector(santaFwd, -santaUp.dot(santaFwd)).normalize();
         santaSide.crossVectors(santaFwd, santaUp).normalize();
         santaBasis.makeBasis(santaFwd, santaUp, santaSide);
         santaGroup.quaternion.setFromRotationMatrix(santaBasis);

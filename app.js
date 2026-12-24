@@ -1871,7 +1871,7 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
-    import('./assets/world3d.js?v=64').then((mod) => {
+    import('./assets/world3d.js?v=67').then((mod) => {
       worldApi = mod.initWorld({
         canvas: islandCanvas,
         worldEl,
@@ -1915,67 +1915,4 @@
       if (typeof openTicketModal === 'function' && !document.querySelector('dialog[open]')) openTicketModal();
     }, 360);
   }
-})();
-
-/* ---------- AI-generated shadow sleigh: 3 chained 5s cycles ≈ 15s, every 40s ---------- */
-(function initAiSanta() {
-  const wrap = document.getElementById('santaAiWrap');
-  const v = document.querySelector('.santa-ai');
-  const world = document.getElementById('world');
-  const moon = world ? world.querySelector('.moon') : null;
-  if (!wrap || !v || !world || !moon) return;
-  const CROP_W = 970, CROP_H = 400, M_CX = 560.2, M_CY = 157.1;
-  const DUR = 5.041667;          // one AI clip cycle
-  const CYCLES = 3;              // ≈ 15.1s flight
-  const SHIFT = 227;             // crop-px silhouette displacement per cycle (matched at the seam)
-  let scaleNow = 0.5, baseLeft = 0, baseTop = 0;
-
-  function place() {
-    const wr = world.getBoundingClientRect();
-    const mr = moon.getBoundingClientRect();
-    if (!wr.width || !mr.width) return;
-    const scale = Math.max(0.26, Math.min(0.60, (wr.width / 1440) * 0.50));
-    scaleNow = scale;
-    baseLeft = (mr.left - wr.left) + mr.width / 2 - M_CX * scale;
-    baseTop = (mr.top - wr.top) + mr.height / 2 - M_CY * scale;
-    wrap.style.width = (CROP_W * scale) + 'px';
-    wrap.style.height = (CROP_H * scale) + 'px';
-    wrap.style.left = baseLeft + 'px';
-    wrap.style.top = baseTop + 'px';
-  }
-  place();
-  window.addEventListener('resize', place, { passive: true });
-
-  let due = performance.now() + 4000;
-  let flying = false, flightStart = 0, nextDue = 0;
-  v.loop = true;
-
-  function startFlight(now) {
-    flying = true; flightStart = now;
-    wrap.style.transform = 'translateX(0px)';
-    try { v.currentTime = 0; } catch (e) {}
-    wrap.classList.add('is-on');
-    const p = v.play();
-    if (p && p.catch) p.catch(() => stopFlight(now, true));
-  }
-  function stopFlight(now, failed) {
-    flying = false;
-    v.pause();
-    wrap.classList.remove('is-on');
-    wrap.style.transform = 'translateX(0px)';
-    due = Math.max(now + 1800, (failed ? now : flightStart) + 40000);
-  }
-  function tick(now) {
-    if (flying) {
-      const elapsed = Math.max(0, (now - flightStart) / 1000);
-      const loops = Math.min(CYCLES - 1, Math.floor(elapsed / DUR));
-      wrap.style.transform = 'translateX(' + (-loops * SHIFT * scaleNow).toFixed(2) + 'px)';
-      if (elapsed >= DUR * CYCLES) stopFlight(now, false);
-    } else if (now >= due) {
-      startFlight(now);
-    }
-    requestAnimationFrame(tick);
-  }
-  v.addEventListener('error', () => { if (flying) stopFlight(performance.now(), true); });
-  requestAnimationFrame(tick);
 })();
