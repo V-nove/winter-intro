@@ -7,8 +7,9 @@
   <meta name="description" content="雪国机芯 · 演化：一颗六出雪种在机芯里自行生长，写局部雪律、撒雪、听它发声。">
   <title>雪国机芯 · 演化 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="core.css?v=4">
-  <script type="module" src="core.js?v=4"></script>
+  <link rel="stylesheet" href="core.css?v=5">
+  <script src="../assets/vendor/cloudbase.full.js"></script>
+  <script type="module" src="core.js?v=5"></script>
 </head>
 <body>
   <div id="coreApp" class="core is-loading">
@@ -50,6 +51,7 @@
         <span class="stat"><i class="statDot s2"></i>光 <b id="countLight">0</b></span>
         <span class="stat"><i class="statDot s3"></i>冰 <b id="countIce">0</b></span>
       </div>
+      <div class="hero__world" id="worldLine"><i class="worldDot" id="worldDot"></i><span id="worldStatus">正在接入共享雪国…</span></div>
     </section>
 
     <aside class="rulesPanel" id="rulesPanel" aria-label="雪律编辑器">
@@ -61,6 +63,7 @@
         <button class="rulesPanel__close" id="rulesClose" type="button" aria-label="收起雪律">×</button>
       </div>
       <p class="rulesPanel__lead">世界下一拍怎么变，由这里的规则决定。从上到下，先命中的生效；都没命中，这格保持原样。</p>
+      <p class="sharedRuleHint" id="sharedRuleHint" hidden>共享雪律 · 改动会写给所有来访者，下一拍生效。</p>
       <div class="presetRow" id="presetChips">
         <button class="presetChip" data-preset="grow" type="button" title="一颗六出雪种，按局部规则生长、消隐">雪光生长</button>
         <button class="presetChip" data-preset="wave" type="button" title="雪→光→冰→雪，三相环波">三相波</button>

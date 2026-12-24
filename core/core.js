@@ -451,6 +451,8 @@ function randomizeSeed(type) {
         }
       }
     }
+    // a little surviving dust so the snowfield does not die after the bloom fades
+    for (let i = 0; i < N; i++) if (!arr[i] && Math.random() < 0.055) arr[i] = 1;
   } else if (type === 'rpentomino') {
     arr.fill(0);
     const cx = Math.floor(COLS / 2), cy = Math.floor(ROWS / 2);
@@ -568,7 +570,14 @@ function paintCell(cell) {
     const r = cell.r + dr, c = cell.c + dc;
     if (r < 0 || r >= ROWS || c < 0 || c >= COLS) continue;
     const idx = r * COLS + c;
-    if (state[idx] !== brush) { state[idx] = brush; glow[idx] = brush ? 1 : 0.45; changed = true; }
+    if (state[idx] !== brush) {
+      state[idx] = brush; glow[idx] = brush ? 1 : 0.45; changed = true;
+      if (shared.online && !shared.isLeader) {
+        shared.optimistic.set(idx, brush); shared.strokeCells.set(idx, brush);
+        shared.optimisticUntil = performance.now() + 1700;
+        scheduleSharedStroke();
+      }
+    }
     if (!running) seedState[idx] = brush;
   }
   if (changed) {
@@ -606,6 +615,7 @@ canvas.addEventListener('pointermove', (e) => {
 function stopDraw(e) {
   drawing = false; lastCell = null;
   if (e && e.pointerId != null) { try { canvas.releasePointerCapture(e.pointerId); } catch (err) {} }
+  if (shared.online) flushSharedStroke();
 }
 canvas.addEventListener('pointerup', stopDraw);
 canvas.addEventListener('pointercancel', stopDraw);
@@ -656,6 +666,7 @@ function renderRules() {
   const rc = $('#ruleCount'); if (rc) rc.textContent = `${rules.length} / ${MAX_RULES}`;
   renderPresetChips();
   const add = $('#addRuleBtn'); if (add) add.disabled = rules.length >= MAX_RULES;
+  if (shared.online) applySharedGating(true);
 }
 function renderPresetChips() {
   const key = presetKey();
@@ -847,6 +858,313 @@ const audio = (() => {
   return { toggle, onTick, chime, get on() { return on; } };
 })();
 
+// ------------------------------------------------------------------ shared persistent snow world
+const CORE_ENV = 'mid-monkey-d0ghm6an98f9767bf';
+const CORE_REGION = 'ap-shanghai';
+const CORE_BRIDGE_SRC = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/core-bridge.html';
+const CORE_KEY = 'eyJhbGciOiJSUzI1NiIsImtpZCI6ImFhODU1NWU2LWMzZjMtNDdjNi1hNDI3LTdiNzA0NDNlMGJiZCJ9.eyJpc3MiOiJodHRwczovL21pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYuYXAtc2hhbmdoYWkudGNiLWFwaS50ZW5jZW50Y2xvdWRhcGkuY29tIiwic3ViIjoiYW5vbiIsImF1ZCI6Im1pZC1tb25rZXktZDBnaG02YW45OGY5NzY3YmYiLCJleHAiOjQxMDE4MTAxNzAsImlhdCI6MTc5ODEyNjk3MCwibm9uY2UiOiJTQjBTZzlaTVM2YW41SjM5b0hzMUlRIiwiYXRfaGFzaCI6IlNCMFNnOVpNUzZhbjVKMzlvSHMxSVEiLCJuYW1lIjoiQW5vbnltb3VzIiwic2NvcGUiOiJhbm9ueW1vdXMiLCJwcm9qZWN0X2lkIjoibWlkLW1vbmtleS1kMGdobTZhbjk4Zjk3NjdiZiIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.kGy4jCR4epCAI2R8PJeWJrCkX34AwCu53boqTVDKcBbf2TZRidjd7Oq6NMG-IOjzod2IKEghNrQm57pvvHVPolYjpomG05J0VvCqJDquWV-JgkVUGrgqfQKvcK2eOdgCsnvOIlzSWoLPJ4aWvBbQURcYUc26E9VhjmARnMhncB_DWAo0HGXhphwuIpuHotY_E7NsRMWZIIYjTNE3jxa2g-isMjWSo4O2-qQ_trlr6WkOIF5FytRgUzdm1222EWMiAAF_2WJLOklu43PB7iWU49kiZmtJdCz0Wf54OyBooPthbtneDZO9KLEO9q7n2OLlv7DpGquC1bJ6kOA3Wn3_2A';
+function makeClientId() {
+  if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+  return 'c-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 14);
+}
+const shared = {
+  started: false, online: false, isLeader: false, db: null, app: null, clientId: makeClientId(),
+  busy: false, timer: 0, lastClaimTry: 0, rulesEditUntil: 0, rulesPushTimer: 0,
+  strokeTimer: 0, flushBusy: false, flushAgain: false, errors: 0,
+  optimistic: new Map(), strokeCells: new Map(), optimisticUntil: 0,
+  bridge: false, bridgeFrame: null, bridgeSeq: 0, bridgePending: new Map(), bridgeReady: null,
+  people: 1, presenceTimer: 0
+};
+
+function withTimeout(promise, ms, label) {
+  return Promise.race([
+    promise,
+    new Promise((_, reject) => setTimeout(() => reject(new Error(label || 'timeout')), ms))
+  ]);
+}
+function setWorldStatus(text, mode) {
+  const line = $('#worldLine'), label = $('#worldStatus');
+  if (label) label.textContent = text;
+  if (line) { line.classList.remove('is-live', 'is-local', 'is-warn'); if (mode) line.classList.add('is-' + mode); }
+}
+function sanitizeRules(raw) {
+  if (!Array.isArray(raw) || raw.length > MAX_RULES) return null;
+  const out = [];
+  for (const r of raw) {
+    if (!r || typeof r !== 'object') return null;
+    const s = Number(r.s), n = Number(r.n), o = String(r.o), c = Number(r.c), t = Number(r.t);
+    if (!Number.isInteger(s) || s < 0 || s > 3 || !Number.isInteger(n) || n < 0 || n > 3) return null;
+    if (!OP_LABEL[o] || !Number.isFinite(c) || c < 0 || c > 8 || !Number.isInteger(t) || t < 0 || t > 3) return null;
+    out.push({ s, n, o, c: Math.round(c), t });
+  }
+  return out;
+}
+function applySharedGating(on) {
+  const ids = ['#runBtn', '#stepBtn', '#resetBtn', '#randomBtn', '#clearBtn', '#speedSel'];
+  for (const sel of ids) { const el = $(sel); if (el) el.disabled = !!on; }
+  $$('.presetChip').forEach(b => {
+    b.disabled = !!on;
+    if (on) b.title = '共享雪国中：雪律由所有来访者共同改写';
+  });
+  const sh = $('#sharedRuleHint'); if (sh) sh.hidden = !on;
+  const share = $('#shareBtn'); if (share) share.textContent = on ? '复制雪国入口' : '复制这条世界的链接';
+  const dh = $('.dockHint');
+  if (dh) dh.textContent = on ? '共享雪国 · 按住拖动撒雪，所有人看到的是同一片雪原' : '按住拖动撒下粒子 · 暂停时画的是下一局的开局';
+  if (on) {
+    const rb = $('#runBtn'); if (rb) { rb.textContent = '运行中'; rb.classList.add('is-playing'); }
+  }
+}
+function updateSharedUI() {
+  if (!shared.online) {
+    setWorldStatus('本地试演 · 共享雪国暂未接通', 'local');
+    const rh = $('#runHint'); if (rh) rh.textContent = '世界正在生长';
+    return;
+  }
+  const peopleText = shared.people > 1 ? `${shared.people} 人在看 · ` : '';
+  if (shared.isLeader) {
+    setWorldStatus(`共享雪国 · ${peopleText}你正执掌机芯`, 'live');
+    const rh = $('#runHint'); if (rh) rh.textContent = '共享雪国 · 机芯正在所有人眼前转';
+  } else {
+    setWorldStatus(`共享雪国 · ${peopleText}与所有来访者看同一片雪`, 'live');
+    const rh = $('#runHint'); if (rh) rh.textContent = '共享雪国 · 正在同步世界';
+  }
+}
+function initCoreBridge() {
+  if (shared.bridgeReady) return shared.bridgeReady;
+  shared.bridgeReady = new Promise((resolve, reject) => {
+    const iframe = document.createElement('iframe');
+    iframe.hidden = true; iframe.tabIndex = -1; iframe.title = 'snow core bridge'; iframe.style.display = 'none';
+    let settled = false;
+    const timer = setTimeout(() => { if (!settled) { settled = true; window.removeEventListener('message', onMessage); reject(new Error('bridge timeout')); } }, 20000);
+    function onMessage(ev) {
+      if (!iframe.contentWindow || ev.source !== iframe.contentWindow) return;
+      const d = ev.data || {};
+      if (d.source !== 'snow-core-bridge') return;
+      if (d.type === 'ready') {
+        if (!settled) {
+          settled = true; clearTimeout(timer); window.removeEventListener('message', onMessage);
+          if (d.ok) { shared.bridge = true; shared.bridgeFrame = iframe; resolve(true); }
+          else reject(new Error(d.error || 'bridge not ready'));
+        }
+        return;
+      }
+      if (d.id) {
+        const waiter = shared.bridgePending.get(d.id); if (!waiter) return;
+        shared.bridgePending.delete(d.id); clearTimeout(waiter.timer);
+        if (d.ok) waiter.resolve(d.data); else waiter.reject(new Error(d.error || 'bridge rpc failed'));
+      }
+    }
+    window.addEventListener('message', onMessage);
+    iframe.onerror = () => { if (!settled) { settled = true; clearTimeout(timer); window.removeEventListener('message', onMessage); reject(new Error('bridge iframe failed')); } };
+    iframe.src = CORE_BRIDGE_SRC;
+    document.body.appendChild(iframe);
+  });
+  return shared.bridgeReady;
+}
+async function sharedRpc(name, params) {
+  if (shared.bridge) {
+    if (!shared.bridgeFrame) throw new Error('shared bridge missing');
+    return await new Promise((resolve, reject) => {
+      const id = ++shared.bridgeSeq;
+      const timer = setTimeout(() => { shared.bridgePending.delete(id); reject(new Error('bridge rpc timeout')); }, 12000);
+      shared.bridgePending.set(id, { resolve, reject, timer });
+      shared.bridgeFrame.contentWindow.postMessage({ source: 'snow-core-parent', type: 'rpc', id, name, params: params || {} }, '*');
+    });
+  }
+  if (!shared.db) throw new Error('shared db missing');
+  const res = await shared.db.rpc(name, params || {});
+  if (res && res.error) throw res.error;
+  let data = res ? res.data : null;
+  if (typeof data === 'string') { try { data = JSON.parse(data); } catch (e) { /* keep string */ } }
+  return data;
+}
+function sharedAdoptRules(serverRules) {
+  const clean = sanitizeRules(serverRules);
+  if (!clean) return false;
+  if (shared.rulesEditUntil > performance.now()) return false;
+  if (JSON.stringify(clean) === JSON.stringify(rules)) return false;
+  rules = clean;
+  renderRules();
+  if (shared.online) applySharedGating(true);
+  return true;
+}
+function sharedAdoptSnapshot(data) {
+  if (!data || typeof data !== 'object' || typeof data.state !== 'string') return;
+  const incoming = unpackStates(data.state);
+  if (!incoming || incoming.length !== N) return;
+  const old = state.slice();
+  state.set(incoming);
+  if (shared.online && !shared.isLeader && shared.optimisticUntil > performance.now()) {
+    for (const pair of shared.optimistic) { const idx = pair[0], val = pair[1]; if (idx >= 0 && idx < N) state[idx] = val; }
+  }
+  let flips = 0; const changed = [];
+  for (let i = 0; i < N; i++) {
+    if (old[i] !== state[i]) {
+      flips++;
+      if (changed.length < 28) changed.push(i);
+      glow[i] = state[i] ? 1 : 0.52;
+      const sec = cellSector[i]; sectorEnergy[sec] = Math.min(1.5, sectorEnergy[sec] + 0.004);
+    }
+  }
+  countNow(); generation = Number(data.generation) || 0; stateDirty = true; updateStats();
+  if (flips) {
+    globalEnergy = Math.min(1.5, globalEnergy + flips / N * 1.7);
+    if (audio.on) audio.onTick(changed, flips);
+  }
+  if (data.rules) sharedAdoptRules(data.rules);
+}
+function sharedApplyStrokes(strokes) {
+  if (!Array.isArray(strokes) || !strokes.length) return;
+  let flips = 0; const changed = [];
+  for (const cells of strokes) {
+    if (!Array.isArray(cells)) continue;
+    for (const pair of cells) {
+      if (!Array.isArray(pair) || pair.length < 2) continue;
+      const idx = Number(pair[0]), st = Number(pair[1]);
+      if (!Number.isInteger(idx) || idx < 0 || idx >= N || !Number.isInteger(st) || st < 0 || st > 3) continue;
+      if (state[idx] === st) continue;
+      state[idx] = st; glow[idx] = st ? 1 : 0.55; flips++;
+      if (changed.length < 28) changed.push(idx);
+      const sec = cellSector[idx]; sectorEnergy[sec] = Math.min(1.5, sectorEnergy[sec] + 0.004);
+    }
+  }
+  if (flips) {
+    countNow(); globalEnergy = Math.min(1.5, globalEnergy + flips / N * 1.5); stateDirty = true; glowDirty = true;
+    updateStats(); if (audio.on) audio.onTick(changed, flips);
+  }
+}
+function sharedOnRulesEdited() {
+  if (!shared.online) return;
+  shared.rulesEditUntil = performance.now() + 1200;
+  clearTimeout(shared.rulesPushTimer);
+  shared.rulesPushTimer = setTimeout(sharedPushRules, 360);
+}
+async function sharedPushRules() {
+  if (!shared.online) return;
+  const snapshot = rules.map(r => ({ s: r.s, n: r.n, o: r.o, c: r.c, t: r.t }));
+  try {
+    const res = await sharedRpc('snow_core_set_rules', { p_rules: snapshot });
+    shared.rulesEditUntil = 0;
+    if (res) { /* server-normalized; local already matches */ }
+    updateSharedUI();
+  } catch (e) {
+    shared.rulesEditUntil = 0;
+    console.warn('[snow-core] rules push failed', e);
+    showToast('公共雪律没有写进去，再试一次。', 2800);
+  }
+}
+function scheduleSharedStroke() {
+  if (!shared.online || shared.isLeader) return;
+  if (shared.strokeTimer) return;
+  shared.strokeTimer = setTimeout(() => { shared.strokeTimer = 0; flushSharedStroke(); }, 180);
+}
+async function flushSharedStroke() {
+  clearTimeout(shared.strokeTimer); shared.strokeTimer = 0;
+  if (!shared.online || shared.isLeader || !shared.strokeCells.size) return;
+  if (shared.flushBusy) { shared.flushAgain = true; return; }
+  shared.flushBusy = true;
+  try {
+    while (shared.strokeCells.size) {
+      const entries = Array.from(shared.strokeCells); shared.strokeCells.clear();
+      for (let i = 0; i < entries.length; i += 450) {
+        const cells = entries.slice(i, i + 450).map(pair => [pair[0], pair[1]]);
+        await sharedRpc('snow_core_stroke_add', { p_cells: cells });
+      }
+    }
+  } catch (e) { console.warn('[snow-core] stroke failed', e); }
+  finally { shared.flushBusy = false; if (shared.flushAgain) { shared.flushAgain = false; flushSharedStroke(); } }
+}
+async function sharedLoop() {
+  if (!shared.online) return;
+  if (shared.busy) { shared.timer = setTimeout(sharedLoop, 80); return; }
+  shared.busy = true;
+  try {
+    if (!shared.isLeader && shared.optimisticUntil && performance.now() > shared.optimisticUntil) {
+      shared.optimistic.clear(); shared.optimisticUntil = 0;
+    }
+    if (shared.isLeader) {
+      const res = await sharedRpc('snow_core_leader_sync', { p_client: shared.clientId, p_state: packStates(state), p_generation: generation });
+      if (res) {
+        if (res.is_leader) {
+          if (res.strokes && res.strokes.length) sharedApplyStrokes(res.strokes);
+          if (res.rules) sharedAdoptRules(res.rules);
+          shared.errors = 0;
+        } else {
+          shared.isLeader = false; shared.optimistic.clear(); shared.strokeCells.clear(); shared.optimisticUntil = 0;
+          sharedAdoptSnapshot(res); applySharedGating(true); updateSharedUI();
+          showToast('机芯已交给另一位执掌者。', 2200);
+        }
+      }
+    } else {
+      const res = await sharedRpc('snow_core_state', {});
+      if (res) {
+        sharedAdoptSnapshot(res);
+        const serverNow = Number(res.server_now) || Date.now();
+        const seen = res.leader_seen ? new Date(res.leader_seen).getTime() : 0;
+        if ((!res.leader || serverNow - seen > 4000) && Date.now() - shared.lastClaimTry > 1400) {
+          shared.lastClaimTry = Date.now();
+          const claim = await sharedRpc('snow_core_claim', { p_client: shared.clientId });
+          if (claim) {
+            sharedAdoptSnapshot(claim);
+            if (claim.is_leader) {
+              shared.isLeader = true; shared.errors = 0; shared.optimistic.clear(); shared.strokeCells.clear(); shared.optimisticUntil = 0;
+              running = true; tickAcc = 0; lastTime = performance.now();
+              applySharedGating(true); updateSharedUI();
+              showToast('你接过了雪国机芯 · 现在由你执掌。', 2600);
+            }
+          }
+        }
+      }
+    }
+  } catch (e) {
+    shared.errors += 1; console.warn('[snow-core] shared loop', e);
+    if (shared.errors > 3) setWorldStatus('共享雪国连接不稳 · 正在重试…', 'warn');
+  } finally { shared.busy = false; }
+  if (shared.online) shared.timer = setTimeout(sharedLoop, shared.isLeader ? 90 : 160);
+}
+async function sharedUpdatePresence() {
+  if (!shared.online) return;
+  try {
+    const n = await sharedRpc('snow_core_presence', { p_client: shared.clientId });
+    if (Number.isFinite(Number(n))) { shared.people = Math.max(1, Number(n)); updateSharedUI(); }
+  } catch (e) { /* presence is best-effort */ }
+}
+async function initShared() {
+  const useBridge = /(^|\.)github\.io$/i.test(location.hostname) || /[?&]corebridge=1(?:&|$)/.test(location.search);
+  if (useBridge) {
+    await withTimeout(initCoreBridge(), 22000, 'shared bridge timeout');
+  } else {
+    if (!window.cloudbase) throw new Error('cloudbase sdk missing');
+    const app = window.cloudbase.init({ env: CORE_ENV, region: CORE_REGION, accessKey: CORE_KEY });
+    shared.app = app;
+    await withTimeout(app.auth.signInAnonymously(), 15000, 'shared auth timeout');
+    shared.db = app.rdb();
+  }
+  const claim = await sharedRpc('snow_core_claim', { p_client: shared.clientId });
+  if (!claim || typeof claim.state !== 'string') throw new Error('shared world missing');
+  shared.online = true; shared.isLeader = !!claim.is_leader;
+  sharedAdoptSnapshot(claim);
+  if (claim.rules) sharedAdoptRules(claim.rules);
+  running = true; tickAcc = 0; lastTime = performance.now();
+  applySharedGating(true); updateSharedUI(); fireShock();
+  showToast(shared.isLeader
+    ? '共享雪国已接通 · 你正执掌机芯。别人此刻看到的，就是你推演的同一片雪。'
+    : '共享雪国已接通 · 你看到的是所有来访者共同推演的世界。', 3400);
+  sharedUpdatePresence();
+  if (!shared.presenceTimer) shared.presenceTimer = setInterval(sharedUpdatePresence, 5000);
+  shared.timer = setTimeout(sharedLoop, 180);
+}
+function startShared() {
+  if (shared.started) return;
+  shared.started = true;
+  setWorldStatus('正在接入共享雪国…', 'warn');
+  withTimeout(initShared(), 26000, 'shared connect timeout').catch(err => {
+    console.warn('[snow-core] shared unavailable, local mode', err);
+    shared.online = false; applySharedGating(false); updateSharedUI();
+    setWorldStatus('本地试演 · 共享雪国暂未接通', 'local');
+  });
+}
+
 // ------------------------------------------------------------------ animation
 let lastTime = performance.now();
 let raf = 0;
@@ -855,7 +1173,7 @@ function animate(now) {
   const dt = Math.min(0.05, Math.max(0, (now - lastTime) / 1000)); lastTime = now;
   const t = now / 1000;
 
-  if (running) {
+  if (running && (!shared.online || shared.isLeader)) {
     tickAcc += dt;
     const stepDur = 1 / Math.max(1, speed);
     let guard = 0;
@@ -935,9 +1253,10 @@ function bindUI() {
   });
   $('#speedSel').addEventListener('change', (e) => { speed = Math.max(2, Math.min(30, Number(e.target.value) || 10)); tickAcc = 0; });
   $('#shareBtn').addEventListener('click', async () => {
-    const url = shareLink();
-    try { await navigator.clipboard.writeText(url); showToast('已复制 · 发给别人，他们打开的就是同一片雪原。', 2800); }
-    catch (e) { showToast('链接已写进地址栏，复制地址栏即可分享。', 3200); }
+    const isShared = shared.online;
+    const url = isShared ? (location.origin + location.pathname) : shareLink();
+    try { await navigator.clipboard.writeText(url); showToast(isShared ? '已复制雪国入口 · 别人打开就是同一片正在生长的雪原。' : '已复制 · 发给别人，他们打开的就是同一片雪原。', 2800); }
+    catch (e) { showToast(isShared ? '复制地址栏即可进入同一片共享雪国。' : '链接已写进地址栏，复制地址栏即可分享。', 3200); }
   });
   $('#presetChips').addEventListener('click', (e) => {
     const b = e.target.closest('.presetChip'); if (!b) return;
@@ -952,6 +1271,7 @@ function bindUI() {
     } else if (k === 'o') rule.o = sel.value;
     else if (k === 'c') rule.c = Math.max(0, Math.min(8, Number(sel.value) || 0));
     renderPresetChips();
+    sharedOnRulesEdited();
   });
   $('#rulesList').addEventListener('click', (e) => {
     const b = e.target.closest('button[data-act]'); if (!b) return;
@@ -959,12 +1279,12 @@ function bindUI() {
     if (act === 'del') rules.splice(i, 1);
     else if (act === 'up' && i > 0) [rules[i - 1], rules[i]] = [rules[i], rules[i - 1]];
     else if (act === 'down' && i < rules.length - 1) [rules[i + 1], rules[i]] = [rules[i], rules[i + 1]];
-    renderRules();
+    renderRules(); sharedOnRulesEdited();
   });
   $('#addRuleBtn').addEventListener('click', () => {
     if (rules.length >= MAX_RULES) { showToast('最多八条雪律；先删一条或改一条。', 2400); return; }
     rules.push({ s: 1, n: 2, o: 'ge', c: 1, t: 2 });
-    renderRules();
+    renderRules(); sharedOnRulesEdited();
   });
   const soundBtn = $('#soundToggle');
   if (soundBtn) soundBtn.addEventListener('click', () => {
@@ -996,10 +1316,11 @@ function boot() {
   const bootEl = $('#boot'); if (bootEl) setTimeout(() => bootEl.classList.add('is-gone'), 500);
   requestAnimationFrame(animate);
   window.__coreDebug = {
-    getState: () => ({ generation, running, speed, counts, rules: cloneRules(rules) }),
+    getState: () => ({ generation, running, speed, counts, rules: cloneRules(rules), shared: { online: shared.online, isLeader: shared.isLeader, clientId: shared.clientId, people: shared.people } }),
     tick: () => tickSim(),
     paint: (c, r, s) => { if (c >= 0 && c < COLS && r >= 0 && r < ROWS) { state[r * COLS + c] = s; if (!running) seedState[r * COLS + c] = s; stateDirty = true; countNow(); updateStats(); } }
   };
+  startShared();
 }
 if (document.readyState === 'loading') window.addEventListener('DOMContentLoaded', boot);
 else boot();

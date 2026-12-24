@@ -79,6 +79,16 @@ button { color: inherit; }
 .statDot.s0 { background: #526b7d; color: #526b7d; }
 .statDot.s1 { background: #e5f3ff; color: #cde9ff; }
 .statDot.s2 { background: #ffd18a; color: #ffd18a; }
+.hero__world { display: flex; align-items: center; gap: 7px; margin-top: 13px; font-size: 10px; letter-spacing: .05em; color: #b8cfdf; max-width: 360px; line-height: 1.5; }
+.worldDot { width: 6px; height: 6px; border-radius: 50%; background: #7894a8; box-shadow: 0 0 8px rgba(160,200,230,.4); flex: 0 0 6px; }
+.hero__world.is-live .worldDot { background: #92eed6; box-shadow: 0 0 10px rgba(120,238,210,.8); animation: worldPulse 2.4s ease-in-out infinite; }
+.hero__world.is-local .worldDot { background: #b09a83; box-shadow: 0 0 8px rgba(200,160,120,.5); }
+.hero__world.is-warn .worldDot { background: #ffcf96; box-shadow: 0 0 10px rgba(255,205,150,.7); }
+@keyframes worldPulse { 0%,100% { opacity: .55; transform: scale(.85); } 50% { opacity: 1; transform: scale(1.15); } }
+.sharedRuleHint { margin: -4px 0 11px; font-size: 10px; line-height: 1.6; color: #ffd6a2; flex-shrink: 0; }
+.dock button:disabled, .dock select:disabled, .presetChip:disabled { opacity: .34; cursor: default; transform: none; box-shadow: none; }
+.dock button:disabled:hover, .presetChip:disabled:hover { border-color: rgba(174,211,236,.18); background: rgba(180,215,240,.04); color: inherit; transform: none; box-shadow: none; }
+
 .statDot.s3 { background: #78d2ff; color: #78d2ff; }
 
 /* rules panel */
@@ -186,6 +196,7 @@ button { color: inherit; }
   .hero__sub { display: none; }
   .hero__stats { margin-top: 12px; padding-top: 10px; gap: 6px 13px; font-size: 10px; max-width: none; }
   .hero__stats b { font-size: 16px; }
+  .hero__world { margin-top: 9px; font-size: 9px; max-width: none; }
   .rulesPanel { left: 8px; right: 8px; top: auto; bottom: 128px; width: auto; max-height: 58vh; padding: 15px 14px 11px; border-radius: 18px; background: linear-gradient(180deg, rgba(9, 26, 40, .94), rgba(5, 16, 27, .94)); transform: translateY(0); }
   .core:not(.is-rules-open) .rulesPanel { transform: translateY(110%); opacity: 0; }
   .rulesPanel__close { display: block; }
