@@ -1131,7 +1131,14 @@
     if (tourNext) tourNext.textContent = tourIndex === TOTAL - 1 ? '回到第一站 ↺' : '下一站 →';
   }
   function startTour() {
-    if (!worldApi || typeof worldApi.flyToPlace !== 'function' || !tourCard || !tourWorldEl) return;
+    if (!tourCard || !tourWorldEl) return;
+    if (!worldApi || typeof worldApi.flyToPlace !== 'function') {
+      if (!window.__winterTourQueued) {
+        window.__winterTourQueued = true;
+        window.addEventListener('winter-world-ready', () => { window.__winterTourQueued = false; startTour(); }, { once: true });
+      }
+      return;
+    }
     touring = true; tourIndex = 0;
     tourWorldEl.classList.add('is-touring');
     tourCard.hidden = false;
@@ -1871,6 +1878,28 @@
   const islandCanvas = $('#islandCanvas');
   const worldEl = $('.world');
   if (islandCanvas && worldEl) {
+    // Controls are bound immediately. If the 3D module is still idle-loading,
+    // their actions queue until the world is ready instead of being dropped.
+    const runWithWorld = (fn) => {
+      if (worldApi) { fn(worldApi); return; }
+      const onReady = () => { window.removeEventListener('winter-world-ready', onReady); if (worldApi) fn(worldApi); };
+      window.addEventListener('winter-world-ready', onReady);
+    };
+    const bindZoom = (sel, fn) => { const b = $(sel); if (b) b.addEventListener('click', () => runWithWorld(fn)); };
+    bindZoom('#zoomIn', (api) => api.zoomBy(0.9));
+    bindZoom('#zoomOut', (api) => api.zoomBy(1.1));
+    bindZoom('#resetView', (api) => api.reset());
+    const shakeBtn = $('#shakeSnow');
+    if (shakeBtn) {
+      shakeBtn.addEventListener('click', () => runWithWorld((api) => {
+        if (typeof api.shakeSnow === 'function') {
+          api.shakeSnow();
+          shakeBtn.classList.remove('is-shaking');
+          void shakeBtn.offsetWidth;
+          shakeBtn.classList.add('is-shaking');
+        }
+      }));
+    }
     const startWorld = () => {
       import('./assets/world3d.js?v=76').then((mod) => {
       worldApi = mod.initWorld({
@@ -1880,23 +1909,8 @@
         onEgg: collectEgg,
         onReady() { worldEl.classList.add('has-3d'); }
       });
+      window.dispatchEvent(new Event('winter-world-ready'));
       applyMood(currentMood, false);
-      const api = worldApi;
-      const bindZoom = (sel, fn) => { const b = $(sel); if (b) b.addEventListener('click', fn); };
-      bindZoom('#zoomIn', () => api.zoomBy(0.9));
-      bindZoom('#zoomOut', () => api.zoomBy(1.1));
-      bindZoom('#resetView', () => api.reset());
-      const shakeBtn = $('#shakeSnow');
-      if (shakeBtn) {
-        shakeBtn.addEventListener('click', () => {
-          if (api && typeof api.shakeSnow === 'function') {
-            api.shakeSnow();
-            shakeBtn.classList.remove('is-shaking');
-            void shakeBtn.offsetWidth;
-            shakeBtn.classList.add('is-shaking');
-          }
-        });
-      }
       }).catch((err) => {
         console.warn('3D island fallback:', err);
       });
