@@ -1816,10 +1816,10 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
     // ---------- Santa sleigh: one Blender-built 3D GLB in the live Three.js scene + sparkle trail ----------
     const g = new THREE.Group(); g.visible = false; scene.add(g); santaGroup = g;
     g.scale.setScalar(0.88);
-    const sRim = new THREE.DirectionalLight(0xcfe2ff, 7.0);
+    const sRim = new THREE.DirectionalLight(0xcfe2ff, 0.0);
     sRim.position.set(-3, 4, -4); g.add(sRim);
     const sRimTarget = new THREE.Object3D(); g.add(sRimTarget); sRim.target = sRimTarget;
-    const sFill = new THREE.DirectionalLight(0x9bbad6, 2.0);
+    const sFill = new THREE.DirectionalLight(0x9bbad6, 0.0);
     sFill.position.set(4, 2, 6); g.add(sFill);
     const S_TRAIL = 150;
     const stPos = new Float32Array(S_TRAIL * 3), stCol = new Float32Array(S_TRAIL * 3);
@@ -1888,9 +1888,9 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
         g.userData.santaBaseScale = santaMesh.scale.clone();
       }
       // pure shadow silhouette: hide all textures/material detail, only the contour remains
-      const shadowMat = new THREE.MeshStandardMaterial({ color: 0x0e1b28, roughness: 0.42, metalness: 0.0, envMapIntensity: 0.5 });
+      const shadowMat = new THREE.MeshBasicMaterial({ color: 0x02070d, toneMapped: false });
       model.traverse((o) => { if (o.isMesh) { o.material = shadowMat; o.castShadow = false; o.receiveShadow = false; } });
-      addGlow(g, 1.8, 1.0, -1.6, 12.0, 0x9fc4e8, 0.08);
+      addGlow(g, 1.8, 1.0, -1.6, 12.0, 0x9fc4e8, 0.045);
       g.add(model); g.userData.loaded = true;
     }, undefined, (err) => { console.warn('sleigh GLB load failed', err); });
 
@@ -1993,7 +1993,7 @@ export function initWorld({ canvas, worldEl, pins, onReady, onEgg }) {
         santaGroup.rotateX(Math.sin(e * Math.PI * 2 + 1.1) * 0.022);
         santaGroup.scale.setScalar(0.88 * (0.985 + 0.015 * Math.sin(e * Math.PI)));
         santaGroup.updateMatrixWorld();
-        if (santaGroup.userData.wake) santaGroup.userData.wake.material.opacity = 0.20 + 0.06 * Math.sin(e * Math.PI * 3);
+        if (santaGroup.userData.wake) santaGroup.userData.wake.material.opacity = 0.13 + 0.04 * Math.sin(e * Math.PI * 3);
         tr.points.visible = true;
         tr.acc += dt * 30;
         while (tr.acc >= 1) {
