@@ -1,11 +1,9 @@
 import { createSnowEngineScene } from '../engine/engine-scene.js?v=16';
 
 const $ = (s, el = document) => el.querySelector(s);
-const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
+const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html?v=2';
 const MAX_LINES = 8;
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const TTS_TUNNEL = 'https://be64dd56ead2384d-39-155-43-9.serveousercontent.com/tts';
-const TTS_ENDPOINTS = location.protocol === 'http:' ? ['http://127.0.0.1:3910/tts', TTS_TUNNEL] : [TTS_TUNNEL];
 const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false, ttsLetter: null, ttsBusy: false, ttsAudio: null, ttsUrl: '', ttsKey: '' };
 const audio = { ctx: null, master: null };
 
@@ -594,46 +592,40 @@ async function speakLetter() {
   const letter = state.ttsLetter;
   if (!letter || !Array.isArray(letter.lines)) return;
   const btn = $('#listenBtn');
-  if (state.ttsAudio && state.ttsKey === state.ttsLetterKey) {
-    try { await state.ttsAudio.play(); if (btn) btn.textContent = '正在朗读…'; return; } catch (e) {}
+  if (state.ttsAudio && state.ttsKey && state.ttsKey === state.ttsLetterKey) {
+    try { await state.ttsAudio.play(); if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; } return; } catch (e) {}
   }
   if (state.ttsBusy) return;
-  const text = letter.lines.map(l => String(l.text || '')).filter(Boolean).join('\n').slice(0, 700);
+  const text = letter.lines.map(l => String(l.text || '')).filter(Boolean).join('\n').slice(0, 650);
   if (!text) return;
   const key = String(letter.letter_id || '') + '|' + text;
   state.ttsBusy = true; state.ttsLetterKey = key;
   if (btn) { btn.disabled = true; btn.textContent = '雪正在取声…'; }
   try {
-    let blob = null, lastError = null;
-    for (const url of TTS_ENDPOINTS) {
-      for (let attempt = 0; attempt < 3; attempt++) {
-        const ctrl = new AbortController();
-        const timer = window.setTimeout(() => ctrl.abort(), 100000);
-        try {
-          const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ text }), signal: ctrl.signal });
-          if (!r.ok) throw new Error('voice ' + r.status);
-          blob = await r.blob();
-          window.clearTimeout(timer);
-          if (blob && blob.size > 1000) break;
-          blob = null;
-        } catch (e) { lastError = e; window.clearTimeout(timer); }
-        if (blob) break;
-        await new Promise(res => window.setTimeout(res, 900 + attempt * 700));
-      }
-      if (blob) break;
+    let result = null, lastError = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await call('tts', { text });
+        if (!r || !r.audioBase64) throw new Error('no audio');
+        result = r; break;
+      } catch (e) { lastError = e; await new Promise(res => window.setTimeout(res, 1200)); }
     }
-    if (!blob) {
+    if (!result) {
       if (btn) btn.disabled = false;
-      if (speakBrowser(text)) { showToast('本机声音暂时不在，先用浏览器声音读。', 2800); return; }
+      if (speakBrowser(text)) { showToast('云上的声音暂时不在，先用浏览器声音读。', 2800); return; }
       throw lastError || new Error('no voice');
     }
+    const binary = atob(result.audioBase64);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const blob = new Blob([bytes], { type: result.mime || 'audio/mpeg' });
     if (state.ttsUrl) { try { URL.revokeObjectURL(state.ttsUrl); } catch (e) {} }
     state.ttsUrl = URL.createObjectURL(blob);
     state.ttsAudio = new Audio(state.ttsUrl);
     state.ttsAudio.preload = 'auto';
-    state.ttsKey = key;
     state.ttsAudio.onended = () => { if (btn) { btn.disabled = false; btn.textContent = '再听一遍'; } };
     state.ttsAudio.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '听这封信'; } showToast('这段声音没放出来，再试一次。', 2400); };
+    state.ttsKey = key;
     if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; }
     try { await state.ttsAudio.play(); }
     catch (e) { if (btn) { btn.disabled = false; btn.textContent = '点此播放'; } showToast('点一下按钮，让雪读出来。', 2200); }
@@ -782,7 +774,6 @@ async function boot() {
     return;
   }
   await loadState();
-  if (location.protocol === 'https:') window.setTimeout(() => { fetch(TTS_TUNNEL.replace('/tts', '/health'), { cache: 'no-store' }).catch(() => {}); }, 900);
   window.setInterval(() => { if (!document.hidden) loadState(); }, 2600);
   window.setInterval(() => { updateUI(); }, 30000);
 }

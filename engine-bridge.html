@@ -114,6 +114,15 @@
             const r = await db.rpc('snow_engine_trace_move', { p_station: Number(p.station) || 0 });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'tts') {
+            const p = msg.payload || {};
+            const r = await fetch('https://mid-monkey-d0ghm6an98f9767bf-1564774246.ap-shanghai.app.tcloudbase.com/api/wishes', {
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ action: 'tts', text: String(p.text || '') })
+            });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok || !j.ok) throw new Error(j.error || 'tts failed');
+            payload = j;
           } else if (msg.type === 'letter_get') {
             const r = await db.rpc('snow_engine_letter_get', {});
             if (r && r.error) throw r.error;
