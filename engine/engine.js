@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=11';
+import { createSnowEngineScene } from './engine-scene.js?v=12';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -488,6 +488,18 @@ function reactionsFor(target) {
   return out;
 }
 
+function relayFromFeed() {
+  const feed = eventsState.feed || [];
+  if (!feed.length) return { length: 0, people: 0 };
+  const actors = new Set(); if (feed[0].actor) actors.add(feed[0].actor);
+  let length = 1, last = Number(feed[0].created_at) || 0;
+  for (let i = 1; i < feed.length; i++) {
+    const t = Number(feed[i].created_at) || 0;
+    if (last - t > 6000) break;
+    length++; if (feed[i].actor) actors.add(feed[i].actor); last = t;
+  }
+  return { length, people: actors.size };
+}
 function updateWorldTicker() {
   const line = $('#worldTickerLine'), cnt = $('#worldTickerCount');
   if (line) {
@@ -499,8 +511,8 @@ function updateWorldTicker() {
     }
   }
   if (cnt) {
-    const ppl = new Set(eventsState.feed.map(e => e.actor).filter(Boolean)).size;
-    cnt.textContent = `${ppl} LINKED`;
+    const relay = relayFromFeed();
+    cnt.textContent = relay.length ? `${relay.people} LINKED · RELAY ×${relay.length}` : '0 LINKED';
   }
 }
 function handleSharedSignal(ev) {
@@ -508,6 +520,11 @@ function handleSharedSignal(ev) {
   if (!seq) return;
   eventsState.feed.unshift(ev); if (eventsState.feed.length > 8) eventsState.feed.length = 8;
   updateWorldTicker();
+  const relay = relayFromFeed();
+  if (relay.length >= 2 && relay.people >= 2) {
+    pulseProgram('chorus');
+    try { if (scene) scene.playDirection('pulse'); } catch (e) {}
+  }
   if (!world) return;
   const lamp = world.lamps.find(l => l.lamp_id === ev.lamp_id);
   if (!lamp) return;
