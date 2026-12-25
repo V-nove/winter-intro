@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=7';
+import { createSnowEngineScene } from './engine-scene.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -629,38 +629,6 @@ function renderLawList() {
   if (sl) sl.textContent = String(count);
 }
 
-function buildGauges() {
-  const svgNS = 'http://www.w3.org/2000/svg';
-  $$('.gauge').forEach((g) => {
-    const group = $('.gauge__ticks', g); if (!group || group.dataset.built) return;
-    group.dataset.built = '1';
-    for (let i = 0; i <= 16; i++) {
-      const a = (135 + i / 16 * 270) * Math.PI / 180;
-      const major = i % 4 === 0;
-      const r1 = major ? 30 : 33, r2 = 36.5;
-      const line = document.createElementNS(svgNS, 'line');
-      line.setAttribute('x1', (50 + Math.cos(a) * r1).toFixed(2));
-      line.setAttribute('y1', (50 + Math.sin(a) * r1).toFixed(2));
-      line.setAttribute('x2', (50 + Math.cos(a) * r2).toFixed(2));
-      line.setAttribute('y2', (50 + Math.sin(a) * r2).toFixed(2));
-      if (major) line.setAttribute('stroke-width', '1.2');
-      group.appendChild(line);
-    }
-    const needle = $('.gauge__needle', g);
-    if (needle) needle.style.transform = 'rotate(-135deg)';
-  });
-}
-function updateGauges(lamps, lawsCount, signals) {
-  const vals = { lamps, laws: lawsCount, signals };
-  const maxes = { lamps: 20, laws: 24, signals: 12 };
-  $$('.gauge').forEach((g) => {
-    const key = g.dataset.gauge; if (!key) return;
-    const val = Math.max(0, Number(vals[key]) || 0);
-    const ratio = Math.max(0, Math.min(1, val / (maxes[key] || 1)));
-    const needle = $('.gauge__needle', g); if (needle) needle.style.transform = `rotate(${-135 + ratio * 270}deg)`;
-    const out = $('[data-gauge-value]', g); if (out) out.textContent = String(val);
-  });
-}
 function updateUI() {
   if (!world) return;
   const lamps = world.lamps || [];
@@ -669,8 +637,6 @@ function updateUI() {
   setText('#statLamps', lamps.length);
   setText('#statLaws', rulesCount);
   setText('#statSignals', world.today_signals || 0);
-  updateGauges(lamps.length, rulesCount, world.today_signals || 0);
-  if (scene && typeof scene.setTelemetry === 'function') scene.setTelemetry({ lamps: lamps.length, laws: rulesCount, signals: world.today_signals || 0, people: world.people || 0 });
   setText('#lampName', myLamp ? myLamp.name : '尚未落灯');
   const hint = $('#panelHint');
   if (hint) hint.textContent = myLamp ? '匿名。不用登录。雪国会记得你的灯。' : '点亮第一盏灯，雪国才会记住你。';
@@ -1067,8 +1033,6 @@ async function filmLightNext() {
 }
 
 function startBoot() {
-  buildGauges();
-  updateGauges(0, 0, 0);
   if (startBoot.done) return;
   startBoot.done = true;
   scene = createSnowEngineScene({ canvas, onLampClick: (lamp) => {
