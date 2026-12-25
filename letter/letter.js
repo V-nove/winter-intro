@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
 const MAX_LINES = 8;
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const TTS_TUNNEL = 'https://3e7b1ce02e44c9.app.lhr.life/tts';
+const TTS_TUNNEL = 'https://be64dd56ead2384d-39-155-43-9.serveousercontent.com/tts';
 const TTS_ENDPOINTS = location.protocol === 'http:' ? ['http://127.0.0.1:3910/tts', TTS_TUNNEL] : [TTS_TUNNEL];
 const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false, ttsLetter: null, ttsBusy: false, ttsAudio: null, ttsUrl: '', ttsKey: '' };
 const audio = { ctx: null, master: null };
@@ -609,7 +609,7 @@ async function speakLetter() {
       const ctrl = new AbortController();
       const timer = window.setTimeout(() => ctrl.abort(), 100000);
       try {
-        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: ctrl.signal });
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ text }), signal: ctrl.signal });
         if (!r.ok) throw new Error('voice ' + r.status);
         blob = await r.blob();
         window.clearTimeout(timer);
