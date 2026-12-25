@@ -99,6 +99,16 @@
             const r = await db.rpc('snow_engine_event_head', {});
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'traces') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_traces', { p_program: String(p.program || 'lantern'), p_limit: Number(p.limit) || 6 });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'trace_like') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_trace_like', { p_trace: Number(p.trace_id) || 0 });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }

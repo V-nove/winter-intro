@@ -474,3 +474,9 @@ button { color: inherit; }
 .worldTicker__line { color: #bcefff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .worldTicker__count { margin-left: auto; color: rgba(98, 236, 255, .64); letter-spacing: .08em; white-space: nowrap; }
 @media (max-width: 1050px), (max-height: 760px) { .worldTicker { display: none; } }
+
+.traceChips { display: inline-flex; align-items: center; gap: 4px; pointer-events: auto; max-width: 48%; overflow: hidden; }
+.traceChip { appearance: none; border: 1px solid rgba(98, 236, 255, .24); background: rgba(3, 16, 26, .7); color: #c6f6ff; border-radius: 0; padding: 1px 5px; font-family: inherit; font-size: 8px; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+.traceChip:hover { color: #fff; border-color: var(--mg); background: rgba(255, 63, 150, .12); }
+.traceChip:active { transform: translateY(1px); }
+@media (max-width: 1050px), (max-height: 760px) { .worldTicker { display: none; } }

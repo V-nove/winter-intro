@@ -327,6 +327,9 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   const lampsRoot = new THREE.Group(); root.add(lampsRoot);
   const lampObjs = new Map();
   let ownId = null;
+  let traceItems = [];
+  let traceStrength = 0;
+  const traceGroup = new THREE.Group(); root.add(traceGroup);
   let currentMaxRadius = 5.75;
   let rootY = 0;
   const formation = { age: -1, dur: 5.4 };
@@ -420,6 +423,42 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
       }
     }
     fitCamera();
+    if (traceItems.length) rebuildTraceLine();
+  }
+
+  function rebuildTraceLine() {
+    while (traceGroup.children.length) {
+      const ch = traceGroup.children.pop();
+      if (ch.geometry) ch.geometry.dispose();
+      if (ch.material) ch.material.dispose();
+    }
+    const objs = [];
+    const seen = new Set();
+    for (const t of traceItems) {
+      const id = t && t.lamp_id;
+      if (!id || seen.has(id)) continue;
+      const obj = lampObjs.get(id);
+      if (!obj) continue;
+      seen.add(id); objs.push({ obj, trace: t });
+      const c = HUE[Math.max(0, Math.min(2, Number(t.hue) || 0))];
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(c[0], c[1], c[2]), transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.position.copy(obj.pos); sp.position.z += 0.32;
+      sp.scale.setScalar(0.52 + Math.min(0.55, (Number(t.likes) || 0) * 0.04));
+      traceGroup.add(sp);
+    }
+    if (objs.length >= 2) {
+      const pts = objs.map(o => { const p = o.obj.pos.clone(); p.z += 0.22; return p; });
+      const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.32);
+      const segs = Math.max(28, objs.length * 18);
+      const op = Math.min(0.58, 0.20 + Math.min(0.26, traceStrength * 0.0016));
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(curve, segs, 0.016, 5, false), new THREE.MeshBasicMaterial({ color: 0x7fefff, transparent: true, opacity: op, blending: THREE.AdditiveBlending, depthWrite: false }));
+      traceGroup.add(tube);
+    }
+  }
+  function setTraces(list, total, strength) {
+    traceItems = Array.isArray(list) ? list : [];
+    traceStrength = Number(strength) || 0;
+    rebuildTraceLine();
   }
 
   // ---------- effects ----------
@@ -885,6 +924,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     setCinematic,
     setCameraPreset,
     setTelemetry,
+    setTraces,
     resize,
     dispose() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); renderer.dispose(); }
   };

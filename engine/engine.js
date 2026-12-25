@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=12';
+import { createSnowEngineScene } from './engine-scene.js?v=13';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -46,6 +46,7 @@ const MAX_CHAIN_DEPTH = 5;
 const MAX_REACTIONS = 32;
 const ACTION_LABEL = { lean: '偏转', snow: '落雪', brighten: '借光', pulse: '脉冲', gather: '成阵' };
 const eventsState = { ready: false, active: false, loading: false, cursor: 0, head: 0, seen: new Set(), feed: [] };
+const traceState = { loading: false, likeBusy: false, items: [], total: 0, strength: 0, fetchedAt: 0 };
 const logicState = {
   tick: 0, seq: 0, entries: [], lastDepth: 0,
   chorusCounts: null, chorusReady: false, dateFired: false,
@@ -338,6 +339,8 @@ async function rpcCall(type, payload = {}) {
   else if (type === 'main_lamps') res = await backend.db.from('winter_lamps_public').select('*').limit(300);
   else if (type === 'events') res = await backend.db.rpc('snow_engine_events', { p_after: Number(payload.after) || 0, p_limit: Number(payload.limit) || 50 });
   else if (type === 'event_head') res = await backend.db.rpc('snow_engine_event_head', {});
+  else if (type === 'traces') res = await backend.db.rpc('snow_engine_traces', { p_program: String(payload.program || 'lantern'), p_limit: Number(payload.limit) || 6 });
+  else if (type === 'trace_like') res = await backend.db.rpc('snow_engine_trace_like', { p_trace: Number(payload.trace_id) || 0 });
   else throw new Error('unknown op');
   if (res && res.error) throw res.error;
   return res ? res.data : null;
@@ -501,39 +504,64 @@ function relayFromFeed() {
   return { length, people: actors.size };
 }
 function updateWorldTicker() {
-  const line = $('#worldTickerLine'), cnt = $('#worldTickerCount');
+  const line = $('#worldTickerLine'), cnt = $('#worldTickerCount'), chips = $('#traceChips');
   if (line) {
-    if (!eventsState.feed.length) line.textContent = '等待下一个人的灯…';
-    else {
-      const e = eventsState.feed[0];
-      const t = new Date(Number(e.created_at) || Date.now()).toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' });
-      line.textContent = `#${String(e.seq || 0).padStart(5, '0')} · ${e.name || '雪客'} 点亮 · 第 ${e.signal_seq || 1} 次 · ${t}`;
+    if (!traceState.total) line.textContent = '雪路上还没有痕迹…';
+    else line.textContent = `雪路 · ${traceState.total} 人留下痕迹 · 显影 ${traceState.items.length}/${traceState.total} · 路径强度 ${traceState.strength}`;
+  }
+  if (cnt) cnt.textContent = traceState.total ? `${traceState.items.length}/${traceState.total} SHOWN` : '0 SHOWN';
+  if (chips) {
+    chips.textContent = '';
+    for (const t of traceState.items.slice(0, 3)) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'traceChip'; b.dataset.traceId = String(t.trace_id || '');
+      b.title = `${t.name || '雪客'} · 雪印 ${t.likes || 0}${t.mine ? ' · 这是你的痕迹' : ''}`;
+      b.textContent = `${t.name || '雪客'} · ♥${t.likes || 0}`;
+      chips.appendChild(b);
     }
   }
-  if (cnt) {
-    const relay = relayFromFeed();
-    cnt.textContent = relay.length ? `${relay.people} LINKED · RELAY ×${relay.length}` : '0 LINKED';
-  }
+}
+async function refreshTraces() {
+  if (traceState.loading || backend.mode === 'offline') return;
+  traceState.loading = true;
+  try {
+    const res = await rpcCall('traces', { program: 'lantern', limit: 6 });
+    if (res && typeof res === 'object') {
+      traceState.items = Array.isArray(res.traces) ? res.traces : [];
+      traceState.total = Number(res.total) || traceState.items.length;
+      traceState.strength = Number(res.strength) || 0;
+    }
+    traceState.fetchedAt = Date.now();
+    updateWorldTicker();
+    if (scene && typeof scene.setTraces === 'function') scene.setTraces(traceState.items, traceState.total, traceState.strength);
+  } catch (e) { console.warn('traces fetch', e); }
+  finally { traceState.loading = false; }
+}
+async function likeTrace(traceId) {
+  if (!traceId || traceState.likeBusy) return;
+  traceState.likeBusy = true;
+  try {
+    const r = await rpcCall('trace_like', { trace_id: traceId });
+    if (r && r.liked) showToast('雪印已留下。', 2200);
+    else if (r && r.self) showToast('自己的痕迹不能给自己留雪印。', 2400);
+    else if (r && r.missing) showToast('这段痕迹已经被雪覆盖了。', 2400);
+    else showToast('你已经给这道痕迹留过雪印。', 2200);
+    await refreshTraces();
+  } catch (e) { showToast('雪印没能送到，再试一次。', 2200); }
+  finally { traceState.likeBusy = false; }
 }
 function handleSharedSignal(ev) {
   const seq = Number(ev.seq) || 0;
   if (!seq) return;
-  eventsState.feed.unshift(ev); if (eventsState.feed.length > 8) eventsState.feed.length = 8;
-  updateWorldTicker();
-  const relay = relayFromFeed();
-  if (relay.length >= 2 && relay.people >= 2) {
-    pulseProgram('chorus');
-    try { if (scene) scene.playDirection('pulse'); } catch (e) {}
-  }
   if (!world) return;
   const lamp = world.lamps.find(l => l.lamp_id === ev.lamp_id);
   if (!lamp) return;
   const target = { ...lamp, signal_seq: Number(ev.signal_seq) || lamp.signal_seq, signal_count: Number(ev.signal_count) || lamp.signal_count, last_signal_at: Number(ev.created_at) || lamp.last_signal_at };
-  // The server recorded the per-event total. Evaluate this hop against the state at that event, not against a later poll.
   const savedToday = world.today_signals;
   if (ev.today_signals !== undefined && ev.today_signals !== null) world.today_signals = Number(ev.today_signals) || 0;
   lamp.signal_seq = target.signal_seq; lamp.signal_count = target.signal_count; lamp.last_signal_at = target.last_signal_at;
-  try { onSignal(target); } finally { world.today_signals = savedToday; }
+  try { if (lamp.mine) onSignal(target); } finally { world.today_signals = savedToday; }
+  if (lamp.mine) window.setTimeout(refreshTraces, 500);
 }
 async function initEventStream() {
   if (eventsState.ready || eventsState.loading || backend.mode === 'offline') return;
@@ -807,10 +835,12 @@ async function refreshWorld() {
 function startPolling() {
   window.clearInterval(pollTimer);
   pollTimer = window.setInterval(() => { if (!document.hidden) refreshWorld(); }, POLL_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorld(); refreshLetters(); refreshEvents(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorld(); refreshLetters(); refreshEvents(); refreshTraces(); } });
   window.setTimeout(refreshLetters, 900);
   window.setInterval(() => { if (!document.hidden) refreshLetters(); }, 7000);
   window.setInterval(() => { if (!document.hidden) refreshEvents(); }, POLL_MS);
+  window.setTimeout(refreshTraces, 1200);
+  window.setInterval(() => { if (!document.hidden) refreshTraces(); }, 12000);
 }
 
 // ---------------------------------------------------------------- UI
@@ -1354,6 +1384,8 @@ function startBoot() {
   $('#removeRuleBtn').addEventListener('click', removeCurrentRule);
   $('#soundToggle').addEventListener('click', toggleSound);
   const pulseBtn = $('#logicPulseBtn'); if (pulseBtn) pulseBtn.addEventListener('click', simulatePulse);
+  const traceChips = $('#traceChips');
+  if (traceChips) traceChips.addEventListener('click', (e) => { const b = e.target.closest('.traceChip'); if (b) likeTrace(Number(b.dataset.traceId) || 0); });
   bindScoreAndFilm();
 
   setBusy(false);
