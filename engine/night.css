@@ -1,0 +1,23 @@
+﻿/* night / snow-road program additions on top of letter.css */
+.navTabs { display: inline-flex; align-items: center; gap: 4px; pointer-events: auto; }
+.navTab { display: inline-flex; align-items: center; border: 1px solid rgba(137, 190, 204, .22); background: rgba(4, 15, 22, .55); color: #9fc3cd; padding: 4px 8px; border-radius: 2px; text-decoration: none; font-size: 8px; letter-spacing: .04em; white-space: nowrap; }
+.navTab:hover { border-color: rgba(232, 189, 131, .62); color: #ffedcf; }
+.navTab.is-on { border-color: rgba(232, 189, 131, .58); background: rgba(70, 47, 27, .42); color: #ffe5c2; }
+.top .meta { justify-content: center; }
+.top .meta #letterTitle { font-size: 15px; }
+.lampDot { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; vertical-align: 1px; box-shadow: 0 0 9px currentColor; }
+.trace--lamp .trace__text { display: flex; align-items: center; font-size: clamp(15px, 1.3vw, 19px); letter-spacing: .06em; }
+.trace--lamp .trace__foot { color: rgba(224, 175, 112, .72); }
+.nightComposer { width: min(620px, 88vw); gap: 10px; }
+.nightComposer__row { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; }
+.nightLightBtn { appearance: none; height: 42px; padding: 0 22px; border: 1px solid rgba(232, 189, 131, .68); border-radius: 2px; background: linear-gradient(180deg, rgba(89, 61, 38, .62), rgba(48, 31, 20, .62)); color: #ffe6c2; font-family: var(--mono); font-size: 10px; letter-spacing: .08em; cursor: pointer; box-shadow: 0 0 22px rgba(232, 189, 131, .06); }
+.nightLightBtn:hover { border-color: rgba(255, 219, 166, .95); color: #fff8eb; box-shadow: 0 0 26px rgba(232, 189, 131, .14); }
+.nightLightBtn:disabled { opacity: .45; cursor: default; }
+.nightComposer__hint { max-width: 330px; font-family: var(--serif); font-size: 11px; line-height: 1.7; color: rgba(160, 190, 200, .72); }
+.nightComposer .composer__meta { justify-content: space-between; }
+@media (max-width: 760px) {
+  .navTabs { display: none; }
+  .top .meta #letterCountdown { display: none; }
+  .nightComposer__hint { width: 100%; text-align: center; order: 2; max-width: none; }
+  .nightComposer__row { gap: 7px; }
+}
