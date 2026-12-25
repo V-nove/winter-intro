@@ -7,11 +7,11 @@
   <meta name="description" content="雪国机芯：写下一条雪律，和所有来访者一起驱动同一片雪国。">
   <title>雪国机芯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="engine.css?v=14">
-  <script type="module" src="engine.js?v=14"></script>
+  <link rel="stylesheet" href="engine.css?v=15">
+  <script type="module" src="engine.js?v=15"></script>
 </head>
 <body>
-  <div id="app" class="engine is-loading">
+  <div id="app" class="engine is-loading is-letter">
     <div class="sky" aria-hidden="true">
       <div class="sky__aurora"></div>
       <div class="moon"></div>
@@ -48,6 +48,13 @@
       <span class="worldTicker__count" id="worldTickerCount">0 SHOWN</span>
     </div>
 
+    <section class="letterStage" id="letterStage" aria-live="polite">
+      <p class="letterStage__kick" id="letterStageKick">SNOW LETTER // LIVE</p>
+      <h2 class="letterStage__title" id="letterStageTitle">第 1 封雪信</h2>
+      <div class="letterStage__lines" id="letterStageLines"></div>
+      <p class="letterStage__hint" id="letterStageHint"></p>
+    </section>
+
     <header class="topbar">
       <a class="brand" href="../" aria-label="回到 WINTERLAND 雪国">
         <svg class="brand__mark" viewBox="0 0 32 32" aria-hidden="true">
@@ -61,6 +68,10 @@
         <span class="brand__text"><b>WINTERLAND</b><i>雪国机芯</i></span>
       </a>
       <div class="topbar__right">
+        <div class="programTabs" role="group" aria-label="机芯程序">
+          <button class="programTab" id="progLantern" type="button" data-program="lantern">01 守夜灯</button>
+          <button class="programTab is-on" id="progLetter" type="button" data-program="letter">02 雪信</button>
+        </div>
         <span class="topbar__meta">OBS-0101 // NIGHT SHIFT // SHARED WORLD</span>
         <button id="logicToggle" class="topbar__studio logicToggle" type="button" title="打开机芯终端 / 逻辑总线" aria-pressed="false">终端</button>
         <button id="scoreStudioOpen" class="topbar__studio" type="button" title="编写一段串联的雪律演出">写雪谱</button>
@@ -158,6 +169,22 @@
       </header>
       <ul class="lawList" id="lawList"></ul>
     </section>
+
+    <aside class="letterPanel" id="letterPanel" aria-label="雪信">
+      <div class="letterPanel__head"><span>SNOW LETTER // PROGRAM 02</span><span id="letterSealedTotal">已沉入雪地 0 封</span></div>
+      <h2 class="letterPanel__title" id="letterTitle">第 1 封雪信</h2>
+      <p class="letterPanel__hint">所有来访者共用这一封雪信。每人在每封里只能写一句；写满八句，或读完，机芯会把它读成一场雪。</p>
+      <ol class="letterLines" id="letterLines"></ol>
+      <div class="letterComposer">
+        <textarea id="letterInput" maxlength="80" rows="3" placeholder="写一句给 WINTER，或给后来的人…"></textarea>
+        <div class="letterComposer__row"><span id="letterQuota">每封可写一句</span><button id="letterSubmit" type="button">写进雪信</button></div>
+      </div>
+      <div class="letterPanel__actions">
+        <button id="letterSeal" type="button">读这一封</button>
+        <span class="letterPanel__relay" id="letterRelay"></span>
+      </div>
+      <p class="letterPanel__foot">雪印只决定这封信里哪些句子会被后来的人读得更响。</p>
+    </aside>
 
     <section class="studio" id="scoreStudio" aria-label="雪谱导演台" hidden>
       <div class="studio__panel">

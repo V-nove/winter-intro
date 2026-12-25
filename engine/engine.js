@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=14';
+import { createSnowEngineScene } from './engine-scene.js?v=15';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -47,6 +47,8 @@ const MAX_REACTIONS = 32;
 const ACTION_LABEL = { lean: '偏转', snow: '落雪', brighten: '借光', pulse: '脉冲', gather: '成阵' };
 const eventsState = { ready: false, active: false, loading: false, cursor: 0, head: 0, seen: new Set(), feed: [] };
 const traceState = { loading: false, likeBusy: false, items: [], total: 0, strength: 0, fetchedAt: 0 };
+const letterState = { data: null, loading: false, busy: false, lastSealedId: null, reading: null, readingTimer: 0 };
+let currentProgram = 'letter';
 const logicState = {
   tick: 0, seq: 0, entries: [], lastDepth: 0,
   chorusCounts: null, chorusReady: false, dateFired: false,
@@ -341,6 +343,10 @@ async function rpcCall(type, payload = {}) {
   else if (type === 'event_head') res = await backend.db.rpc('snow_engine_event_head', {});
   else if (type === 'traces') res = await backend.db.rpc('snow_engine_traces', { p_program: String(payload.program || 'lantern'), p_limit: Number(payload.limit) || 6 });
   else if (type === 'trace_like') res = await backend.db.rpc('snow_engine_trace_like', { p_trace: Number(payload.trace_id) || 0 });
+  else if (type === 'letter_get') res = await backend.db.rpc('snow_engine_letter_get', {});
+  else if (type === 'letter_add') res = await backend.db.rpc('snow_engine_letter_add', { p_text: String(payload.text || '') });
+  else if (type === 'letter_seal') res = await backend.db.rpc('snow_engine_letter_seal', {});
+  else if (type === 'letter_print') res = await backend.db.rpc('snow_engine_letter_print', { p_line: Number(payload.line_id) || 0 });
   else throw new Error('unknown op');
   if (res && res.error) throw res.error;
   return res ? res.data : null;
@@ -503,6 +509,200 @@ function relayFromFeed() {
   }
   return { length, people: actors.size };
 }
+function letterTime(ms) {
+  try { return new Date(Number(ms) || Date.now()).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }); }
+  catch (e) { return ''; }
+}
+function letterRelayCount(lines) {
+  const human = (lines || []).filter(l => l.name !== '雪国旧档');
+  if (human.length < 2) return 0;
+  const ts = human.map(l => Number(l.created_at) || 0).sort((a, b) => a - b);
+  let run = 1, best = 1;
+  for (let i = 1; i < ts.length; i++) {
+    if (ts[i] - ts[i - 1] <= 8000) run++; else run = 1;
+    if (run > best) best = run;
+  }
+  return best >= 2 ? best : 0;
+}
+function letterCopy(mode) {
+  const lead = $('.hero__lead'), intro = $('.hero__intro');
+  if (lead) lead.textContent = mode === 'letter' ? '把一句话，写进雪里。' : '今夜，雪国听你的。';
+  if (intro) intro.innerHTML = mode === 'letter'
+    ? '所有人共用一封正在长出来的雪信。<br>写满，或被读完，机芯会把它读成一场雪。'
+    : '写一条雪律。<br>有人点亮时，所有立过约的灯，<br>会一起回应。';
+}
+function renderLetterPanel() {
+  const active = letterState.data && letterState.data.active;
+  const title = $('#letterTitle'), sealedTotal = $('#letterSealedTotal'), linesEl = $('#letterLines');
+  const input = $('#letterInput'), quota = $('#letterQuota'), submit = $('#letterSubmit'), seal = $('#letterSeal'), relay = $('#letterRelay');
+  if (!active) {
+    if (title) title.textContent = '雪信';
+    if (linesEl) linesEl.textContent = '';
+    if (input) input.disabled = true;
+    if (submit) submit.disabled = true;
+    if (seal) seal.disabled = true;
+    return;
+  }
+  if (title) title.textContent = active.title || '雪信';
+  if (sealedTotal) sealedTotal.textContent = `已沉入雪地 ${Number(letterState.data.stats && letterState.data.stats.sealed) || 0} 封`;
+  const lines = Array.isArray(active.lines) ? active.lines : [];
+  if (linesEl) {
+    linesEl.textContent = '';
+    lines.forEach((line, i) => {
+      const li = document.createElement('li');
+      li.className = 'letterLine' + (line.mine ? ' is-mine' : '');
+      const text = document.createElement('p'); text.className = 'letterLine__text'; text.textContent = line.text || '';
+      const meta = document.createElement('div'); meta.className = 'letterLine__meta';
+      const by = document.createElement('span'); by.textContent = `${String(i + 1).padStart(2, '0')} · ${line.name || '雪客'} · ${letterTime(line.created_at)}`;
+      const print = document.createElement('button'); print.type = 'button'; print.className = 'letterLine__print'; print.dataset.lineId = String(line.line_id);
+      print.textContent = line.mine ? '你的句子' : `雪印 ${Number(line.prints) || 0}`;
+      print.disabled = !!line.mine || letterState.busy;
+      if (line.mine) print.title = '自己的句子不能给自己留雪印';
+      meta.append(by, print); li.append(text, meta); linesEl.appendChild(li);
+    });
+  }
+  const myLine = lines.find(l => l.mine);
+  if (input) {
+    input.disabled = !!myLine;
+    input.placeholder = myLine ? '你已经给这一封留下一句。等下一封雪信。' : '写一句给 WINTER，或给后来的人…';
+  }
+  if (quota) quota.textContent = myLine ? '这一封，你的句子已写上' : `每封可写一句 · 最多 80 字`;
+  if (submit) submit.disabled = !!myLine || letterState.busy;
+  if (seal) { seal.disabled = letterState.busy || !lines.length; seal.textContent = lines.length ? `读这一封 · ${lines.length} 句` : '读这一封'; }
+  if (relay) {
+    const n = letterRelayCount(lines);
+    relay.textContent = n ? `${n} 人接力` : (lines.length ? `${lines.length} / ${active.max_lines || 8} 句` : '等待第一句');
+  }
+}
+function renderLetterStage() {
+  const active = letterState.data && letterState.data.active;
+  const reading = letterState.reading;
+  const target = reading || active;
+  const stage = $('#letterStage'), linesEl = $('#letterStageLines'), kick = $('#letterStageKick'), title = $('#letterStageTitle'), hint = $('#letterStageHint');
+  if (!stage) return;
+  stage.classList.toggle('is-reading', !!reading);
+  if (kick) kick.textContent = reading ? 'SNOW LETTER // READING' : 'SNOW LETTER // LIVE';
+  if (title) title.textContent = target ? (reading ? `${target.title || '雪信'} · 正在读` : (target.title || '雪信')) : '雪信';
+  if (linesEl) {
+    linesEl.textContent = '';
+    const source = reading ? (Array.isArray(target.lines) ? target.lines.slice().sort((a, b) => (Number(b.prints) || 0) - (Number(a.prints) || 0)) : []) : (target && Array.isArray(target.lines) ? target.lines : []);
+    if (!source.length) {
+      const empty = document.createElement('div'); empty.className = 'letterStage__empty'; empty.textContent = '雪信还空着。写下第一句。'; linesEl.appendChild(empty);
+    } else {
+      for (const line of source) {
+        const d = document.createElement('div'); d.className = 'letterStage__line';
+        const t = document.createElement('div'); t.className = 'letterStage__text'; t.textContent = line.text || '';
+        const by = document.createElement('div'); by.className = 'letterStage__by'; by.textContent = `— ${line.name || '雪客'} · 雪印 ${Number(line.prints) || 0}`;
+        d.append(t, by); linesEl.appendChild(d);
+      }
+    }
+  }
+  if (hint) {
+    if (reading) hint.textContent = `${target.lines ? target.lines.length : 0} 句 · 雪印 ${Number(target.prints_total) || 0} · 这一封已沉入雪地，下一封正在长出来`;
+    else if (!target || !target.lines || !target.lines.length) hint.textContent = '这封雪信还空着。写下第一句，让它开始发光。';
+    else hint.textContent = `${target.lines.length} / ${target.max_lines || 8} 句 · 每封每位来宾一句 · 读完或写满时，机芯会把它读成一场雪`;
+  }
+}
+function playLetterReading(seal) {
+  if (!seal || !Array.isArray(seal.lines)) return;
+  letterState.reading = seal;
+  window.clearTimeout(letterState.readingTimer);
+  renderLetterStage();
+  try {
+    if (scene && typeof scene.playDirection === 'function') {
+      scene.playDirection('snow');
+      window.setTimeout(() => { try { scene.playDirection('brighten'); } catch (e) {} }, 180);
+    }
+  } catch (e) {}
+  if (audio.on) {
+    const notes = [261.63, 329.63, 392.0, 523.25, 659.25, 783.99];
+    const n = Math.min(notes.length, Math.max(2, seal.lines.length));
+    for (let i = 0; i < n; i++) chime(notes[i], i * 0.12, 3.2 - i * 0.12, i % 2 ? 'sine' : 'triangle', 0.028);
+  }
+  letterState.readingTimer = window.setTimeout(() => {
+    letterState.reading = null;
+    if (currentProgram === 'letter') renderLetterStage();
+  }, 8500);
+}
+async function refreshLetter() {
+  if (letterState.loading || backend.mode === 'offline' || backend.mode === 'loading') return;
+  letterState.loading = true;
+  try {
+    const res = await rpcCall('letter_get', {});
+    if (res && res.active) {
+      const first = letterState.lastSealedId === null;
+      const seal = res.last_seal || null;
+      letterState.data = res;
+      if (first) letterState.lastSealedId = seal ? Number(seal.letter_id) : 0;
+      else if (seal && Number(seal.letter_id) !== Number(letterState.lastSealedId)) {
+        letterState.lastSealedId = Number(seal.letter_id);
+        if (currentProgram === 'letter') playLetterReading(seal);
+      }
+      renderLetterPanel();
+      if (!letterState.reading) renderLetterStage();
+    }
+  } catch (e) { console.warn('snow letter', e); }
+  finally { letterState.loading = false; }
+}
+async function submitLetter() {
+  if (letterState.busy) return;
+  const input = $('#letterInput');
+  const text = String(input && input.value || '').trim();
+  if (!text) { showToast('先写一句，再放进雪信。', 2200); return; }
+  letterState.busy = true; renderLetterPanel();
+  try {
+    const res = await rpcCall('letter_add', { text });
+    if (res && res.added) { if (input) input.value = ''; showToast('写进雪信了。', 2200); }
+    else if (res && res.already) showToast('这一封里，你已经写过一句了。', 2400);
+    else if (res && res.reason === 'empty') showToast('雪信没有接住空句子。', 2200);
+    if (res && res.state) letterState.data = res.state;
+    await refreshLetter();
+  } catch (e) { showToast('雪信没有接住这句，再试一次。', 2400); }
+  finally { letterState.busy = false; renderLetterPanel(); }
+}
+async function sealLetter() {
+  if (letterState.busy) return;
+  const lines = letterState.data && letterState.data.active && letterState.data.active.lines || [];
+  if (!lines.length) { showToast('先写一句，再合上这一封。', 2200); return; }
+  letterState.busy = true; renderLetterPanel();
+  try {
+    const res = await rpcCall('letter_seal', {});
+    if (res && res.sealed) showToast('这一封合上了，雪会替我们读。', 2400);
+    else if (res && res.result && res.result.reason === 'empty') showToast('这一封还没有句子。', 2200);
+    if (res && res.state) letterState.data = res.state;
+    await refreshLetter();
+  } catch (e) { showToast('这一封没能合上，再试一次。', 2400); }
+  finally { letterState.busy = false; renderLetterPanel(); }
+}
+async function printLetterLine(lineId) {
+  if (!lineId || letterState.busy) return;
+  letterState.busy = true; renderLetterPanel();
+  try {
+    const r = await rpcCall('letter_print', { line_id: lineId });
+    if (r && r.printed) showToast('雪印已留在这句上。', 2200);
+    else if (r && r.reason === 'self') showToast('自己的句子不能给自己留雪印。', 2400);
+    else if (r && r.reason === 'missing') showToast('这句已经被雪覆盖了。', 2400);
+    else showToast('你已经给这句留过雪印。', 2200);
+    await refreshLetter();
+  } catch (e) { showToast('雪印没能送到，再试一次。', 2200); }
+  finally { letterState.busy = false; renderLetterPanel(); }
+}
+function applyProgramMode(mode) {
+  currentProgram = mode === 'lantern' ? 'lantern' : 'letter';
+  if (app) app.classList.toggle('is-letter', currentProgram === 'letter');
+  for (const b of $$('.programTab')) {
+    const on = b.dataset.program === currentProgram;
+    b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
+  }
+  letterCopy(currentProgram);
+  if (scene && typeof scene.setTraces === 'function') {
+    if (currentProgram === 'lantern') scene.setTraces(traceState.items, traceState.total, traceState.strength);
+    else scene.setTraces([], 0, 0);
+  }
+  if (currentProgram === 'letter') { refreshLetter(); renderLetterPanel(); renderLetterStage(); }
+  else { updateWorldTicker(); refreshTraces(); }
+}
+
 function updateWorldTicker() {
   const line = $('#worldTickerLine'), cnt = $('#worldTickerCount'), chips = $('#traceChips');
   if (line) {
@@ -533,7 +733,10 @@ async function refreshTraces() {
     }
     traceState.fetchedAt = Date.now();
     updateWorldTicker();
-    if (scene && typeof scene.setTraces === 'function') scene.setTraces(traceState.items, traceState.total, traceState.strength);
+    if (scene && typeof scene.setTraces === 'function') {
+      if (currentProgram === 'lantern') scene.setTraces(traceState.items, traceState.total, traceState.strength);
+      else scene.setTraces([], 0, 0);
+    }
   } catch (e) { console.warn('traces fetch', e); }
   finally { traceState.loading = false; }
 }
@@ -835,12 +1038,14 @@ async function refreshWorld() {
 function startPolling() {
   window.clearInterval(pollTimer);
   pollTimer = window.setInterval(() => { if (!document.hidden) refreshWorld(); }, POLL_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorld(); refreshLetters(); refreshEvents(); refreshTraces(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorld(); refreshLetters(); refreshEvents(); refreshTraces(); refreshLetter(); } });
   window.setTimeout(refreshLetters, 900);
   window.setInterval(() => { if (!document.hidden) refreshLetters(); }, 7000);
   window.setInterval(() => { if (!document.hidden) refreshEvents(); }, POLL_MS);
   window.setTimeout(refreshTraces, 1200);
   window.setInterval(() => { if (!document.hidden) refreshTraces(); }, 12000);
+  window.setTimeout(refreshLetter, 800);
+  window.setInterval(() => { if (!document.hidden) refreshLetter(); }, 4000);
 }
 
 // ---------------------------------------------------------------- UI
@@ -1388,11 +1593,24 @@ function startBoot() {
   if (traceChips) traceChips.addEventListener('click', (e) => { const b = e.target.closest('.traceChip'); if (b) likeTrace(Number(b.dataset.traceId) || 0); });
   const logicToggle = $('#logicToggle'), logicBusEl = $('#logicBus');
   if (logicToggle && logicBusEl) logicToggle.addEventListener('click', () => { logicBusEl.hidden = !logicBusEl.hidden; logicToggle.setAttribute('aria-pressed', String(!logicBusEl.hidden)); });
+  const progLantern = $('#progLantern'), progLetter = $('#progLetter');
+  if (progLantern) progLantern.addEventListener('click', () => applyProgramMode('lantern'));
+  if (progLetter) progLetter.addEventListener('click', () => applyProgramMode('letter'));
+  const letterSubmit = $('#letterSubmit'); if (letterSubmit) letterSubmit.addEventListener('click', submitLetter);
+  const letterSeal = $('#letterSeal'); if (letterSeal) letterSeal.addEventListener('click', sealLetter);
+  const letterLinesEl = $('#letterLines');
+  if (letterLinesEl) letterLinesEl.addEventListener('click', (e) => { const b = e.target.closest('.letterLine__print'); if (b && !b.disabled) printLetterLine(Number(b.dataset.lineId) || 0); });
+  const letterInputEl = $('#letterInput');
+  if (letterInputEl) letterInputEl.addEventListener('input', () => {
+    const quota = $('#letterQuota');
+    if (quota && !letterState.busy) quota.textContent = `每封可写一句 · 还剩 ${Math.max(0, 80 - String(letterInputEl.value || '').length)} 字`;
+  });
   bindScoreAndFilm();
 
   setBusy(false);
   applyRuleUI();
   updateLogicBus();
+  applyProgramMode('letter');
   updateBootState('正在听雪…');
 
   (async () => {

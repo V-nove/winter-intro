@@ -547,3 +547,69 @@ button { color: inherit; }
 .logicBus__pulse { border-color: rgba(126, 183, 199, .25) !important; background: rgba(10, 24, 32, .5) !important; color: #c8e0e6 !important; }
 .logicBus__pulse:hover { border-color: rgba(238, 190, 124, .7) !important; background: rgba(42, 32, 22, .65) !important; color: #ffefda !important; }
 @media (max-height: 760px), (max-width: 1050px) { .logicBus { display: none !important; } }
+
+/* ============================================================
+   SNOW LETTER stage + panel
+   ============================================================ */
+.engine .programTabs { display: inline-flex; align-items: center; gap: 3px; }
+.engine .programTab { appearance: none; border: 1px solid rgba(126, 183, 199, .22); border-radius: 2px; background: rgba(5, 16, 24, .55); color: #9fc4cf; padding: 4px 8px; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8px; letter-spacing: .06em; line-height: 1.4; cursor: pointer; white-space: nowrap; }
+.engine .programTab:hover { color: #fff1dc; border-color: rgba(238, 190, 124, .58); }
+.engine .programTab.is-on { color: #ffedcf; border-color: rgba(238, 190, 124, .68); background: rgba(75, 52, 30, .45); }
+.engine.is-letter .lawPanel, .engine.is-letter .lawbook, .engine.is-letter .worldTicker { display: none !important; }
+
+.letterStage { display: none; position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%); z-index: 8; width: min(540px, 35vw); max-height: 48vh; pointer-events: none; text-align: center; color: #e9f6f8; overflow: hidden; }
+.engine.is-letter .letterStage { display: flex; flex-direction: column; align-items: center; gap: 9px; }
+.letterStage::before { content: ''; position: absolute; inset: -12% -15%; z-index: -1; background: radial-gradient(ellipse at center, rgba(3, 10, 16, .48) 0%, rgba(3, 10, 16, .22) 45%, transparent 72%); pointer-events: none; }
+.letterStage__kick { margin: 0; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8px; letter-spacing: .28em; color: rgba(143, 211, 226, .7); }
+.letterStage__title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: clamp(17px, 1.7vw, 25px); letter-spacing: .12em; color: #fff1da; text-shadow: 0 0 24px rgba(130, 200, 220, .1); }
+.letterStage__lines { display: flex; flex-direction: column; gap: 6px; max-height: 31vh; overflow: hidden; width: 100%; }
+.letterStage__line { display: flex; flex-direction: column; gap: 2px; }
+.letterStage__text { font-family: var(--serif); font-size: clamp(15px, 1.42vw, 22px); line-height: 1.55; letter-spacing: .06em; color: #edf8fa; text-shadow: 0 0 22px rgba(150, 220, 240, .14); }
+.letterStage__by { font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8px; letter-spacing: .08em; color: rgba(224, 170, 105, .65); }
+.letterStage__hint { margin: 0; max-width: 94%; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8.5px; line-height: 1.7; color: rgba(143, 189, 201, .74); }
+.letterStage__empty { font-family: var(--serif); font-size: clamp(18px, 1.7vw, 25px); line-height: 1.9; color: rgba(224, 242, 246, .85); letter-spacing: .08em; }
+.letterStage.is-reading .letterStage__title { color: #ffe6bd; }
+.letterStage.is-reading .letterStage__text { color: #fff8eb; text-shadow: 0 0 28px rgba(255, 205, 140, .22); }
+
+.letterPanel { display: none; position: fixed; right: clamp(18px, 4vw, 56px); top: 50%; transform: translateY(-50%); width: 376px; max-height: 78vh; z-index: 20; padding: 18px 17px 15px; border: 1px solid rgba(126, 183, 199, .24); border-radius: 2px; background: linear-gradient(180deg, rgba(5, 15, 23, .95) 0%, rgba(3, 10, 16, .95) 100%); box-shadow: 0 18px 60px rgba(0, 0, 0, .44), 0 0 0 1px rgba(0, 0, 0, .35); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); overflow: hidden; }
+.engine.is-letter .letterPanel { display: flex; flex-direction: column; gap: 10px; }
+.letterPanel::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, rgba(255, 188, 111, .62), rgba(126, 204, 220, .32) 48%, transparent 95%); }
+.letterPanel__head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8px; letter-spacing: .12em; color: rgba(153, 199, 210, .7); }
+.letterPanel__head span:last-child { color: rgba(224, 170, 105, .7); letter-spacing: .04em; white-space: nowrap; }
+.letterPanel__title { margin: 0; font-family: var(--serif); font-weight: 500; font-size: 23px; letter-spacing: .1em; color: #fff1da; }
+.letterPanel__hint { margin: 0; font-family: var(--serif); font-size: 12px; line-height: 1.85; color: #a9c6d0; }
+.letterLines { list-style: none; margin: 0; padding: 0 4px 0 0; display: flex; flex-direction: column; gap: 7px; overflow-y: auto; max-height: 27vh; scrollbar-width: thin; }
+.letterLine { position: relative; padding: 7px 8px 8px 11px; border: 1px solid rgba(126, 183, 199, .13); background: rgba(4, 15, 23, .5); }
+.letterLine::before { content: ''; position: absolute; left: 0; top: 7px; bottom: 7px; width: 1px; background: rgba(126, 204, 220, .45); }
+.letterLine.is-mine { border-color: rgba(238, 190, 124, .36); background: rgba(47, 34, 22, .36); }
+.letterLine.is-mine::before { background: rgba(246, 196, 130, .85); }
+.letterLine__text { margin: 0; font-family: var(--serif); font-size: 14px; line-height: 1.7; color: #e3f2f5; letter-spacing: .03em; overflow-wrap: anywhere; }
+.letterLine__meta { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8px; color: rgba(148, 187, 198, .7); }
+.letterLine__print { appearance: none; border: 1px solid rgba(126, 183, 199, .25); border-radius: 2px; background: rgba(8, 22, 31, .56); color: #cbdfe4; padding: 2px 5px; font: inherit; font-size: 8px; cursor: pointer; white-space: nowrap; }
+.letterLine__print:hover { border-color: rgba(238, 190, 124, .7); color: #fff0d8; }
+.letterLine__print:disabled { opacity: .35; cursor: default; }
+.letterComposer { border-top: 1px solid rgba(126, 183, 199, .14); padding-top: 10px; display: flex; flex-direction: column; gap: 7px; }
+.letterComposer textarea { width: 100%; box-sizing: border-box; resize: vertical; min-height: 64px; max-height: 120px; border: 1px solid rgba(126, 183, 199, .23); border-radius: 2px; background: rgba(3, 12, 19, .8); color: #e3f4f7; padding: 8px 9px; font-family: var(--serif); font-size: 13px; line-height: 1.7; outline: none; }
+.letterComposer textarea:focus { border-color: rgba(238, 190, 124, .62); }
+.letterComposer textarea:disabled { opacity: .55; }
+.letterComposer__row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; color: rgba(148, 187, 198, .65); }
+.letterComposer__row button { appearance: none; border: 1px solid rgba(126, 183, 199, .3); border-radius: 2px; background: rgba(8, 22, 31, .58); color: #d8e9ed; padding: 5px 9px; font: inherit; font-size: 9px; cursor: pointer; white-space: nowrap; }
+.letterComposer__row button:hover { border-color: rgba(238, 190, 124, .74); color: #fff0d8; }
+.letterComposer__row button:disabled { opacity: .4; cursor: default; }
+.letterPanel__actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; border-top: 1px solid rgba(126, 183, 199, .13); padding-top: 10px; }
+.letterPanel__actions button { appearance: none; border: 1px solid rgba(238, 190, 124, .38); border-radius: 2px; background: rgba(55, 37, 21, .36); color: #ffe4bf; padding: 7px 12px; font-family: "Cascadia Code", Consolas, monospace; font-size: 9px; letter-spacing: .06em; cursor: pointer; }
+.letterPanel__actions button:hover { border-color: rgba(255, 211, 155, .8); color: #fff6e9; }
+.letterPanel__actions button:disabled { opacity: .35; cursor: default; }
+.letterPanel__relay { font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; color: rgba(146, 192, 204, .7); text-align: right; }
+.letterPanel__foot { margin: 0; font-family: var(--serif); font-size: 10px; line-height: 1.7; color: rgba(152, 185, 196, .65); }
+@media (max-width: 1050px) {
+  .engine .programTabs { display: none; }
+  .letterStage { display: none !important; }
+  .letterPanel { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; max-height: 68vh; transform: none; }
+  .engine.is-letter .letterPanel { display: flex; }
+}
+
+/* letter stage fitting up to 8 lines */
+.letterStage { max-height: 52vh !important; }
+.letterStage__lines { max-height: 40vh !important; gap: 4px !important; }
+.letterStage__text { font-size: clamp(14px, 1.25vw, 19px) !important; line-height: 1.5 !important; }

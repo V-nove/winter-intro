@@ -109,6 +109,24 @@
             const r = await db.rpc('snow_engine_trace_like', { p_trace: Number(p.trace_id) || 0 });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'letter_get') {
+            const r = await db.rpc('snow_engine_letter_get', {});
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'letter_add') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_letter_add', { p_text: String(p.text || '') });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'letter_seal') {
+            const r = await db.rpc('snow_engine_letter_seal', {});
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'letter_print') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_letter_print', { p_line: Number(p.line_id) || 0 });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }
