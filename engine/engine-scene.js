@@ -42,6 +42,18 @@ function makeRayTexture() {
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
 }
 
+function makeLabelTexture(text) {
+  const c = document.createElement('canvas'); c.width = 768; c.height = 160;
+  const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+  g.font = '600 34px "Cascadia Code", "SFMono-Regular", Consolas, monospace';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = 'rgba(160, 224, 238, .82)'; g.fillText(text, c.width / 2, 58);
+  g.font = '500 19px "Cascadia Code", "SFMono-Regular", Consolas, monospace';
+  g.fillStyle = 'rgba(255, 182, 104, .72)'; g.fillText('夜间值守 // 0101', c.width / 2, 112);
+  g.strokeStyle = 'rgba(120, 214, 232, .32)'; g.lineWidth = 2; g.strokeRect(10, 10, c.width - 20, c.height - 20);
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+
 function addCylinderBetween(a, b, radius, material, parent) {
   const dir = b.clone().sub(a);
   const len = dir.length();
@@ -118,7 +130,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   // cyber-grid horizon: cold data lattice under the engine
   const gridFloor = new THREE.GridHelper(110, 55, 0x54e9ff, 0x103848);
   gridFloor.position.y = -4.62;
-  gridFloor.material.transparent = true; gridFloor.material.opacity = 0.13; gridFloor.material.blending = THREE.AdditiveBlending; gridFloor.material.depthWrite = false;
+  gridFloor.material.transparent = true; gridFloor.material.opacity = 0.09; gridFloor.material.blending = THREE.AdditiveBlending; gridFloor.material.depthWrite = false;
   scene.add(gridFloor);
 
   // ---------- the snow engine itself ----------
@@ -322,6 +334,68 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   }
   setTelemetry({ lamps: 5, laws: 8, signals: 1 });
   pointerState.current = pointerState.target.slice();
+
+  // ---------- abandoned polar observatory: dark service frame around the cryo-core ----------
+  const observatory = new THREE.Group();
+  observatory.position.set(0, CENTER_Y, -2.2);
+  root.add(observatory);
+  const frameMat = new THREE.MeshBasicMaterial({ color: 0x122b3a, transparent: true, opacity: 0.72, depthWrite: false });
+  const frameEdgeMat = new THREE.MeshBasicMaterial({ color: 0x62cfe6, transparent: true, opacity: 0.24, blending: THREE.AdditiveBlending, depthWrite: false });
+  const frameWarmMat = new THREE.MeshBasicMaterial({ color: 0xffb15f, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false });
+  const obsLamps = [];
+  {
+    const R = 7.55, arcGap = 0.20;
+    for (let i = 0; i < 6; i++) {
+      const start = i * TAU / 6 + 0.16;
+      const arcLen = TAU / 6 - arcGap;
+      const arc = new THREE.Mesh(new THREE.TorusGeometry(R, 0.065, 5, 30, arcLen), frameMat);
+      arc.rotation.z = start; arc.position.z = -0.08; observatory.add(arc);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R + 0.10, 0.013, 4, 30, arcLen * 0.92), i % 3 === 0 ? frameWarmMat : frameEdgeMat);
+      rim.rotation.z = start + arcLen * 0.04; rim.position.z = 0.02; observatory.add(rim);
+      // service struts, intentionally asymmetric like an old machine
+      if (i % 2 === 0) {
+        const a = start + arcLen * 0.5;
+        const p1 = new THREE.Vector3(Math.cos(a) * (R - 0.18), Math.sin(a) * (R - 0.18), 0);
+        const p2 = new THREE.Vector3(Math.cos(a) * 5.45, Math.sin(a) * 5.45, 0);
+        addCylinderBetween(p1, p2, 0.034, frameMat, observatory);
+        const q1 = new THREE.Vector3(Math.cos(a + 0.09) * (R - 0.2), Math.sin(a + 0.09) * (R - 0.2), 0);
+        const q2 = new THREE.Vector3(Math.cos(a + 0.09) * 5.65, Math.sin(a + 0.09) * 5.65, 0);
+        addCylinderBetween(q1, q2, 0.018, frameEdgeMat, observatory);
+      }
+      // practical indicator lamps on the frame (low glow, slow pulse)
+      if (i % 2 === 0) {
+        const a = start + arcLen * 0.15;
+        const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: i % 4 === 0 ? 0xffa75c : 0x62dff6, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }));
+        sp.position.set(Math.cos(a) * (R - 0.05), Math.sin(a) * (R - 0.05), 0.12); sp.scale.setScalar(0.45);
+        sp.userData.phase = i * 1.7; observatory.add(sp); obsLamps.push(sp);
+      }
+    }
+    // thin inner rail ring
+    const rail = new THREE.Mesh(new THREE.TorusGeometry(5.32, 0.016, 4, 96), frameEdgeMat);
+    rail.position.z = 0.04; rail.material.opacity = 0.16; observatory.add(rail);
+    // hanging service cables, kept almost black
+    const cableMat = new THREE.LineBasicMaterial({ color: 0x355b6d, transparent: true, opacity: 0.42, depthWrite: false });
+    for (let c = 0; c < 3; c++) {
+      const a = (-0.82 + c * 0.34);
+      const x = Math.cos(a) * 6.9, y = Math.sin(a) * 6.9;
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(x, y + 2.2, -0.2), new THREE.Vector3(x * 0.82 + (c - 1) * .25, y + 1.3, -0.3),
+        new THREE.Vector3(x * 0.55 + (c - 1) * .15, y + 3.8, -0.4), new THREE.Vector3(x * 0.4, y + 6.8, -0.5)
+      ]);
+      const line = new THREE.Line(new THREE.BufferGeometry().setFromPoints(curve.getPoints(28)), cableMat); observatory.add(line);
+    }
+    // old stencil labels
+    const labels = [
+      { text: 'OBS-0101 // CRYO CORE', x: -4.35, y: 4.15, w: 3.5, h: 0.73 },
+      { text: 'KEEP THE LIGHT', x: 4.9, y: -3.45, w: 2.9, h: 0.61 }
+    ];
+    for (const L of labels) {
+      const tex = makeLabelTexture(L.text);
+      const mat = new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0.62, depthWrite: false });
+      const plane = new THREE.Mesh(new THREE.PlaneGeometry(L.w, L.h), mat);
+      plane.position.set(L.x, L.y, 0.14); observatory.add(plane);
+    }
+  }
 
   // ---------- lamps ----------
   const lampsRoot = new THREE.Group(); root.add(lampsRoot);
@@ -816,6 +890,9 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
       b.sp.material.opacity = 0.055 + 0.03 * (0.5 + 0.5 * Math.sin(t * 0.18 + b.ph));
     }
 
+    for (const sp of obsLamps) {
+      sp.material.opacity = 0.22 + 0.14 * (0.5 + 0.5 * Math.sin(t * 0.45 + sp.userData.phase));
+    }
     // lamps
     for (const obj of lampObjs.values()) {
       obj.flare = Math.max(0, obj.flare - dt * 1.35);

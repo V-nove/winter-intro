@@ -7,8 +7,8 @@
   <meta name="description" content="雪国机芯：写下一条雪律，和所有来访者一起驱动同一片雪国。">
   <title>雪国机芯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="engine.css?v=13">
-  <script type="module" src="engine.js?v=13"></script>
+  <link rel="stylesheet" href="engine.css?v=14">
+  <script type="module" src="engine.js?v=14"></script>
 </head>
 <body>
   <div id="app" class="engine is-loading">
@@ -28,7 +28,7 @@
       <span class="cyberHud__sweep"></span>
     </div>
 
-    <section class="logicBus" id="logicBus" aria-label="机芯逻辑总线" aria-live="polite">
+    <section class="logicBus" id="logicBus" hidden aria-label="机芯逻辑总线" aria-live="polite">
       <div class="logicBus__head"><span>LOGIC BUS // SYS.01</span><span id="logicTick">T0000</span></div>
       <div class="logicBus__programs">
         <span class="logicCard is-on" data-prog="lamp" title="程序 01：每个人写下的雪律与链式应答">01 守夜灯</span>
@@ -61,7 +61,8 @@
         <span class="brand__text"><b>WINTERLAND</b><i>雪国机芯</i></span>
       </a>
       <div class="topbar__right">
-        <span class="topbar__meta">SNOW ENGINE // NIGHT PROTOCOL 0101</span>
+        <span class="topbar__meta">OBS-0101 // NIGHT SHIFT // SHARED WORLD</span>
+        <button id="logicToggle" class="topbar__studio logicToggle" type="button" title="打开机芯终端 / 逻辑总线" aria-pressed="false">终端</button>
         <button id="scoreStudioOpen" class="topbar__studio" type="button" title="编写一段串联的雪律演出">写雪谱</button>
         <button id="soundToggle" class="soundToggle" type="button" aria-pressed="false" title="开启或关闭雪声">声</button>
         <a class="topbar__back" href="../">回到雪国 <span>↗</span></a>
@@ -69,7 +70,7 @@
     </header>
 
     <section class="hero" aria-label="雪国机芯">
-      <p class="hero__eyebrow">THE SNOW ENGINE // ICE CORE 0101</p>
+      <p class="hero__eyebrow">THE SNOW ENGINE // CRYO OBSERVATORY 0101</p>
       <h1 class="hero__title"><span>雪国</span><span>机芯</span></h1>
       <p class="hero__lead">今夜，雪国听你的。</p>
       <p class="hero__intro">写一条雪律。<br>有人点亮时，所有立过约的灯，<br>会一起回应。</p>

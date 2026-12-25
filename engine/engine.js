@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=13';
+import { createSnowEngineScene } from './engine-scene.js?v=14';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -1386,6 +1386,8 @@ function startBoot() {
   const pulseBtn = $('#logicPulseBtn'); if (pulseBtn) pulseBtn.addEventListener('click', simulatePulse);
   const traceChips = $('#traceChips');
   if (traceChips) traceChips.addEventListener('click', (e) => { const b = e.target.closest('.traceChip'); if (b) likeTrace(Number(b.dataset.traceId) || 0); });
+  const logicToggle = $('#logicToggle'), logicBusEl = $('#logicBus');
+  if (logicToggle && logicBusEl) logicToggle.addEventListener('click', () => { logicBusEl.hidden = !logicBusEl.hidden; logicToggle.setAttribute('aria-pressed', String(!logicBusEl.hidden)); });
   bindScoreAndFilm();
 
   setBusy(false);

@@ -480,3 +480,70 @@ button { color: inherit; }
 .traceChip:hover { color: #fff; border-color: var(--mg); background: rgba(255, 63, 150, .12); }
 .traceChip:active { transform: translateY(1px); }
 @media (max-width: 1050px), (max-height: 760px) { .worldTicker { display: none; } }
+
+/* ============================================================
+   POLAR OBSERVATORY / OLD TERMINAL — restraint pass
+   ============================================================ */
+.engine .cyberHud { display: none !important; }
+.engine .sky__aurora { opacity: .26 !important; }
+.engine .sky { filter: saturate(.95) brightness(.78) !important; }
+.engine::after { background: radial-gradient(ellipse at 50% 47%, transparent 0 43%, rgba(0, 4, 8, .10) 59%, rgba(0, 3, 6, .38) 80%, rgba(0, 2, 4, .68) 100%) !important; }
+.engine .brand__mark { color: #93d9e8 !important; filter: drop-shadow(0 0 5px rgba(147, 217, 232, .18)) !important; }
+.engine .brand__text i { color: #c39a6b !important; letter-spacing: .18em !important; }
+.engine .topbar__meta { color: rgba(150, 183, 198, .62) !important; letter-spacing: .14em !important; }
+.engine .topbar__studio, .engine .soundToggle { border-color: rgba(126, 178, 195, .28) !important; background: rgba(4, 15, 23, .6) !important; color: #b6d9e4 !important; box-shadow: none !important; }
+.engine .topbar__studio:hover, .engine .soundToggle:hover { border-color: rgba(235, 184, 116, .58) !important; color: #fff3df !important; background: rgba(20, 26, 30, .8) !important; }
+.engine .topbar__back { color: #a8cad6 !important; }
+.engine .topbar__back:hover { color: #ffca8b !important; }
+.engine .hero__eyebrow { animation: none !important; color: #8fcfdf !important; font-size: 9px !important; letter-spacing: .22em !important; }
+.engine .hero__eyebrow::before { background: rgba(255, 188, 111, .74) !important; box-shadow: none !important; }
+.engine .hero__title { color: #edf7f9 !important; text-shadow: 0 0 44px rgba(130, 200, 220, .08) !important; }
+.engine .hero__title span:last-child { color: #c9dfe5 !important; }
+.engine .hero__lead { color: #ffcb8a !important; }
+.engine .hero__intro { color: #a9c4ce !important; }
+.engine .hero__stats dd { color: #9ddbe9 !important; }
+.engine .hero__stats dt { color: #7894a2 !important; }
+.engine .hero__tiny { color: rgba(147, 184, 198, .55) !important; }
+.engine .lawPanel, .engine .lawbook, .engine .studio { border-radius: 2px !important; }
+.engine .lawPanel { border-color: rgba(126, 183, 199, .24) !important; background: linear-gradient(180deg, rgba(5, 15, 23, .94) 0%, rgba(3, 10, 16, .94) 100%) !important; box-shadow: 0 18px 60px rgba(0, 0, 0, .44), 0 0 0 1px rgba(0, 0, 0, .35) !important; }
+.engine .lawPanel::before { left: 0; right: 0; top: 0; height: 1px; background: linear-gradient(90deg, rgba(255, 188, 111, .62), rgba(126, 204, 220, .32) 48%, transparent 95%) !important; opacity: .6 !important; }
+.engine .lawPanel::after { content: none !important; }
+.engine .lawPanel__nameRow h2 { color: #e8f5f7 !important; }
+.engine .lawbook { border-color: rgba(126, 183, 199, .15) !important; background: linear-gradient(180deg, rgba(4, 14, 22, .40) 0%, rgba(3, 9, 15, .84) 44%, rgba(3, 9, 15, .9) 100%) !important; }
+.engine .studio { border-color: rgba(126, 183, 199, .22) !important; background: linear-gradient(180deg, rgba(5, 14, 22, .98), rgba(2, 7, 12, .98)) !important; }
+.engine .studioInput, .engine .studioActEditor { border-color: rgba(126, 183, 199, .22) !important; background: rgba(3, 11, 18, .86) !important; color: #e1f4f7 !important; }
+.engine .studioInput:focus { border-color: rgba(235, 184, 116, .68) !important; outline: none !important; }
+.engine .chip, .engine .btn--ghost, .engine .ruleSlot, .engine .studioMiniBtn { clip-path: none !important; border-radius: 2px !important; border-color: rgba(126, 183, 199, .25) !important; background: rgba(10, 24, 32, .52) !important; color: #bddce6 !important; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace !important; box-shadow: none !important; }
+.engine .chip:hover, .engine .btn--ghost:hover, .engine .studioMiniBtn:hover { border-color: rgba(212, 170, 113, .62) !important; background: rgba(35, 29, 22, .55) !important; color: #fff2dd !important; }
+.engine .chip.is-on { border-color: rgba(241, 183, 106, .7) !important; background: rgba(95, 66, 33, .44) !important; color: #fff0d8 !important; }
+.engine .chipGroup { border-radius: 2px !important; border-color: rgba(126, 183, 199, .22) !important; background: rgba(10, 24, 32, .48) !important; }
+.engine .chipGroup select { color: #e6c390 !important; }
+.engine .chipGroup select option { background: #07131b !important; color: #edf8fa !important; }
+.engine .tone { border-radius: 2px !important; clip-path: none !important; box-shadow: none !important; }
+.engine .tone.is-on { outline-color: rgba(242, 195, 132, .86) !important; box-shadow: 0 0 0 3px rgba(255, 196, 120, .10) !important; }
+.engine .btn--light { clip-path: none !important; border-radius: 2px !important; background: linear-gradient(180deg, #ecc58f 0%, #bd8b55 100%) !important; color: #0c1318 !important; box-shadow: 0 8px 26px rgba(0, 0, 0, .28) !important; }
+.engine .btn--light::after { display: none !important; }
+.engine .btn--light:hover { box-shadow: 0 8px 28px rgba(0, 0, 0, .32), 0 0 18px rgba(236, 197, 143, .16) !important; }
+.engine .btn--light.is-busy { background: linear-gradient(180deg, #bf9c70 0%, #8e6b45 100%) !important; }
+.engine .btn__spark { color: #2c1c0d !important; }
+.engine .ruleSlot.is-on { border-color: rgba(241, 183, 106, .7) !important; color: #fff0d8 !important; }
+.engine .chip:hover, .engine .btn--ghost:hover, .engine .topbar__studio:hover { animation: none !important; }
+.engine .worldTicker { border-color: rgba(126, 183, 199, .18) !important; background: rgba(3, 10, 15, .78) !important; color: #b8d7e1 !important; }
+.engine .worldTicker__k { color: rgba(226, 169, 101, .82) !important; letter-spacing: .12em !important; }
+.engine .worldTicker__line { color: #bfdbe3 !important; }
+.engine .worldTicker__count { color: rgba(140, 185, 198, .68) !important; }
+.engine .traceChip { border-color: rgba(126, 183, 199, .24) !important; background: rgba(4, 15, 22, .74) !important; color: #c5e2e9 !important; }
+.engine .traceChip:hover { border-color: rgba(238, 190, 124, .72) !important; background: rgba(46, 34, 22, .68) !important; color: #fff0d8 !important; }
+.engine .logicToggle[aria-pressed="true"] { border-color: rgba(238, 190, 124, .62) !important; color: #ffe7c4 !important; }
+.engine .logicBus[hidden] { display: none !important; }
+.engine .logicBus { border-color: rgba(126, 183, 199, .22) !important; background: linear-gradient(180deg, rgba(3, 11, 18, .94), rgba(2, 7, 12, .94)) !important; box-shadow: 0 14px 40px rgba(0, 0, 0, .38) !important; }
+.engine .logicCard.is-on { color: #e6f4f6 !important; border-color: rgba(133, 190, 205, .42) !important; background: rgba(70, 94, 103, .16) !important; }
+.engine .logicCard.is-armed { color: rgba(190, 143, 98, .78) !important; border-color: rgba(190, 143, 98, .26) !important; }
+.engine .logicCard.is-firing { color: #fff3df !important; border-color: rgba(242, 195, 132, .82) !important; background: rgba(112, 77, 40, .35) !important; box-shadow: none !important; }
+.engine .logicBus__head, .engine .logicBus__meta { color: rgba(150, 198, 211, .68) !important; }
+.engine .logicEntry__head { color: #d8edf1 !important; }
+.engine .logicEntry__line { color: #89b1bd !important; }
+.engine .logicEntry__line b { color: #e3ac6f !important; }
+.logicBus__pulse { border-color: rgba(126, 183, 199, .25) !important; background: rgba(10, 24, 32, .5) !important; color: #c8e0e6 !important; }
+.logicBus__pulse:hover { border-color: rgba(238, 190, 124, .7) !important; background: rgba(42, 32, 22, .65) !important; color: #ffefda !important; }
+@media (max-height: 760px), (max-width: 1050px) { .logicBus { display: none !important; } }
