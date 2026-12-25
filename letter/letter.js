@@ -4,7 +4,9 @@ const $ = (s, el = document) => el.querySelector(s);
 const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
 const MAX_LINES = 8;
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false };
+const TTS_TUNNEL = 'https://3e7b1ce02e44c9.app.lhr.life/tts';
+const TTS_ENDPOINTS = location.protocol === 'http:' ? ['http://127.0.0.1:3910/tts', TTS_TUNNEL] : [TTS_TUNNEL];
+const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false, ttsLetter: null, ttsBusy: false, ttsAudio: null, ttsUrl: '', ttsKey: '' };
 const audio = { ctx: null, master: null };
 
 /* ---------------- shared letter backend (via the existing CloudBase bridge) ---------------- */
@@ -563,21 +565,94 @@ async function printTraceLine(lineId) {
   finally { state.busy = false; updateUI(); }
 }
 
+function listenLabel(text) {
+  const b = $('#listenBtn'); if (!b) return;
+  b.hidden = false; b.disabled = false; b.textContent = text;
+}
+function showListenFor(letter, text) {
+  state.ttsLetter = letter;
+  listenLabel(text);
+}
+function speakBrowser(text) {
+  try {
+    if (!('speechSynthesis' in window)) return false;
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; u.rate = 0.88; u.pitch = 1.02;
+    const voices = window.speechSynthesis.getVoices();
+    const v = voices.find(x => /Xiaoxiao|Xiaoyi|Natural|Chinese/i.test(x.name) && /zh/i.test(x.lang)) || voices.find(x => /zh/i.test(x.lang));
+    if (v) u.voice = v;
+    const b = $('#listenBtn');
+    if (b) { b.disabled = true; b.textContent = '正在朗读…'; }
+    u.onend = () => { if (b) { b.disabled = false; b.textContent = '再听一遍'; } };
+    u.onerror = () => { if (b) { b.disabled = false; b.textContent = '听这封信'; } };
+    window.speechSynthesis.speak(u);
+    return true;
+  } catch (e) { return false; }
+}
+async function speakLetter() {
+  const letter = state.ttsLetter;
+  if (!letter || !Array.isArray(letter.lines)) return;
+  const btn = $('#listenBtn');
+  if (state.ttsAudio && state.ttsKey === state.ttsLetterKey) {
+    try { await state.ttsAudio.play(); if (btn) btn.textContent = '正在朗读…'; return; } catch (e) {}
+  }
+  if (state.ttsBusy) return;
+  const text = letter.lines.map(l => String(l.text || '')).filter(Boolean).join('\n').slice(0, 700);
+  if (!text) return;
+  const key = String(letter.letter_id || '') + '|' + text;
+  state.ttsBusy = true; state.ttsLetterKey = key;
+  if (btn) { btn.disabled = true; btn.textContent = '雪正在取声…'; }
+  try {
+    let blob = null, lastError = null;
+    for (const url of TTS_ENDPOINTS) {
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 100000);
+      try {
+        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }), signal: ctrl.signal });
+        if (!r.ok) throw new Error('voice ' + r.status);
+        blob = await r.blob();
+        window.clearTimeout(timer);
+        if (blob && blob.size > 1000) break;
+        blob = null;
+      } catch (e) { lastError = e; window.clearTimeout(timer); }
+    }
+    if (!blob) {
+      if (btn) btn.disabled = false;
+      if (speakBrowser(text)) { showToast('本机声音暂时不在，先用浏览器声音读。', 2800); return; }
+      throw lastError || new Error('no voice');
+    }
+    if (state.ttsUrl) { try { URL.revokeObjectURL(state.ttsUrl); } catch (e) {} }
+    state.ttsUrl = URL.createObjectURL(blob);
+    state.ttsAudio = new Audio(state.ttsUrl);
+    state.ttsAudio.preload = 'auto';
+    state.ttsKey = key;
+    state.ttsAudio.onended = () => { if (btn) { btn.disabled = false; btn.textContent = '再听一遍'; } };
+    state.ttsAudio.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '听这封信'; } showToast('这段声音没放出来，再试一次。', 2400); };
+    if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; }
+    try { await state.ttsAudio.play(); }
+    catch (e) { if (btn) { btn.disabled = false; btn.textContent = '点此播放'; } showToast('点一下按钮，让雪读出来。', 2200); }
+  } catch (e) {
+    if (btn) { btn.disabled = false; btn.textContent = '听这封信'; }
+    showToast('这次没取到声音，稍后再试。', 2600);
+  } finally { state.ttsBusy = false; }
+}
+
 function updateUI() {
   const active = state.data && state.data.active;
   const lines = active && Array.isArray(active.lines) ? active.lines : [];
   const myLine = lines.find(l => l.mine);
   const input = $('#lineInput'), submit = $('#lineSubmit'), seal = $('#sealBtn');
   const title = $('#letterTitle'), count = $('#letterCount'), cd = $('#letterCountdown'), quota = $('#quota');
-  if (title) title.textContent = active ? (active.title || '雪信') : '雪信';
-  if (count) count.textContent = active ? `${lines.length} / ${active.max_lines || MAX_LINES} 句` : '0 / 8 句';
+  if (title) title.textContent = '给 WINTER 的信';
+  if (count) count.textContent = active ? `${active.title || '雪信'} · ${lines.length} / ${active.max_lines || MAX_LINES} 句` : '0 / 8 句';
   if (cd) cd.textContent = countdownText();
   if (input) {
     input.disabled = !active || state.reading || state.busy || !!myLine;
-    input.placeholder = state.reading ? '雪正在读这一封…' : (myLine ? '你已经铺下一段，等后来的人接上。' : (lines.length ? `站在断口，写下第 ${lines.length + 1} 段…` : '桥还空着，写下第一段…'));
+    input.placeholder = state.reading ? '雪正在读这一封…' : (myLine ? '你已经把这句话留在这一封里。等后来的人接上。' : (lines.length ? `写下想对 WINTER 说的第 ${lines.length + 1} 句话…` : '写下想对 WINTER 说的第一句话…'));
   }
   if (submit) submit.disabled = !active || state.reading || state.busy || !!myLine;
-  if (quota) quota.textContent = state.reading ? '雪正在读这一封…' : (myLine ? '这一封，你的句子已写上' : `每封每位来宾一句 · 最多 80 字`);
+  if (quota) quota.textContent = state.reading ? '雪正在读这一封…' : (myLine ? '这一句已经留下，等后来的人接上。' : '她不会看到这封信。但雪国机芯会替我们把它读出来。');
   if (seal) {
     seal.disabled = !active || state.reading || state.busy || !lines.length;
     seal.textContent = lines.length ? `读这一封 · ${lines.length} 句` : '读这一封';
@@ -593,11 +668,14 @@ function beginReading(seal) {
   state.reading = true;
   const token = ++state.readingToken;
   const label = $('#readingLabel'); if (label) label.hidden = false;
+  if (state.ttsAudio) { try { state.ttsAudio.pause(); } catch (e) {} }
+  state.ttsLetter = seal; state.ttsKey = ''; listenLabel('听这封信');
   document.body.classList.add('is-reading');
   stage.onReadingEnd = () => {
     if (token !== state.readingToken) return;
     state.reading = false;
     if (label) label.hidden = true;
+    const lb = $('#listenBtn'); if (lb) { lb.hidden = false; const playing = state.ttsAudio && !state.ttsAudio.paused && !state.ttsAudio.ended; if (!playing) lb.textContent = state.ttsAudio ? '再听一遍' : '听上一封信'; }
     document.body.classList.remove('is-reading');
     stage.particles = []; stage.burst = []; stage.mode = 'idle'; stage.currentLetter = null; stage.readLetter = null; stage.displayKey = '';
     renderTraces();
@@ -625,6 +703,7 @@ function applyState(res) {
     state.lastSealedId = Number(seal.letter_id);
     beginReading(seal);
   }
+  if (!state.reading && seal && state.ttsLetter !== seal) showListenFor(seal, '听上一封信');
   maybeLoadArchive();
   renderTraces();
   updateUI();
@@ -678,12 +757,13 @@ function bindUI() {
   const input = $('#lineInput');
   $('#lineSubmit')?.addEventListener('click', submitLine);
   $('#sealBtn')?.addEventListener('click', sealLetter);
+  $('#listenBtn')?.addEventListener('click', speakLetter);
   input?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitLine(); } });
   $('#traceMap')?.addEventListener('click', (e) => { const b = e.target.closest('.trace__print'); if (b && !b.disabled) printTraceLine(Number(b.dataset.lineId) || 0); });
   $('#soundToggle')?.addEventListener('click', () => {
     ensureAudio();
     state.soundOn = !state.soundOn;
-    if (state.soundOn) showToast('读信时只响和弦，不朗读。');
+    if (state.soundOn) showToast('和声已开；朗读用上面的“听这封信”。');
     updateSoundButton();
   });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadState(); });

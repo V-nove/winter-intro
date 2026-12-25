@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#02070c">
   <meta name="description" content="雪信：所有人共用一封正在长出来的信。用落雪、冷光和一段和弦，把它读给雪国。">
-  <title>雪信 · WINTERLAND</title>
+  <title>雪信 · 给 WINTER 的信</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="letter.css?v=3">
+  <link rel="stylesheet" href="letter.css?v=4">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -22,7 +22,7 @@
       <span class="brand__name">WINTERLAND</span><i>雪信</i>
     </a>
     <div class="meta">
-      <span id="letterTitle">第 1 封雪信</span>
+      <span id="letterTitle">给 WINTER 的信</span>
       <span id="letterCount">0 / 8 句</span>
       <span id="letterCountdown"></span>
     </div>
@@ -30,6 +30,7 @@
   </header>
 
   <div class="readingLabel" id="readingLabel" hidden>正在读信</div>
+  <button class="listenBtn" id="listenBtn" type="button" hidden>听这封信</button>
 
   <footer class="composer" id="composer">
     <div class="composer__row">
@@ -37,7 +38,7 @@
       <button id="lineSubmit" type="button">写进雪信</button>
     </div>
     <div class="composer__meta">
-      <span id="quota">每封每位来宾一句</span>
+      <span id="quota">她不会看到这封信。但雪国机芯会替我们把它读出来。</span>
       <span class="composer__spacer"></span>
       <button id="sealBtn" type="button">读这一封</button>
       <a class="composer__back" href="../engine/">守夜灯 →</a>
@@ -45,6 +46,6 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="letter.js?v=3"></script>
+  <script type="module" src="letter.js?v=4"></script>
 </body>
 </html>

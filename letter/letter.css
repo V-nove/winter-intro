@@ -32,7 +32,7 @@ body { font-family: var(--serif); -webkit-font-smoothing: antialiased; }
 .soundBtn { appearance: none; border: 1px solid var(--line); background: rgba(4, 14, 21, .5); color: #b8d4dc; border-radius: 2px; width: 28px; height: 28px; font-family: var(--mono); font-size: 11px; cursor: pointer; }
 .soundBtn:hover, .soundBtn.is-on { border-color: rgba(232, 189, 131, .72); color: var(--amber); background: rgba(43, 30, 19, .5); }
 
-.readingLabel { position: fixed; z-index: 4; top: 12.5%; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 8px; letter-spacing: .32em; color: rgba(232, 189, 131, .75); pointer-events: none; }
+.readingLabel { position: fixed; z-index: 4; top: 8.8%; left: 50%; transform: translateX(-50%); font-family: var(--mono); font-size: 8px; letter-spacing: .32em; color: rgba(232, 189, 131, .75); pointer-events: none; }
 .readingLabel[hidden] { display: none !important; }
 
 .composer { position: fixed; z-index: 6; left: 50%; bottom: clamp(18px, 4.2vh, 42px); transform: translateX(-50%); width: min(700px, 88vw); display: flex; flex-direction: column; gap: 9px; pointer-events: none; }
@@ -90,3 +90,8 @@ body.is-reading #pathCanvas, body.is-reading .traceMap, body.is-reading .traceEm
 
 .bridgeGap { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font-family: var(--mono); font-size: 8px; letter-spacing: .14em; color: rgba(232, 189, 131, .78); text-shadow: 0 1px 14px rgba(0,0,0,.65); }
 body.is-reading .bridgeGap { opacity: 0 !important; }
+
+.listenBtn { position: fixed; z-index: 5; top: 11.6%; left: 50%; transform: translateX(-50%); appearance: none; border: 1px solid rgba(232, 189, 131, .55); border-radius: 2px; background: rgba(49, 33, 20, .54); color: #ffe4bf; font-family: var(--mono); font-size: 9px; letter-spacing: .12em; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.listenBtn:hover { border-color: rgba(255, 222, 177, .92); color: #fff7e9; background: rgba(72, 48, 26, .62); }
+.listenBtn:disabled { opacity: .5; cursor: default; }
+.listenBtn[hidden] { display: none !important; }
