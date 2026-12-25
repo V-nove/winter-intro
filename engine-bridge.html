@@ -109,6 +109,11 @@
             const r = await db.rpc('snow_engine_trace_like', { p_trace: Number(p.trace_id) || 0 });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'trace_move') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_trace_move', { p_station: Number(p.station) || 0 });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else if (msg.type === 'letter_get') {
             const r = await db.rpc('snow_engine_letter_get', {});
             if (r && r.error) throw r.error;

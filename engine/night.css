@@ -21,3 +21,13 @@
   .nightComposer__hint { width: 100%; text-align: center; order: 2; max-width: none; }
   .nightComposer__row { gap: 7px; }
 }
+
+.nightStepBtn { appearance: none; height: 42px; padding: 0 16px; border: 1px solid rgba(137, 190, 204, .32); border-radius: 2px; background: rgba(4, 15, 22, .6); color: #c5e3eb; font-family: var(--mono); font-size: 10px; letter-spacing: .04em; cursor: pointer; }
+.nightStepBtn:hover { border-color: rgba(195, 232, 244, .72); color: #fff; }
+.nightStepBtn:disabled { opacity: .32; cursor: default; }
+.walkerTag { position: fixed; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; font-family: var(--mono); font-size: 8px; letter-spacing: .12em; color: rgba(255, 224, 180, .88); text-shadow: 0 0 12px rgba(0,0,0,.8); }
+.walkerTag::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 5px; border-radius: 50%; background: #ffe4b5; box-shadow: 0 0 12px rgba(255, 210, 150, .8); vertical-align: 1px; }
+@media (max-width: 760px) {
+  .nightComposer__hint { order: 3; }
+  .nightStepBtn, .nightLightBtn { flex: 1; padding: 0 8px; }
+}

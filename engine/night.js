@@ -5,7 +5,7 @@ const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
 const HUE_DOT = ['#ffc98a', '#9bd4f2', '#ffa7c0'];
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const state = { data: null, loading: false, busy: false, lastLoad: 0 };
+const state = { data: null, loading: false, busy: false, lastLoad: 0, walkStation: 0, placed: false, placedStation: 0 };
 
 window.addEventListener('message', (event) => {
   if (!backend.frame || event.source !== backend.frame.contentWindow) return;
@@ -66,7 +66,7 @@ function letterTime(ms) {
 class SnowPathStage {
   constructor(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
-    this.W = 0; this.H = 0; this.dpr = 1; this.markers = []; this.last = 0; this.snow = [];
+    this.W = 0; this.H = 0; this.dpr = 1; this.markers = []; this.last = 0; this.snow = []; this.walkerT = 0.30;
     for (let i = 0; i < 110; i++) this.snow.push({ x: Math.random(), y: Math.random(), v: 0.008 + Math.random() * 0.022, s: 0.8 + Math.random() * 1.8, a: 0.10 + Math.random() * 0.24, ph: Math.random() * 6.28 });
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -92,6 +92,7 @@ class SnowPathStage {
     return { x, y, angle: Math.atan2(dy, dx) };
   }
   setMarkers(ts) { this.markers = ts || []; }
+  setWalker(t) { this.walkerT = t; }
   frame(now) {
     requestAnimationFrame(this.frame);
     const dt = Math.min(0.05, Math.max(0.001, (now - (this.last || now)) / 1000)); this.last = now;
@@ -147,6 +148,19 @@ class SnowPathStage {
       ctx.strokeStyle = 'rgba(210, 184, 145, .34)'; ctx.lineWidth = 1.2;
       ctx.beginPath(); ctx.moveTo(p.x, p.y + 3); ctx.lineTo(p.x, p.y + 24); ctx.stroke();
     }
+    // your own small lantern on the road
+    {
+      const wp = this.point(this.walkerT);
+      const pulse = 0.8 + 0.2 * Math.sin(now * 0.0016);
+      const R = 38 * pulse;
+      const g = ctx.createRadialGradient(wp.x, wp.y, 0, wp.x, wp.y, R);
+      g.addColorStop(0, 'rgba(255, 239, 205, .34)');
+      g.addColorStop(0.3, 'rgba(255, 202, 130, .14)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(wp.x - R, wp.y - R, R * 2, R * 2);
+      ctx.fillStyle = 'rgba(255, 238, 208, .92)';
+      ctx.beginPath(); ctx.arc(wp.x, wp.y, 3.6, 0, Math.PI * 2); ctx.fill();
+    }
     for (const f of this.snow) {
       ctx.fillStyle = `rgba(206, 232, 240, ${f.a * (0.65 + 0.35 * Math.sin(now * 0.0006 + f.ph))})`;
       ctx.fillRect(f.x * W, f.y * H, f.s, f.s);
@@ -163,17 +177,51 @@ try {
   if (bgScene && typeof bgScene.setLamps === 'function') bgScene.setLamps([], null);
 } catch (e) { console.warn('snow night background', e); }
 
-function traceItems() {
+function allTraces() {
   const traces = state.data && Array.isArray(state.data.traces) ? state.data.traces : [];
-  return traces.slice(0, 4);
+  return traces.slice(0, 8).map(t => ({ ...t, station: Math.max(0, Math.min(7, Number(t.station) || 0)) }));
+}
+function visibleTraces() {
+  const all = allTraces();
+  const sorted = all.slice().sort((a, b) => (Number(b.mine) - Number(a.mine)) || (a.station - b.station) || ((Number(b.likes) || 0) - (Number(a.likes) || 0)));
+  const picks = new Map();
+  for (const t of sorted) {
+    if (picks.size >= 4) break;
+    if (!picks.has(t.station)) picks.set(t.station, t);
+  }
+  return Array.from(picks.values()).sort((a, b) => a.station - b.station);
+}
+function stationT(s) { return 0.30 + (Math.max(0, Math.min(7, Number(s) || 0)) / 7) * 0.44; }
+function hasOwnTrace() { return allTraces().some(t => t.mine); }
+function refreshWalkUI() {
+  const step = $('#stepBtn'), light = $('#lightBtn'), tag = $('#walkerTag'), hint = $('#quota'), meta = $('#letterCount'), cd = $('#letterCountdown'), bottom = $('#nightCount');
+  const total = Number(state.data && state.data.total) || 0;
+  if (step) { step.disabled = state.walkStation >= 7 || state.busy; step.textContent = state.walkStation >= 7 ? '已到机芯前' : '往前走 →'; }
+  if (light) {
+    light.disabled = state.busy || state.placed;
+    light.textContent = state.placed ? `灯留在第 ${state.placedStation + 1} 站` : (hasOwnTrace() ? '把灯移到这里' : '把灯留在这里');
+  }
+  if (hint) hint.textContent = state.placed ? '你的灯已经留在这一站。继续往前走，或者在这里停一会儿。' : '你带着一盏灯。走到想照亮的地方，把它留下；下一个人会看见。';
+  if (meta) meta.textContent = `雪路 · ${total} 盏灯`;
+  if (cd) cd.textContent = `你在第 ${state.walkStation + 1} / 8 站`;
+  if (bottom) {
+    const shown = visibleTraces().length;
+    bottom.textContent = total ? `这条路上有 ${total} 盏灯。你看见的是 ${shown} 处光。` : '雪路上还没有灯。往前走，在某个地方把灯留下。';
+  }
+  if (tag) {
+    const p = pathStage.point(stationT(state.walkStation));
+    tag.style.left = p.x + 'px'; tag.style.top = p.y + 'px'; tag.style.display = 'block';
+  }
+  pathStage.setWalker(stationT(state.walkStation));
 }
 function layoutTraces() {
   const box = $('#traceMap'); if (!box) return;
   const els = Array.from(box.querySelectorAll('.trace')).filter(el => !el.classList.contains('traceEmpty'));
-  const n = els.length, ts = [];
+  const all = allTraces();
+  pathStage.setMarkers(Array.from(new Set(all.map(t => stationT(t.station)))));
   els.forEach((el, i) => {
-    const t = n === 1 ? 0.44 : 0.24 + (i / (n - 1)) * 0.50;
-    ts.push(t);
+    const station = Math.max(0, Math.min(7, Number(el.dataset.station) || 0));
+    const t = stationT(station);
     const p = pathStage.point(t);
     const side = i % 2 === 0 ? -1 : 1;
     const off = Math.min(165, pathStage.W * 0.115) * side;
@@ -181,38 +229,32 @@ function layoutTraces() {
     el.style.top = p.y + 'px';
     el.style.textAlign = off < 0 ? 'right' : 'left';
   });
-  pathStage.setMarkers(ts);
+  refreshWalkUI();
 }
 function renderTraces() {
-  const box = $('#traceMap'), meta = $('#letterCount'), bottom = $('#nightCount'), cd = $('#letterCountdown'), btn = $('#lightBtn');
-  if (!box) return;
+  const box = $('#traceMap'); if (!box) return;
   box.textContent = '';
-  const items = traceItems();
-  const total = Number(state.data && state.data.total) || 0;
-  if (meta) meta.textContent = `雪路 · ${total} 盏灯`;
-  if (cd) cd.textContent = state.data ? `路径强度 ${Number(state.data.strength) || 0}` : '';
-  if (bottom) bottom.textContent = total ? `这条路上已经有 ${total} 盏灯。你看到的是最近被记住的 ${items.length} 盏。` : '雪路上还没有灯。点亮第一盏。';
-  if (btn) btn.textContent = items.some(t => t.mine) ? '再添一盏灯' : '点亮我的灯';
+  const items = visibleTraces();
+  if (box.previousElementSibling === null) { /* no-op */ }
   if (!items.length) {
     const e = document.createElement('div'); e.className = 'trace traceEmpty';
-    e.textContent = '雪地上还没有灯。点亮一盏，让它在后来人的雪路上亮着。';
+    e.textContent = '雪地上还没有灯。往前走，在某个地方把灯留下。';
     box.appendChild(e);
   } else {
     items.forEach((trace) => {
       const el = document.createElement('div');
       el.className = 'trace trace--lamp' + (trace.mine ? ' is-own' : '');
+      el.dataset.station = String(trace.station);
       const text = document.createElement('div'); text.className = 'trace__text';
-      const dot = document.createElement('span'); dot.className = 'lampDot'; dot.style.color = HUE_DOT[Math.max(0, Math.min(2, Number(trace.hue) || 0))]; dot.style.background = HUE_DOT[Math.max(0, Math.min(2, Number(trace.hue) || 0))];
+      const dot = document.createElement('span'); dot.className = 'lampDot'; const color = HUE_DOT[Math.max(0, Math.min(2, Number(trace.hue) || 0))]; dot.style.color = color; dot.style.background = color;
       const name = document.createElement('span'); name.textContent = trace.name || '雪客';
       text.append(dot, name);
       const foot = document.createElement('div'); foot.className = 'trace__foot';
-      const by = document.createElement('span');
-      const n = Number(trace.likes) || 0;
-      by.textContent = trace.mine ? '这是你的灯' : `最近 · ${letterTime(trace.last_seen_at)}`;
+      const by = document.createElement('span'); by.textContent = trace.mine ? '这是你的灯' : `第 ${trace.station + 1} 站 · 雪印 ${Number(trace.likes) || 0}`;
       foot.appendChild(by);
       if (!trace.mine) {
         const b = document.createElement('button'); b.type = 'button'; b.className = 'trace__print'; b.dataset.traceId = String(trace.trace_id || '');
-        b.textContent = `雪印 ${n}`; foot.appendChild(b);
+        b.textContent = `雪印 ${Number(trace.likes) || 0}`; foot.appendChild(b);
       }
       el.append(text, foot); box.appendChild(el);
     });
@@ -223,6 +265,7 @@ function applyTraces(res) {
   if (!res || typeof res !== 'object') return;
   state.data = res;
   renderTraces();
+  refreshWalkUI();
 }
 async function loadTraces() {
   if (state.loading) return;
@@ -238,16 +281,25 @@ async function loadTraces() {
     }
   } finally { state.loading = false; }
 }
-async function lightMyLamp() {
-  if (state.busy) return;
-  state.busy = true; const btn = $('#lightBtn'); if (btn) btn.disabled = true;
+async function placeLamp() {
+  if (state.busy || state.placed) return;
+  state.busy = true; refreshWalkUI();
   try {
     await call('light', { rule: null, hue: null });
-    showToast('你的灯留在雪路上了。', 2400);
+    await call('trace_move', { station: state.walkStation });
+    state.placed = true; state.placedStation = state.walkStation;
+    showToast(`你的灯留在第 ${state.walkStation + 1} 站了。`, 2600);
     try { if (bgScene) { bgScene.playDirection('snow'); bgScene.playDirection('brighten'); } } catch (e) {}
-    window.setTimeout(loadTraces, 450);
-  } catch (e) { showToast('灯没有点上，再试一次。', 2400); }
-  finally { state.busy = false; if (btn) btn.disabled = false; }
+    await loadTraces();
+  } catch (e) { showToast('灯没有点亮，再试一次。', 2500); }
+  finally { state.busy = false; refreshWalkUI(); }
+}
+function stepForward() {
+  if (state.busy || state.walkStation >= 7) return;
+  state.walkStation += 1;
+  const at = allTraces().find(t => t.station === state.walkStation);
+  if (at) showToast(`第 ${state.walkStation + 1} 站有 ${at.name} 留下的灯。`, 2000);
+  refreshWalkUI(); layoutTraces();
 }
 async function printTrace(traceId) {
   if (!traceId || state.busy) return;
@@ -263,13 +315,16 @@ async function printTrace(traceId) {
 }
 
 function bind() {
-  $('#lightBtn')?.addEventListener('click', lightMyLamp);
+  $('#lightBtn')?.addEventListener('click', placeLamp);
+  $('#stepBtn')?.addEventListener('click', stepForward);
+  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepForward(); } });
   $('#traceMap')?.addEventListener('click', (e) => { const b = e.target.closest('.trace__print'); if (b && !b.disabled) printTrace(Number(b.dataset.traceId) || 0); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadTraces(); });
 }
 async function boot() {
   bind();
   renderTraces();
+  refreshWalkUI();
   const ok = await initBridge().catch(() => false);
   if (!ok) { renderTraces(); showToast('雪路暂时没有接通，等一会儿再试。', 3200); return; }
   await loadTraces();

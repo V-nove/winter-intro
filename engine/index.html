@@ -8,13 +8,14 @@
   <title>守夜灯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../letter/letter.css?v=2">
-  <link rel="stylesheet" href="night.css?v=1">
+  <link rel="stylesheet" href="night.css?v=2">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
   <div class="atmosphere" aria-hidden="true"></div>
   <canvas id="pathCanvas" aria-hidden="true"></canvas>
   <div class="traceMap" id="traceMap"></div>
+  <div class="walkerTag" id="walkerTag">你</div>
 
   <header class="top">
     <a class="brand" href="../" aria-label="回到 WINTERLAND">
@@ -34,8 +35,9 @@
 
   <footer class="composer nightComposer" id="composer">
     <div class="nightComposer__row">
-      <button id="lightBtn" class="nightLightBtn" type="button">点亮我的灯</button>
-      <span class="nightComposer__hint" id="quota">每个人只留下自己的灯；你可以再点一次，让它在雪里更亮。</span>
+      <button id="stepBtn" class="nightStepBtn" type="button">往前走 →</button>
+      <button id="lightBtn" class="nightLightBtn" type="button">把灯留在这里</button>
+      <span class="nightComposer__hint" id="quota">你带着一盏灯。走到想照亮的地方，把它留下；下一个人会看见。</span>
     </div>
     <div class="composer__meta">
       <span id="nightCount">雪路上还没有灯</span>
@@ -46,6 +48,6 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="night.js?v=1"></script>
+  <script type="module" src="night.js?v=2"></script>
 </body>
 </html>
