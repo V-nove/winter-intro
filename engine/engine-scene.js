@@ -49,6 +49,32 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   scene.fog = new THREE.FogExp2(0x04111b, 0.012);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 240);
   const glowTex = makeGlowTexture();
+  // ---------- studio environment for real metal reflections ----------
+  const envCanvas = document.createElement('canvas'); envCanvas.width = 1024; envCanvas.height = 512;
+  {
+    const g = envCanvas.getContext('2d');
+    const bg = g.createLinearGradient(0, 0, 0, 512);
+    bg.addColorStop(0, '#3a6078'); bg.addColorStop(0.42, '#102b3c'); bg.addColorStop(1, '#02070c');
+    g.fillStyle = bg; g.fillRect(0, 0, 1024, 512);
+    const warm = g.createRadialGradient(220, 160, 0, 220, 160, 260);
+    warm.addColorStop(0, 'rgba(255,221,180,.88)'); warm.addColorStop(.34, 'rgba(205,220,230,.28)'); warm.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = warm; g.fillRect(0, 0, 512, 512);
+    const cool = g.createRadialGradient(790, 240, 0, 790, 240, 310);
+    cool.addColorStop(0, 'rgba(130,220,255,.62)'); cool.addColorStop(.4, 'rgba(78,155,190,.2)'); cool.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = cool; g.fillRect(512, 0, 512, 512);
+    g.fillStyle = 'rgba(215,240,255,.26)'; g.fillRect(0, 88, 1024, 22);
+    g.fillStyle = 'rgba(255,220,175,.16)'; g.fillRect(0, 300, 1024, 10);
+  }
+  const envTex = new THREE.CanvasTexture(envCanvas);
+  envTex.mapping = THREE.EquirectangularReflectionMapping; envTex.colorSpace = THREE.SRGBColorSpace;
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envRT = pmrem.fromEquirectangular(envTex);
+  scene.environment = envRT.texture;
+  envTex.dispose(); pmrem.dispose();
+  const keyLight = new THREE.DirectionalLight(0xbfe7ff, 2.1); keyLight.position.set(-5, 9, 10); scene.add(keyLight);
+  const fillLight = new THREE.DirectionalLight(0x3f7d9f, 0.85); fillLight.position.set(7, -3, 6); scene.add(fillLight);
+  const warmLight = new THREE.PointLight(0xffd2a0, 26, 24, 2); warmLight.position.set(0, CENTER_Y, 4.6); scene.add(warmLight);
+
 
   const root = new THREE.Group();
   scene.add(root);
@@ -197,94 +223,151 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     hub.add(hr); hr.userData.sp = 0.24 - i * 0.07; ringMeshes.push(hr);
   }
 
-  // ---------- precision instrument: gear train, graduated dial, needles ----------
-  const instrument = new THREE.Group();
-  instrument.position.z = -0.2;
-  machine.add(instrument);
-  const instrumentState = {
-    needles: [-135, -135, -135],
-    targets: [-135, -135, -135],
-    telemetry: { lamps: 5, laws: 8, signals: 1, people: 0 }
-  };
-  function makeInstrumentGear(radius, teeth, color, opacity, toothW, toothH) {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, blending: THREE.AdditiveBlending, depthWrite: false });
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, Math.max(0.012, radius * 0.013), 4, 96), mat);
-    g.add(ring);
-    const inner = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.46, Math.max(0.008, radius * 0.008), 4, 64), mat);
-    g.add(inner);
-    for (let i = 0; i < 6; i++) {
-      const a = i * TAU / 6 + 0.2;
-      addCylinderBetween(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * radius * 0.93, Math.sin(a) * radius * 0.93, 0), Math.max(0.008, radius * 0.009), mat, g);
+  // ---------- horological movement: skeleton watch heart ----------
+  const movement = new THREE.Group();
+  movement.position.z = 0.34;
+  machine.add(movement);
+  hub.visible = false;
+
+  function makeDialTexture() {
+    const c = document.createElement('canvas'); c.width = c.height = 1024;
+    const g = c.getContext('2d'); const cx = 512, cy = 512;
+    const bg = g.createRadialGradient(cx, cy, 20, cx, cy, 512);
+    bg.addColorStop(0, '#16384b'); bg.addColorStop(.42, '#0a2130'); bg.addColorStop(.82, '#04121d'); bg.addColorStop(1, '#02090f');
+    g.fillStyle = bg; g.beginPath(); g.arc(cx, cy, 512, 0, TAU); g.fill();
+    for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(120,196,226,${0.035 + i * 0.001})`; g.lineWidth = 1; g.beginPath(); g.arc(cx, cy, 96 + i * 14, 0, TAU); g.stroke(); }
+    for (let i = 0; i < 144; i++) { const a = i / 144 * TAU; g.strokeStyle = 'rgba(130,200,225,.036)'; g.beginPath(); g.moveTo(cx + Math.cos(a) * 160, cy + Math.sin(a) * 160); g.lineTo(cx + Math.cos(a) * 445, cy + Math.sin(a) * 445); g.stroke(); }
+    for (const rad of [494, 502, 509]) { g.strokeStyle = 'rgba(154,205,224,.35)'; g.lineWidth = 1.4; g.beginPath(); g.arc(cx, cy, rad, 0, TAU); g.stroke(); }
+    for (let i = 0; i < 120; i++) {
+      const a = i / 120 * TAU, major = i % 10 === 0, r1 = major ? 466 : 480, r2 = 503;
+      g.strokeStyle = major ? 'rgba(244,220,183,.8)' : 'rgba(158,216,238,.42)';
+      g.lineWidth = major ? 2.4 : 1.1;
+      g.beginPath(); g.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); g.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2); g.stroke();
     }
-    const toothMat = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: Math.min(0.7, opacity * 1.25), blending: THREE.AdditiveBlending, depthWrite: false });
-    const toothGeo = new THREE.BoxGeometry(toothW, toothH, 0.012);
-    const inst = new THREE.InstancedMesh(toothGeo, toothMat, teeth);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    const arcs = [{ r: 445, c: 'rgba(255,208,143,.58)' }, { r: 425, c: 'rgba(143,212,242,.5)' }, { r: 405, c: 'rgba(255,169,196,.45)' }];
+    for (const a of arcs) { g.strokeStyle = a.c; g.lineWidth = 1.6; g.beginPath(); g.arc(cx, cy, a.r, Math.PI * 0.75, Math.PI * 2.25); g.stroke(); }
+    g.textAlign = 'center'; g.fillStyle = 'rgba(205,229,240,.52)';
+    g.font = '600 18px Georgia, serif'; g.fillText('W I N T E R L A N D', cx, 84);
+    g.font = '500 14px Georgia, serif'; g.fillText('S N O W   E N G I N E   ·   0 1 0 1', cx, 966);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    return tex;
+  }
+  const dialTex = makeDialTexture();
+  const dialPlate = new THREE.Mesh(new THREE.CircleGeometry(3.15, 160), new THREE.MeshBasicMaterial({ map: dialTex }));
+  movement.add(dialPlate);
+
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0xb6c5cf, metalness: 0.96, roughness: 0.2, envMapIntensity: 1.22 });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xc7a165, metalness: 0.94, roughness: 0.27, envMapIntensity: 1.25 });
+  const darkMetal = new THREE.MeshStandardMaterial({ color: 0x1d2f3d, metalness: 0.86, roughness: 0.4, envMapIntensity: 1.0 });
+  const bluedMat = new THREE.MeshStandardMaterial({ color: 0x3b70ad, metalness: 0.9, roughness: 0.2, envMapIntensity: 1.2 });
+  const rubyMat = new THREE.MeshStandardMaterial({ color: 0xff3e70, emissive: 0x8c1238, emissiveIntensity: 0.6, metalness: 0.25, roughness: 0.16, envMapIntensity: 0.9 });
+  const goldHandMat = new THREE.MeshStandardMaterial({ color: 0xe8bd7e, metalness: 0.95, roughness: 0.2, envMapIntensity: 1.3 });
+
+  function gearGeometry(teeth, rPitch, thickness) {
+    const toothH = Math.max(0.055, Math.min(0.17, rPitch * 0.16));
+    const rRoot = rPitch - toothH * 0.5, rTip = rPitch + toothH * 0.5;
+    const step = TAU / teeth;
+    const shape = new THREE.Shape();
     for (let i = 0; i < teeth; i++) {
-      const a = i / teeth * TAU;
-      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
-      pos.set(Math.cos(a) * (radius + 0.01), Math.sin(a) * (radius + 0.01), 0);
-      m4.compose(pos, q, sc); inst.setMatrixAt(i, m4);
-    }
-    inst.instanceMatrix.needsUpdate = true; g.add(inst);
-    return g;
-  }
-  const mainGear = makeInstrumentGear(2.05, 48, 0x7fc8e5, 0.2, 0.10, 0.30);
-  mainGear.position.z = -0.28; instrument.add(mainGear);
-  const pinionDefs = [{ ang: Math.PI / 6, color: 0xe0b27e }, { ang: Math.PI * 5 / 6, color: 0xe0b27e }, { ang: Math.PI * 3 / 2, color: 0xe0b27e }];
-  const pinions = [];
-  for (const d of pinionDefs) {
-    const p = makeInstrumentGear(0.62, 16, d.color, 0.2, 0.075, 0.18);
-    p.position.set(Math.cos(d.ang) * 2.67, Math.sin(d.ang) * 2.67, -0.22);
-    p.userData.offset = d.ang + Math.PI; instrument.add(p); pinions.push(p);
-  }
-  const dial = new THREE.Group(); dial.position.z = 0.34; instrument.add(dial);
-  const tickMatMinor = new THREE.MeshBasicMaterial({ color: 0x8dd4ec, transparent: true, opacity: 0.32, blending: THREE.AdditiveBlending, depthWrite: false });
-  const tickMatMajor = new THREE.MeshBasicMaterial({ color: 0xffd6a2, transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false });
-  {
-    const minor = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.11, 0.012), tickMatMinor, 72);
-    const major = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 0.26, 0.014), tickMatMajor, 12);
-    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
-    for (let i = 0; i < 72; i++) {
-      const a = i / 72 * TAU;
-      q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
-      pos.set(Math.cos(a) * 6.15, Math.sin(a) * 6.15, 0); m4.compose(pos, q, sc); minor.setMatrixAt(i, m4);
-      if (i % 6 === 0) {
-        const j = i / 6;
-        pos.set(Math.cos(a) * 6.17, Math.sin(a) * 6.17, 0); m4.compose(pos, q, sc); major.setMatrixAt(j, m4);
+      const a = i * step;
+      const pts = [[rRoot, a], [rTip, a + step * 0.16], [rTip, a + step * 0.34], [rRoot, a + step * 0.5]];
+      for (let k = 0; k < pts.length; k++) {
+        const x = Math.cos(pts[k][1]) * pts[k][0], y = Math.sin(pts[k][1]) * pts[k][0];
+        if (i === 0 && k === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
       }
     }
-    minor.instanceMatrix.needsUpdate = true; major.instanceMatrix.needsUpdate = true;
-    dial.add(minor, major);
-    for (const rad of [5.94, 6.33]) {
-      const pts = [];
-      for (let i = 0; i <= 180; i++) { const a = i / 180 * TAU; pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, 0)); }
-      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x8fc9e4, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
-      dial.add(line);
+    shape.closePath();
+    const hole = new THREE.Path(); hole.absarc(0, 0, Math.min(0.11, rPitch * 0.12), 0, TAU, true); shape.holes.push(hole);
+    if (rPitch > 0.65) {
+      const holeR = rPitch * 0.155, orbit = rPitch * 0.56, n = 5;
+      for (let i = 0; i < n; i++) {
+        const a = i * TAU / n + Math.PI / 6;
+        const hp = new THREE.Path(); hp.absarc(Math.cos(a) * orbit, Math.sin(a) * orbit, holeR, 0, TAU, true); shape.holes.push(hp);
+      }
+    }
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: thickness, bevelEnabled: true, bevelThickness: 0.009, bevelSize: 0.008, bevelSegments: 2, curveSegments: 8 });
+    geo.translate(0, 0, -thickness / 2);
+    return geo;
+  }
+  function makeGear(teeth, rPitch, material, thickness = 0.06) {
+    const g = new THREE.Group();
+    const mesh = new THREE.Mesh(gearGeometry(teeth, rPitch, thickness), material); g.add(mesh);
+    const arbor = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 0.14, 20), steelMat); arbor.rotation.x = Math.PI / 2; g.add(arbor);
+    const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), rubyMat); jewel.position.z = 0.09; g.add(jewel);
+    return g;
+  }
+  const barrel = makeGear(42, 1.302, brassMat, 0.07); barrel.position.set(-1.503, 0.868, 0.06); movement.add(barrel);
+  const centerPinion = makeGear(14, 0.434, steelMat, 0.06); centerPinion.position.set(0, 0, 0.06); movement.add(centerPinion);
+  const centerWheel = makeGear(36, 1.116, brassMat, 0.06); centerWheel.position.set(0, 0, 0.17); movement.add(centerWheel);
+  const thirdPinion = makeGear(14, 0.434, steelMat, 0.06); thirdPinion.position.set(1.342, -0.775, 0.17); movement.add(thirdPinion);
+  const thirdWheel = makeGear(30, 0.93, brassMat, 0.06); thirdWheel.position.set(1.342, -0.775, 0.27); movement.add(thirdWheel);
+  const escapePinion = makeGear(12, 0.372, steelMat, 0.05); escapePinion.position.set(1.993, -1.903, 0.27); movement.add(escapePinion);
+  const escapeWheel = makeGear(15, 0.465, steelMat, 0.045); escapeWheel.position.set(1.993, -1.903, 0.35); movement.add(escapeWheel);
+
+  // mainspring visible in the barrel
+  {
+    const pts = [];
+    for (let i = 0; i <= 120; i++) { const a = i / 120 * 4.7 * Math.PI; const rad = 0.2 + i / 120 * 0.92; pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, 0)); }
+    const spring = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0xffcf91, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false }));
+    spring.position.copy(barrel.position); spring.position.z = 0.11; movement.add(spring);
+  }
+
+  // balance wheel + hairspring
+  const balance = new THREE.Group(); balance.position.set(-1.55, -1.38, 0.33); movement.add(balance);
+  {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.026, 8, 64), steelMat); balance.add(ring);
+    for (let i = 0; i < 3; i++) { const sp = new THREE.Mesh(new THREE.BoxGeometry(1.12, 0.024, 0.022), steelMat); sp.rotation.z = i * TAU / 3; balance.add(sp); }
+    const hubCap = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.07, 16), rubyMat); hubCap.rotation.x = Math.PI / 2; balance.add(hubCap);
+  }
+  {
+    const pts = [];
+    for (let i = 0; i <= 160; i++) { const a = i / 160 * 3.5 * Math.PI; const rad = 0.11 + i / 160 * 0.42; pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, 0)); }
+    const hair = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x8dcbea, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    hair.position.copy(balance.position); hair.position.z = 0.285; movement.add(hair);
+  }
+
+  // bridges and jewel bearings
+  function bridge(x1, y1, x2, y2, width, z) {
+    const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy);
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(len, width, 0.045), darkMetal);
+    bar.position.set((x1 + x2) / 2, (y1 + y2) / 2, z); bar.rotation.z = Math.atan2(dy, dx); movement.add(bar);
+    for (const [x, y] of [[x1, y1], [x2, y2]]) {
+      const cap = new THREE.Mesh(new THREE.CylinderGeometry(width * 0.64, width * 0.64, 0.052, 20), darkMetal); cap.rotation.x = Math.PI / 2; cap.position.set(x, y, z + 0.018); movement.add(cap);
+      const jewel = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8), rubyMat); jewel.position.set(x, y, z + 0.06); movement.add(jewel);
     }
   }
-  const needleDefs = [
-    { len: 5.55, color: 0xffd08f, opacity: 0.64 },
-    { len: 4.80, color: 0x8fd4f2, opacity: 0.58 },
-    { len: 4.10, color: 0xffa9c4, opacity: 0.54 }
-  ];
-  const needles = [];
-  for (const d of needleDefs) {
-    const g = new THREE.Group();
-    const mat = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: d.opacity, blending: THREE.AdditiveBlending, depthWrite: false });
-    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.006, d.len, 5), mat);
-    shaft.rotation.z = -Math.PI / 2; shaft.position.x = d.len / 2; g.add(shaft);
-    const tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: d.color, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
-    tip.position.x = d.len; tip.scale.setScalar(0.34); g.add(tip);
-    g.position.z = 0.42; dial.add(g); needles.push(g);
+  bridge(-2.72, 1.7, -1.503, 0.868, 0.085, 0.39);
+  bridge(2.75, -0.05, 1.342, -0.775, 0.08, 0.39);
+  bridge(2.72, -2.45, 1.993, -1.903, 0.075, 0.4);
+  bridge(-2.48, -2.35, -1.55, -1.38, 0.078, 0.39);
+  const centerCap = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.055, 24), steelMat); centerCap.rotation.x = Math.PI / 2; centerCap.position.z = 0.55; movement.add(centerCap);
+  const centerJewel = new THREE.Mesh(new THREE.SphereGeometry(0.07, 16, 12), rubyMat); centerJewel.position.z = 0.6; movement.add(centerJewel);
+
+  // bezel ring + screws
+  const bezel = new THREE.Mesh(new THREE.TorusGeometry(3.14, 0.035, 8, 160), steelMat); bezel.position.z = 0.02; movement.add(bezel);
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * TAU + Math.PI / 8;
+    const screw = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.035, 20), bluedMat);
+    screw.rotation.x = Math.PI / 2; screw.position.set(Math.cos(a) * 2.97, Math.sin(a) * 2.97, 0.07); movement.add(screw);
+    const slot = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.012, 0.012), darkMetal); slot.position.set(Math.cos(a) * 2.97, Math.sin(a) * 2.97, 0.09); slot.rotation.z = a; movement.add(slot);
   }
+
+  // three hands, read against the printed 270-degree scales
+  function makeHand(length, material, z) {
+    const shape = new THREE.Shape();
+    shape.moveTo(-0.2, -0.045); shape.lineTo(length - 0.18, -0.012); shape.lineTo(length, 0); shape.lineTo(length - 0.18, 0.012); shape.lineTo(-0.2, 0.045); shape.lineTo(-0.1, 0.085); shape.lineTo(-0.1, -0.085); shape.closePath();
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.024, bevelEnabled: true, bevelThickness: 0.005, bevelSize: 0.004, bevelSegments: 2 });
+    geo.translate(0, 0, -0.012);
+    const g = new THREE.Group(); g.position.z = z; g.add(new THREE.Mesh(geo, material)); movement.add(g); return g;
+  }
+  const hands = [makeHand(2.78, goldHandMat, 0.45), makeHand(2.64, bluedMat, 0.49), makeHand(2.52, rubyMat, 0.53)];
+  const movementState = { drive: 0, needles: [157.5, 131.25, 202.5], targets: [157.5, 131.25, 202.5], telemetry: { lamps: 5, laws: 8, signals: 1, people: 0 } };
   function setTelemetry(t) {
     const tt = t || {};
-    const maxes = [20, 24, 12];
     const vals = [Number(tt.lamps) || 0, Number(tt.laws) || 0, Number(tt.signals) || 0];
-    instrumentState.targets = vals.map((v, i) => -135 + Math.min(1, v / maxes[i]) * 270);
-    instrumentState.telemetry = Object.assign({}, instrumentState.telemetry, tt);
+    const maxes = [20, 24, 12];
+    movementState.targets = vals.map((v, i) => 225 - Math.min(1, v / maxes[i]) * 270);
+    movementState.telemetry = Object.assign({}, movementState.telemetry, tt);
   }
   setTelemetry({ lamps: 5, laws: 8, signals: 1 });
 
@@ -548,7 +631,14 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   // ---------- camera / interaction ----------
   let camDist = 24;
   let camDistTarget = 24;
+  let userZoom = 1;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  canvas.addEventListener('wheel', (e) => {
+    if (cinematic) return;
+    e.preventDefault();
+    userZoom = Math.max(0.58, Math.min(1.35, userZoom * (e.deltaY > 0 ? 1.06 : 0.94)));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => { if (!cinematic) userZoom = 1; });
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
@@ -664,6 +754,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     } else {
       dPosX = pointer.x * 0.55; dPosY = 2.9 + pointer.y * 0.35;
     }
+    if (!cinematic) dPosZ *= userZoom;
     const kCam = 1 - Math.exp(-dt * 2.6);
     camPosCur.x += (dPosX - camPosCur.x) * kCam; camPosCur.y += (dPosY - camPosCur.y) * kCam; camPosCur.z += (dPosZ - camPosCur.z) * kCam;
     camLookCur.x += (dLookX - camLookCur.x) * kCam; camLookCur.y += (dLookY - camLookCur.y) * kCam; camLookCur.z += (dLookZ - camLookCur.z) * kCam;
@@ -700,12 +791,20 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
         rg.rotation.y += dt * rg.userData.sp * 0.27;
       }
     }
-    // precision gear train: one drive axle, meshed pinions, analog needles
-    mainGear.rotation.z += dt * (0.22 + boost * 1.35 + pulse * 0.5 + machineState.spin * 0.45);
-    for (let i = 0; i < pinions.length; i++) pinions[i].rotation.z = -mainGear.rotation.z * 3 + pinions[i].userData.offset;
-    for (let i = 0; i < needles.length; i++) {
-      instrumentState.needles[i] += (instrumentState.targets[i] - instrumentState.needles[i]) * Math.min(1, dt * 2.4);
-      needles[i].rotation.z = instrumentState.needles[i] * Math.PI / 180;
+    // skeleton movement: exact gear-train ratios, balance, hands
+    movementState.drive += dt * (0.28 + boost * 1.15 + pulse * 0.3 + machineState.spin * 0.24);
+    const drive = movementState.drive;
+    barrel.rotation.z = drive;
+    const centerAngle = -drive * (42 / 14) + 0.037;
+    centerPinion.rotation.z = centerAngle; centerWheel.rotation.z = centerAngle;
+    const thirdAngle = -centerAngle * (36 / 14) + 0.037;
+    thirdPinion.rotation.z = thirdAngle; thirdWheel.rotation.z = thirdAngle;
+    const escapeAngle = -thirdAngle * (30 / 12) + 0.131;
+    escapePinion.rotation.z = escapeAngle; escapeWheel.rotation.z = escapeAngle;
+    balance.rotation.z = Math.sin(t * 5.1) * 1.75;
+    for (let i = 0; i < hands.length; i++) {
+      movementState.needles[i] += (movementState.targets[i] - movementState.needles[i]) * Math.min(1, dt * 2.6);
+      hands[i].rotation.z = movementState.needles[i] * Math.PI / 180;
     }
     for (const sp of nodeSprites) {
       sp.scale.setScalar(sp.userData.base * (0.86 + 0.2 * Math.sin(t * 1.5 + sp.userData.phase)));

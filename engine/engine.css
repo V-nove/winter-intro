@@ -379,3 +379,6 @@ button { color: inherit; }
 .gauge__meta b { display: block; font-family: var(--display, Georgia, serif); font-size: 18px; font-weight: 500; color: #f3efe3; }
 .gauge__meta span { display: block; font-size: 8px; letter-spacing: .1em; color: #7d9dad; white-space: nowrap; }
 @media (max-width: 760px) { .gauges { display: none; } }
+
+/* hide secondary DOM gauges during movement pass */
+.gauges { display: none !important; }

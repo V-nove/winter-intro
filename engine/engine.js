@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=6';
+import { createSnowEngineScene } from './engine-scene.js?v=7';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
