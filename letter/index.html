@@ -1,0 +1,48 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02070c">
+  <meta name="description" content="雪信：所有人共用一封正在长出来的信。用落雪、冷光和一段和弦，把它读给雪国。">
+  <title>雪信 · WINTERLAND</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="letter.css?v=1">
+</head>
+<body>
+  <canvas id="bgCanvas" aria-hidden="true"></canvas>
+  <div class="atmosphere" aria-hidden="true"></div>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <header class="top">
+    <a class="brand" href="../engine/" aria-label="回到雪国机芯">
+      <span class="brand__mark" aria-hidden="true">✦</span>
+      <span class="brand__name">WINTERLAND</span><i>雪信</i>
+    </a>
+    <div class="meta">
+      <span id="letterTitle">第 1 封雪信</span>
+      <span id="letterCount">0 / 8 句</span>
+      <span id="letterCountdown"></span>
+    </div>
+    <button id="soundToggle" class="soundBtn" type="button" aria-pressed="false" title="开启或关闭读信和声">声</button>
+  </header>
+
+  <div class="readingLabel" id="readingLabel" hidden>正在读信</div>
+
+  <footer class="composer" id="composer">
+    <div class="composer__row">
+      <input id="lineInput" type="text" maxlength="80" autocomplete="off" spellcheck="false" placeholder="给后来的人，接一句…">
+      <button id="lineSubmit" type="button">写进雪信</button>
+    </div>
+    <div class="composer__meta">
+      <span id="quota">每封每位来宾一句</span>
+      <span class="composer__spacer"></span>
+      <button id="sealBtn" type="button">读这一封</button>
+      <a class="composer__back" href="../engine/">守夜灯 →</a>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="letter.js?v=1"></script>
+</body>
+</html>
