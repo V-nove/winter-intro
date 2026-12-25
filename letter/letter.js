@@ -606,16 +606,21 @@ async function speakLetter() {
   try {
     let blob = null, lastError = null;
     for (const url of TTS_ENDPOINTS) {
-      const ctrl = new AbortController();
-      const timer = window.setTimeout(() => ctrl.abort(), 100000);
-      try {
-        const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ text }), signal: ctrl.signal });
-        if (!r.ok) throw new Error('voice ' + r.status);
-        blob = await r.blob();
-        window.clearTimeout(timer);
-        if (blob && blob.size > 1000) break;
-        blob = null;
-      } catch (e) { lastError = e; window.clearTimeout(timer); }
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const ctrl = new AbortController();
+        const timer = window.setTimeout(() => ctrl.abort(), 100000);
+        try {
+          const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=UTF-8' }, body: JSON.stringify({ text }), signal: ctrl.signal });
+          if (!r.ok) throw new Error('voice ' + r.status);
+          blob = await r.blob();
+          window.clearTimeout(timer);
+          if (blob && blob.size > 1000) break;
+          blob = null;
+        } catch (e) { lastError = e; window.clearTimeout(timer); }
+        if (blob) break;
+        await new Promise(res => window.setTimeout(res, 900 + attempt * 700));
+      }
+      if (blob) break;
     }
     if (!blob) {
       if (btn) btn.disabled = false;
@@ -777,6 +782,7 @@ async function boot() {
     return;
   }
   await loadState();
+  if (location.protocol === 'https:') window.setTimeout(() => { fetch(TTS_TUNNEL.replace('/tts', '/health'), { cache: 'no-store' }).catch(() => {}); }, 900);
   window.setInterval(() => { if (!document.hidden) loadState(); }, 2600);
   window.setInterval(() => { updateUI(); }, 30000);
 }
