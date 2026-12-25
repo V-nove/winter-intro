@@ -588,6 +588,25 @@ function speakBrowser(text) {
     return true;
   } catch (e) { return false; }
 }
+async function requestVoice(text) {
+  let lastError = null;
+  const api = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.ap-shanghai.app.tcloudbase.com/api/wishes';
+  try {
+    const r = await fetch(api, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'tts', text })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.ok) return j;
+    lastError = new Error(j.error || ('voice ' + r.status));
+  } catch (e) { lastError = e; }
+  try {
+    const j = await call('tts', { text });
+    if (j && j.ok) return j;
+  } catch (e) { lastError = e; }
+  throw lastError || new Error('no voice');
+}
+
 async function speakLetter() {
   const letter = state.ttsLetter;
   if (!letter || !Array.isArray(letter.lines)) return;
@@ -605,7 +624,7 @@ async function speakLetter() {
     let result = null, lastError = null;
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const r = await call('tts', { text });
+        const r = await requestVoice(text);
         if (!r || !r.audioBase64) throw new Error('no audio');
         result = r; break;
       } catch (e) { lastError = e; await new Promise(res => window.setTimeout(res, 1200)); }
@@ -777,4 +796,5 @@ async function boot() {
   window.setInterval(() => { if (!document.hidden) loadState(); }, 2600);
   window.setInterval(() => { updateUI(); }, 30000);
 }
+window.__winterLetter = { state, call, requestVoice };
 boot();
