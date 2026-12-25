@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=9';
+import { createSnowEngineScene } from './engine-scene.js?v=10';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -42,6 +42,14 @@ let toastTimer = 0;
 let localId = 'local:me';
 let localName = '雪客·LOCAL';
 let localSeq = 0;
+const MAX_CHAIN_DEPTH = 5;
+const MAX_REACTIONS = 32;
+const ACTION_LABEL = { lean: '偏转', snow: '落雪', brighten: '借光', pulse: '脉冲', gather: '成阵' };
+const logicState = {
+  tick: 0, seq: 0, entries: [], lastDepth: 0,
+  chorusCounts: null, chorusReady: false, dateFired: false,
+  letters: { ready: false, loaded: false, loading: false, seen: new Map(), count: 0, lastMessage: '' }
+};
 const SCORE_MAX = 6;
 const DEFAULT_STUDIO_ACTS = [
   { text: '雪国在等你。', camera: 'wide', action: 'none', gate: 'time', duration: 4 },
@@ -326,6 +334,7 @@ async function rpcCall(type, payload = {}) {
   else if (type === 'score_save') res = await backend.db.rpc('snow_score_save', { p_title: payload.title || '', p_acts: payload.acts || [] });
   else if (type === 'score_get') res = await backend.db.rpc('snow_score_get', { p_score_id: payload.score_id });
   else if (type === 'score_list') res = await backend.db.rpc('snow_score_list', {});
+  else if (type === 'main_lamps') res = await backend.db.from('winter_lamps_public').select('*').limit(300);
   else throw new Error('unknown op');
   if (res && res.error) throw res.error;
   return res ? res.data : null;
@@ -430,46 +439,214 @@ function reactionsFor(target) {
   if (!world) return [];
   const out = [];
   let pulseAdded = false, gatherAdded = false;
-  const MAX = 18;
-  const addReaction = (owner, r, targetLamp) => {
-    if (out.length >= MAX) return false;
+  const addReaction = (owner, r, targetLamp, depth, ruleIndex) => {
+    if (out.length >= MAX_REACTIONS) return false;
     if (r.action === 'pulse') { if (pulseAdded) return false; pulseAdded = true; }
     if (r.action === 'gather') { if (gatherAdded) return false; gatherAdded = true; }
     out.push({
       sourceId: owner.lamp_id, targetId: targetLamp.lamp_id, action: r.action,
-      sourceName: owner.name, sourceMine: !!owner.mine, targetName: targetLamp.name, targetMine: !!targetLamp.mine
+      sourceName: owner.name, sourceMine: !!owner.mine, targetName: targetLamp.name, targetMine: !!targetLamp.mine,
+      depth: depth, ruleIndex: ruleIndex, trigger: r.trigger, cond: r.cond
     });
     return true;
   };
   for (const owner of world.lamps) {
-    for (const r of rulesOf(owner)) {
-      if (r.trigger === 'signal' && ruleMatches(r, owner, target)) addReaction(owner, r, target);
+    const rules = rulesOf(owner);
+    for (let ri = 0; ri < rules.length; ri++) {
+      const r = rules[ri];
+      if (r.trigger === 'signal' && ruleMatches(r, owner, target)) addReaction(owner, r, target, 1, ri);
     }
   }
-  // Chain: a directed response is a gift. The receiver's gift-triggered laws may answer back.
+  // Chain: a directed response is a gift. The receiver's gift-triggered laws answer back.
+  // Bounded depth + edge dedupe: precise, terminating, and every hop keeps its depth/rule index.
   const queue = [];
   const seenGift = new Set();
   for (const rx of out) {
-    if (isDirected(rx.action) && rx.sourceId !== rx.targetId) queue.push({ giverId: rx.sourceId, receiverId: rx.targetId, depth: 1 });
+    if (isDirected(rx.action) && rx.sourceId !== rx.targetId) queue.push({ giverId: rx.sourceId, receiverId: rx.targetId, depth: 2 });
   }
   let guard = 0;
-  while (queue.length && guard++ < 60) {
+  while (queue.length && guard++ < 400) {
     const ev = queue.shift();
-    if (ev.depth > 2) continue;
+    if (ev.depth > MAX_CHAIN_DEPTH) continue;
     const key = `${ev.giverId}>${ev.receiverId}`;
     if (seenGift.has(key)) continue;
     seenGift.add(key);
     const receiver = lampById(ev.receiverId);
     const giver = lampById(ev.giverId);
     if (!receiver || !giver) continue;
-    for (const r of rulesOf(receiver)) {
+    const rules = rulesOf(receiver);
+    for (let ri = 0; ri < rules.length; ri++) {
+      const r = rules[ri];
       if (r.trigger !== 'gift' || !ruleMatches(r, receiver, giver)) continue;
-      const before = out.length;
-      const ok = addReaction(receiver, r, giver);
+      const ok = addReaction(receiver, r, giver, ev.depth, ri);
       if (ok && isDirected(r.action)) queue.push({ giverId: receiver.lamp_id, receiverId: giver.lamp_id, depth: ev.depth + 1 });
     }
   }
   return out;
+}
+
+function ruleActionLabel(action) { return ACTION_LABEL[action] || action; }
+function pulseProgram(prog) {
+  const card = $(`.logicCard[data-prog="${prog}"]`);
+  if (!card) return;
+  card.classList.add('is-firing');
+  window.clearTimeout(card._fireTimer);
+  card._fireTimer = window.setTimeout(() => card.classList.remove('is-firing'), 680);
+}
+function recordLogic(kind, target, reactions, note = '') {
+  const targetName = target && typeof target === 'object' && target.name ? target.name : (typeof target === 'string' ? target : 'MACHINE');
+  const list = Array.isArray(reactions) ? reactions : [];
+  const depth = list.reduce((m, r) => Math.max(m, Number(r.depth) || 1), 0);
+  const lines = [];
+  if (note) lines.push(note);
+  for (const r of list.slice(0, 3)) {
+    const same = r.sourceId === r.targetId;
+    lines.push(`D${r.depth || 1} R${(Number(r.ruleIndex) || 0) + 1} ${r.sourceName || '?'} → ${ruleActionLabel(r.action)} → ${same ? '自身' : (r.targetName || '?')}`);
+  }
+  if (list.length > 3) lines.push(`+${list.length - 3} more reactions`);
+  logicState.entries.unshift({ seq: ++logicState.seq, tick: logicState.tick, kind, target: targetName, depth, lines: lines.slice(0, 4) });
+  if (logicState.entries.length > 4) logicState.entries.length = 4;
+  logicState.lastDepth = depth;
+  updateLogicBus();
+}
+function is0101Day() {
+  const d = String((world && world.day) || todayStr() || '');
+  return d.slice(-5) === '01-01';
+}
+function updateLogicBus() {
+  const tickEl = $('#logicTick');
+  if (tickEl) tickEl.textContent = 'T' + String(logicState.tick).padStart(4, '0');
+  const meta = $('#logicMeta');
+  if (meta) meta.textContent = `CHAIN D${logicState.lastDepth} · ${logicState.entries.length} RUNS · ${world ? (world.today_signals || 0) : 0} SIG`;
+  const trace = $('#logicTrace');
+  if (trace) {
+    trace.textContent = '';
+    if (!logicState.entries.length) {
+      const li = document.createElement('li'); li.className = 'logicTrace__empty'; li.textContent = 'NO EVENTS · 刻一条雪律，或用测试脉冲试演。'; trace.appendChild(li);
+    } else {
+      for (const e of logicState.entries.slice(0, 2)) {
+        const li = document.createElement('li');
+        const head = document.createElement('div'); head.className = 'logicEntry__head';
+        head.textContent = `#${String(e.seq).padStart(3, '0')} ${e.kind} // ${e.target} · D${e.depth}`;
+        li.appendChild(head);
+        for (const line of e.lines) { const d = document.createElement('div'); d.className = 'logicEntry__line'; d.textContent = line; li.appendChild(d); }
+        trace.appendChild(li);
+      }
+    }
+  }
+  const cards = $$('.logicCard');
+  for (const c of cards) {
+    const prog = c.dataset.prog;
+    let on = false;
+    if (prog === 'lamp') on = true;
+    else if (prog === 'letter') { on = !!(logicState.letters.ready && logicState.letters.count > 0); }
+    else if (prog === 'chorus') on = logicState.chorusReady;
+    else if (prog === '0101') on = is0101Day();
+    c.classList.toggle('is-on', on);
+    c.classList.toggle('is-armed', !on);
+  }
+  const letterCard = $('.logicCard[data-prog="letter"]');
+  if (letterCard) letterCard.title = logicState.letters.ready ? `程序 02：已接入 ${logicState.letters.count} 封真实雪信` : '程序 02：等待真实雪信流';
+  const chorusCard = $('.logicCard[data-prog="chorus"]');
+  if (chorusCard) chorusCard.title = `程序 03：同色灯共振 · ${logicState.chorusCounts ? logicState.chorusCounts.join('/') : '—'}`;
+  const dateCard = $('.logicCard[data-prog="0101"]');
+  if (dateCard) dateCard.title = is0101Day() ? '程序 04：0101 时钟阵已触发' : '程序 04：0101 时钟阵待命';
+  const pulseBtn = $('#logicPulseBtn');
+  if (pulseBtn) pulseBtn.disabled = !world || busy;
+}
+function dispatchReactions(target, reactions) {
+  if (!scene || !target) return;
+  const waves = new Map();
+  for (const r of reactions || []) {
+    const d = Math.max(1, Math.min(MAX_CHAIN_DEPTH, Number(r.depth) || 1));
+    if (!waves.has(d)) waves.set(d, []);
+    waves.get(d).push(r);
+  }
+  const depths = Array.from(waves.keys()).sort((a, b) => a - b);
+  if (!depths.length) { try { scene.triggerEvent(target.lamp_id, []); } catch (e) {} return; }
+  try { scene.triggerEvent(target.lamp_id, waves.get(depths[0]), { silent: false }); } catch (e) {}
+  for (let i = 1; i < depths.length; i++) {
+    const d = depths[i], wave = waves.get(d);
+    window.setTimeout(() => { try { scene.triggerEvent(target.lamp_id, wave, { silent: true }); } catch (e) {} }, (d - 1) * 120);
+  }
+}
+function simulatePulse() {
+  if (!world) return;
+  // Local probe: pick the node that currently produces the longest deterministic chain.
+  let target = null, reactions = [], bestScore = -1;
+  for (const lamp of world.lamps) {
+    const rx = reactionsFor(lamp);
+    const depth = rx.reduce((m, r) => Math.max(m, Number(r.depth) || 1), 0);
+    const score = depth * 100 + rx.length;
+    if (score > bestScore) { bestScore = score; target = lamp; reactions = rx; }
+  }
+  if (!target) return;
+  recordLogic('TEST', target, reactions, '本机试演 · 自动选择最长链 · 不写入公共雪国');
+  dispatchReactions(target, reactions);
+  pulseProgram('lamp');
+  if (audio.on) { try { playSignalSound(target, reactions); } catch (e) {} }
+  showToast('测试脉冲：自动选择最长链，只在本机运行。', 2600);
+}
+function runChorusProgram() {
+  if (!world) return;
+  const counts = [0, 0, 0];
+  for (const l of world.lamps || []) counts[clampHue(l.hue)]++;
+  if (!logicState.chorusReady) { logicState.chorusReady = true; logicState.chorusCounts = counts; return; }
+  const prev = logicState.chorusCounts || [0, 0, 0];
+  let fired = -1;
+  for (let i = 0; i < 3; i++) if (counts[i] >= 2 && counts[i] > prev[i]) { fired = i; break; }
+  logicState.chorusCounts = counts;
+  if (fired < 0) return;
+  recordLogic('CHORUS', 'TONE ' + fired, [], `同色共振 · ${counts[fired]} 盏灯 · 程序 03`);
+  pulseProgram('chorus');
+  try { if (scene) scene.playDirection('pulse'); } catch (e) {}
+  if (audio.on) {
+    const base = [261.63, 329.63, 392.0][fired];
+    chime(base, 0, 2.6, 'sine', 0.035); chime(base * 1.5, 0.14, 2.2, 'triangle', 0.022); chime(base * 2, 0.26, 2.0, 'sine', 0.016);
+  }
+}
+function runDateProgram() {
+  if (!world || !is0101Day() || logicState.dateFired) return;
+  logicState.dateFired = true;
+  recordLogic('0101', 'DATE 01-01', [], '时钟阵触发 · 程序 04');
+  pulseProgram('0101');
+  try { if (scene) scene.playDirection('gather'); } catch (e) {}
+  if (audio.on) { chime(130.81, 0, 4.2, 'sine', 0.04); chime(196, 0.3, 3.4, 'sine', 0.03); }
+}
+function onLetter(lamp) {
+  const msg = String((lamp && lamp.message) || '').trim().slice(0, 40);
+  if (!msg) return;
+  recordLogic('LETTER', lamp.name || '雪信', [], `读到雪信：「${msg}」`);
+  pulseProgram('letter');
+  try { if (scene) scene.playDirection('snow'); } catch (e) {}
+  if (audio.on) { chime(523.25, 0, 1.6, 'triangle', 0.02); chime(659.25, 0.18, 1.4, 'sine', 0.016); }
+}
+async function refreshLetters() {
+  const L = logicState.letters;
+  if (L.loading || backend.mode === 'offline') return;
+  L.loading = true;
+  try {
+    const list = await rpcCall('main_lamps', {});
+    const arr = Array.isArray(list) ? list : [];
+    const sigs = new Map();
+    for (const l of arr) {
+      const msg = String(l && l.message || '').trim();
+      if (!msg) continue;
+      const key = String(l.lamp_id || '') + '|' + msg;
+      sigs.set(key, l);
+    }
+    if (!L.loaded) {
+      L.seen = sigs; L.loaded = true; L.ready = true; L.count = sigs.size;
+    } else {
+      for (const [key, l] of sigs) {
+        if (!L.seen.has(key)) { L.seen.set(key, l); L.count = L.seen.size; onLetter(l); }
+      }
+    }
+    updateLogicBus();
+  } catch (e) {
+    L.ready = false;
+    updateLogicBus();
+  } finally { L.loading = false; }
 }
 
 function describeReaction(r) {
@@ -489,7 +666,9 @@ function describeReaction(r) {
 
 function onSignal(target) {
   const reactions = reactionsFor(target);
-  scene.triggerEvent(target.lamp_id, reactions);
+  recordLogic('SIGNAL', target, reactions);
+  dispatchReactions(target, reactions);
+  pulseProgram('lamp');
   const isMine = !!target.mine;
   let text = isMine ? '你的灯亮了。' : `「${target.name}」点亮了。`;
   if (reactions.length) {
@@ -525,6 +704,7 @@ async function refreshWorld() {
   polling = true;
   try {
     const next = await rpcCall('world', {});
+    logicState.tick += 1;
     ingestWorld(next, { animate: true });
     setSync('online');
   } catch (e) {
@@ -537,7 +717,9 @@ async function refreshWorld() {
 function startPolling() {
   window.clearInterval(pollTimer);
   pollTimer = window.setInterval(() => { if (!document.hidden) refreshWorld(); }, POLL_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshWorld(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorld(); refreshLetters(); } });
+  window.setTimeout(refreshLetters, 900);
+  window.setInterval(() => { if (!document.hidden) refreshLetters(); }, 7000);
 }
 
 // ---------------------------------------------------------------- UI
@@ -646,6 +828,9 @@ function updateUI() {
   applyRuleUI();
   const sig = JSON.stringify(lamps.map(l => ({ id: l.lamp_id, name: l.name, mine: l.mine, rules: rulesOf(l) })));
   if (sig !== lastLawSig) { lastLawSig = sig; renderLawList(); }
+  runChorusProgram();
+  runDateProgram();
+  updateLogicBus();
 }
 
 function setBusy(v) {
@@ -1077,10 +1262,12 @@ function startBoot() {
   $('#previewBtn').addEventListener('click', previewCurrent);
   $('#removeRuleBtn').addEventListener('click', removeCurrentRule);
   $('#soundToggle').addEventListener('click', toggleSound);
+  const pulseBtn = $('#logicPulseBtn'); if (pulseBtn) pulseBtn.addEventListener('click', simulatePulse);
   bindScoreAndFilm();
 
   setBusy(false);
   applyRuleUI();
+  updateLogicBus();
   updateBootState('正在听雪…');
 
   (async () => {

@@ -494,13 +494,16 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     obj.flare = Math.min(2.4, Math.max(obj.flare, amount));
   }
 
-  function triggerEvent(targetId, reactions) {
+  function triggerEvent(targetId, reactions, opts = {}) {
     const tgt = lampObjs.get(targetId);
     if (!tgt) return;
-    machineState.boost = 1;
-    machineState.spin = 1;
-    flareLamp(tgt, 1.15);
-    ripple(tgt.pos, new THREE.Color(HUE[tgt.hue][0], HUE[tgt.hue][1], HUE[tgt.hue][2]), 2.5, 1.25, 0);
+    const silent = !!(opts && opts.silent);
+    if (!silent) {
+      machineState.boost = 1;
+      machineState.spin = 1;
+      flareLamp(tgt, 1.15);
+      ripple(tgt.pos, new THREE.Color(HUE[tgt.hue][0], HUE[tgt.hue][1], HUE[tgt.hue][2]), 2.5, 1.25, 0);
+    }
     let pulseDone = false, gatherDone = false;
     for (const r of reactions || []) {
       const src = lampObjs.get(r.sourceId);

@@ -86,6 +86,10 @@
             const r = await db.rpc('snow_score_list', {});
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'main_lamps') {
+            const r = await db.from('winter_lamps_public').select('*').limit(300);
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }

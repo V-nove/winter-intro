@@ -447,3 +447,23 @@ button { color: inherit; }
 .engine .chip:hover, .engine .btn--ghost:hover, .engine .topbar__studio:hover { animation: cyberHover .24s steps(2, end) 1; }
 @keyframes cyberHover { 0%, 100% { transform: translateX(0); } 30% { transform: translateX(-1px); } 60% { transform: translateX(1px); } }
 @media (max-width: 900px) { .cyberHud__id { display: none; } }
+
+/* ---------- logic bus: precision machine trace ---------- */
+.logicBus { position: fixed; left: clamp(18px, 4vw, 56px); bottom: clamp(18px, 4vh, 38px); z-index: 14; width: min(340px, 38vw); padding: 9px 11px 9px; border: 1px solid rgba(98, 236, 255, .24); background: linear-gradient(180deg, rgba(3, 12, 20, .92), rgba(2, 7, 13, .9)); border-radius: 2px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35), 0 16px 40px rgba(0, 0, 0, .35); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; color: #a8d8e5; }
+.logicBus__head { display: flex; justify-content: space-between; align-items: center; font-size: 8px; letter-spacing: .16em; color: rgba(126, 235, 255, .62); }
+.logicBus__programs { display: flex; flex-wrap: wrap; gap: 4px; margin: 7px 0 6px; }
+.logicCard { display: inline-flex; align-items: center; border: 1px solid rgba(110, 185, 205, .25); background: rgba(4, 16, 24, .55); color: rgba(151, 196, 209, .72); padding: 2px 5px; font-size: 8px; letter-spacing: .02em; line-height: 1.5; }
+.logicCard.is-on { color: #e6fdff; border-color: rgba(98, 236, 255, .5); background: rgba(98, 236, 255, .08); }
+.logicCard.is-armed { color: rgba(255, 113, 170, .74); border-color: rgba(255, 63, 150, .26); }
+.logicCard.is-firing { color: #fff; border-color: #fff; background: rgba(98, 236, 255, .22); box-shadow: 0 0 12px rgba(98, 236, 255, .2); }
+.logicBus__meta { font-size: 8px; letter-spacing: .12em; color: #70a9ba; border-top: 1px solid rgba(98, 236, 255, .12); padding-top: 6px; }
+.logicTrace { list-style: none; margin: 5px 0 0; padding: 0; max-height: 74px; overflow: hidden; }
+.logicTrace li { font-size: 8.5px; line-height: 1.55; margin-bottom: 3px; }
+.logicEntry__head { color: #d5f8ff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logicEntry__line { color: #7fb9ca; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.logicEntry__line b { color: #ff75ae; font-weight: 500; }
+.logicTrace__empty { color: #5f8c9d; font-size: 8.5px; line-height: 1.6; }
+.logicBus__pulse { display: block; width: 100%; margin-top: 6px; padding: 6px 7px; border: 1px solid rgba(98, 236, 255, .26); border-radius: 0; background: rgba(98, 236, 255, .045); color: #aeeeff; font: inherit; font-size: 9px; letter-spacing: .08em; text-align: left; cursor: pointer; }
+.logicBus__pulse:hover { color: #fff; border-color: var(--mg); background: rgba(255, 63, 150, .09); }
+.logicBus__pulse:disabled { opacity: .45; cursor: default; }
+@media (max-width: 1050px), (max-height: 760px) { .logicBus { display: none; } }
