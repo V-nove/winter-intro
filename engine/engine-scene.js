@@ -115,6 +115,12 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   const stars = new THREE.Points(starGeo, starMat);
   scene.add(stars);
 
+  // cyber-grid horizon: cold data lattice under the engine
+  const gridFloor = new THREE.GridHelper(110, 55, 0x54e9ff, 0x103848);
+  gridFloor.position.y = -4.62;
+  gridFloor.material.transparent = true; gridFloor.material.opacity = 0.13; gridFloor.material.blending = THREE.AdditiveBlending; gridFloor.material.depthWrite = false;
+  scene.add(gridFloor);
+
   // ---------- the snow engine itself ----------
   const machine = new THREE.Group();
   machine.position.set(0, CENTER_Y, 0);
@@ -124,7 +130,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   machine.add(flake);
 
   const crystalMat = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.6 }, uCool: { value: new THREE.Color(0xbfe2ff) }, uWarm: { value: new THREE.Color(0xffdfb5) } },
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.50 }, uCool: { value: new THREE.Color(0x6eeaff) }, uWarm: { value: new THREE.Color(0xd458ff) } },
     vertexShader: `
       varying vec3 vN; varying vec3 vV; varying vec3 vW;
       void main() {
@@ -137,10 +143,10 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
       varying vec3 vN; varying vec3 vV; varying vec3 vW;
       void main() {
         float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.55);
-        float glint = 0.84 + 0.16 * sin(uTime * 0.8 + vW.y * 0.42 + vW.x * 0.23);
-        vec3 col = mix(uCool, uWarm, clamp(rim * 0.8, 0.0, 0.72));
-        col += vec3(0.20, 0.28, 0.35) * rim;
-        gl_FragColor = vec4(col, uOpacity * (0.62 + rim * 0.7) * glint);
+        float glint = 0.86 + 0.14 * sin(uTime * 0.8 + vW.y * 0.42 + vW.x * 0.23); glint *= 0.94 + 0.06 * sin(vW.y * 34.0 - uTime * 3.2);
+        vec3 col = mix(uCool, uWarm, clamp(rim * 0.9, 0.0, 0.78));
+        col += vec3(0.10, 0.15, 0.19) * rim;
+        gl_FragColor = vec4(col, uOpacity * (0.64 + rim * 0.54) * glint);
       }`,
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
   });
@@ -160,7 +166,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
         const blen = 1.18 - br * 0.064;
         const tip = base.clone().add(bdir.clone().multiplyScalar(blen));
         addCylinderBetween(base, tip, 0.022, crystalMat, flake);
-        nodePoints.push({ p: tip, color: 0xd7f0ff, size: 0.22 + (a % 2) * 0.04 });
+        nodePoints.push({ p: tip, color: 0x8ef3ff, size: 0.19 + (a % 2) * 0.035 });
         // second-order twigs
         for (const ss of [-1, 1]) {
           const ta = ba + ss * Math.PI / 3;
@@ -171,7 +177,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
         }
       }
     }
-    nodePoints.push({ p: dir.clone().multiplyScalar(4.35), color: 0xffe2b8, size: 0.38 });
+    nodePoints.push({ p: dir.clone().multiplyScalar(4.35), color: 0xff58a8, size: 0.33 });
   }
 
   // inner filigree: a smaller six-fold crystal turning opposite inside the main flake
@@ -188,7 +194,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
           const bdir = new THREE.Vector3(Math.cos(ba), Math.sin(ba), 0);
           const tip = base.clone().add(bdir.clone().multiplyScalar(0.46 - rr * 0.06));
           addCylinderBetween(base, tip, 0.009, crystalMat, inner);
-          if (rr === 1.86) nodePoints.push({ p: tip, color: 0xd7efff, size: 0.14 });
+          if (rr === 1.86) nodePoints.push({ p: tip, color: 0x8ef3ff, size: 0.12 });
         }
       }
     }
@@ -213,16 +219,16 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   }
 
   // aurora-like soft halo behind the crystal
-  const backHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x2c8aa0, transparent: true, opacity: 0.26, blending: THREE.AdditiveBlending, depthWrite: false }));
-  backHalo.scale.setScalar(17); backHalo.position.z = -1.8; flake.add(backHalo);
-  const backHalo2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffb46e, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending, depthWrite: false }));
-  backHalo2.scale.setScalar(8); backHalo2.position.z = -1.2; flake.add(backHalo2);
+  const backHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x2a8aa0, transparent: true, opacity: 0.12, blending: THREE.AdditiveBlending, depthWrite: false }));
+  backHalo.scale.setScalar(14); backHalo.position.z = -1.8; flake.add(backHalo);
+  const backHalo2 = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff4f9c, transparent: true, opacity: 0.06, blending: THREE.AdditiveBlending, depthWrite: false }));
+  backHalo2.scale.setScalar(6); backHalo2.position.z = -1.2; flake.add(backHalo2);
 
   // orrery rings
   const ringDefs = [
-    { r: 4.75, tube: 0.012, color: 0x94d4ec, op: 0.34, rot: [0.98, 0.16, 0.2], sp: 0.09 },
-    { r: 5.25, tube: 0.010, color: 0xffca8a, op: 0.28, rot: [-0.62, 0.2, -0.24], sp: -0.07 },
-    { r: 5.78, tube: 0.012, color: 0x8fc9e4, op: 0.26, rot: [1.34, -0.25, 0.4], sp: 0.055 }
+    { r: 4.75, tube: 0.012, color: 0x63e8ff, op: 0.24, rot: [0.98, 0.16, 0.2], sp: 0.09 },
+    { r: 5.25, tube: 0.010, color: 0xff4f9c, op: 0.20, rot: [-0.62, 0.2, -0.24], sp: -0.07 },
+    { r: 5.78, tube: 0.012, color: 0xffb45a, op: 0.16, rot: [1.34, -0.25, 0.4], sp: 0.055 }
   ];
   const ringMeshes = [];
   for (const d of ringDefs) {
@@ -241,13 +247,13 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
 
   // central heart
   const hub = new THREE.Group(); machine.add(hub);
-  const coreHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xaedfff, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const coreHalo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0x9feeff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, depthWrite: false }));
   coreHalo.scale.setScalar(2.8); hub.add(coreHalo);
-  const coreWarm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffd69b, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const coreWarm = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc477, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false }));
   coreWarm.scale.setScalar(1.5); hub.add(coreWarm);
-  const coreGem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0xfff4df, transparent: true, opacity: 0.95 }));
+  const coreGem = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 1), new THREE.MeshBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 0.95 }));
   hub.add(coreGem);
-  const coreGem2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.64, 0), new THREE.MeshBasicMaterial({ color: 0xbfe4ff, wireframe: true, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false }));
+  const coreGem2 = new THREE.Mesh(new THREE.OctahedronGeometry(0.64, 0), new THREE.MeshBasicMaterial({ color: 0x68e8ff, wireframe: true, transparent: true, opacity: 0.36, blending: THREE.AdditiveBlending, depthWrite: false }));
   hub.add(coreGem2);
   for (let i = 0; i < 3; i++) {
     const hr = new THREE.Mesh(new THREE.TorusGeometry(0.82 + i * 0.22, 0.009, 5, 64), new THREE.MeshBasicMaterial({ color: [0xffd9a4, 0x9ed8f4, 0xffb4c9][i], transparent: true, opacity: 0.48, blending: THREE.AdditiveBlending, depthWrite: false }));
@@ -257,15 +263,15 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
 
   // soft optical rays behind the central gem
   const coreRaysWarm = new THREE.Sprite(new THREE.SpriteMaterial({ map: rayTex, color: 0xffd0a0, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, depthWrite: false }));
-  coreRaysWarm.scale.setScalar(9.2); coreRaysWarm.position.set(0, 0, -0.65); coreRaysWarm.material.rotation = 0.2; hub.add(coreRaysWarm);
+  coreRaysWarm.visible = false; coreRaysWarm.scale.setScalar(9.2); coreRaysWarm.position.set(0, 0, -0.65); coreRaysWarm.material.rotation = 0.2; hub.add(coreRaysWarm);
   const coreRaysCool = new THREE.Sprite(new THREE.SpriteMaterial({ map: rayTex, color: 0x9cd8ff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }));
-  coreRaysCool.scale.setScalar(7.4); coreRaysCool.position.set(0, 0, -0.85); coreRaysCool.material.rotation = 0.7; hub.add(coreRaysCool);
+  coreRaysCool.visible = false; coreRaysCool.scale.setScalar(7.4); coreRaysCool.position.set(0, 0, -0.85); coreRaysCool.material.rotation = 0.7; hub.add(coreRaysCool);
 
   // ---------- astrolabe: graduated ring + hairline indicators ----------
   const astrolabe = new THREE.Group(); astrolabe.position.z = 0.04; machine.add(astrolabe);
   {
-    const tickMat = new THREE.MeshBasicMaterial({ color: 0x93d1eb, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false });
-    const majorMat = new THREE.MeshBasicMaterial({ color: 0xffd8a4, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false });
+    const tickMat = new THREE.MeshBasicMaterial({ color: 0x5fe7ff, transparent: true, opacity: 0.29, blending: THREE.AdditiveBlending, depthWrite: false });
+    const majorMat = new THREE.MeshBasicMaterial({ color: 0xff4f9c, transparent: true, opacity: 0.42, blending: THREE.AdditiveBlending, depthWrite: false });
     const minor = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.10, 0.010), tickMat, 120);
     const major = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 0.23, 0.012), majorMat, 24);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
@@ -279,14 +285,23 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     for (const rad of [5.90, 6.30, 6.48]) {
       const pts = [];
       for (let i = 0; i <= 180; i++) { const a = i / 180 * TAU; pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, 0)); }
-      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: rad === 6.30 ? 0xffd0a0 : 0x8fc9e4, transparent: true, opacity: rad === 6.30 ? 0.16 : 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
+      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: rad === 6.30 ? 0xff4f9c : 0x5fe7ff, transparent: true, opacity: rad === 6.30 ? 0.12 : 0.14, blending: THREE.AdditiveBlending, depthWrite: false }));
       astrolabe.add(line);
+    }
+    const arcs = [
+      { c: 0x5fe7ff, start: 0.24, len: 0.86, op: 0.34 },
+      { c: 0xff4f9c, start: 2.12, len: 0.50, op: 0.30 },
+      { c: 0xffc266, start: 4.16, len: 0.70, op: 0.24 }
+    ];
+    for (const a of arcs) {
+      const seg = new THREE.Mesh(new THREE.RingGeometry(6.53, 6.565, 64, 1, a.start, a.len), new THREE.MeshBasicMaterial({ color: a.c, transparent: true, opacity: a.op, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
+      seg.position.z = 0.02; astrolabe.add(seg);
     }
   }
   const pointerDefs = [
-    { len: 5.86, color: 0xffd49a, opacity: 0.26 },
-    { len: 5.18, color: 0x9edbf4, opacity: 0.24 },
-    { len: 4.52, color: 0xffacc8, opacity: 0.22 }
+    { len: 5.86, color: 0x6ef3ff, opacity: 0.20 },
+    { len: 5.18, color: 0xff4f9c, opacity: 0.18 },
+    { len: 4.52, color: 0xffc266, opacity: 0.16 }
   ];
   const pointers = [];
   for (const d of pointerDefs) {
@@ -295,7 +310,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.011, d.len, 5, 1, true), mat);
     shaft.rotation.z = -Math.PI / 2; shaft.position.x = d.len / 2; g.add(shaft);
     const tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: d.color, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
-    tip.position.x = d.len; tip.scale.setScalar(0.24); g.add(tip);
+    tip.position.x = d.len; tip.scale.setScalar(0.17); tip.material.opacity = 0.5; g.add(tip);
     g.position.z = 0.12; astrolabe.add(g); pointers.push(g);
   }
   const pointerState = { current: [0, 0, 0], target: [0, 0, 0] };
@@ -654,8 +669,8 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
 
   // foreground bokeh
   const bokeh = [];
-  for (let i = 0; i < (mobile() ? 8 : 16); i++) {
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xcfe8ff, transparent: true, opacity: 0.06 + Math.random() * 0.08, blending: THREE.AdditiveBlending, depthWrite: false }));
+  for (let i = 0; i < (mobile() ? 3 : 7); i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xcfe8ff, transparent: true, opacity: 0.025 + Math.random() * 0.035, blending: THREE.AdditiveBlending, depthWrite: false }));
     s.scale.setScalar(0.7 + Math.random() * 2.2);
     s.position.set((Math.random() - 0.5) * 28, 1 + Math.random() * 14, 8 + Math.random() * 4);
     scene.add(s);
@@ -666,7 +681,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   const deepBokeh = [];
   {
     const cols = [0x4f9fbd, 0xffc68b, 0x78c4e4, 0xffd7b0, 0x5b8fc2];
-    for (let i = 0; i < (mobile() ? 3 : 5); i++) {
+    for (let i = 0; i < 0; i++) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: cols[i % cols.length], transparent: true, opacity: 0.065 + (i % 2) * 0.02, blending: THREE.AdditiveBlending, depthWrite: false }));
       sp.scale.setScalar(10 + i * 2.6); sp.position.set((i - 2) * 7.5 - 2, CENTER_Y + ((i * 3) % 5 - 2) * 1.3, -7 - i);
       scene.add(sp); deepBokeh.push({ sp, ph: i * 1.7, sy: sp.position.y });
@@ -729,10 +744,10 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     hub.rotation.z += dt * 0.18;
     coreGem.rotation.y += dt * 0.55; coreGem.rotation.x += dt * 0.16;
     coreGem2.rotation.y -= dt * 0.3; coreGem2.rotation.x += dt * 0.22;
-    coreHalo.material.opacity = 0.72 + boost * 0.24 + pulse * 0.1;
-    coreHalo.scale.setScalar(2.7 + boost * 0.6 + pulse * 0.35);
-    coreWarm.scale.setScalar(1.5 + boost * 0.4);
-    backHalo.material.opacity = 0.24 + boost * 0.08;
+    coreHalo.material.opacity = 0.46 + boost * 0.16 + pulse * 0.05;
+    coreHalo.scale.setScalar(2.15 + boost * 0.35 + pulse * 0.18);
+    coreWarm.scale.setScalar(1.15 + boost * 0.22);
+    backHalo.material.opacity = 0.11 + boost * 0.05;
     for (const rg of ringMeshes) {
       if (rg.userData.sp) {
         rg.rotation.z += dt * rg.userData.sp * (1 + machineState.spin * 1.6);
@@ -741,7 +756,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     }
     for (const sp of nodeSprites) {
       sp.scale.setScalar(sp.userData.base * (0.86 + 0.2 * Math.sin(t * 1.5 + sp.userData.phase)));
-      sp.material.opacity = 0.5 + 0.24 * Math.sin(t * 1.1 + sp.userData.phase * 1.8);
+      sp.material.opacity = 0.34 + 0.16 * Math.sin(t * 1.1 + sp.userData.phase * 1.8);
     }
 
     crystalMat.uniforms.uTime.value = t;
@@ -842,16 +857,16 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
       if (sp[i * 3 + 1] < -3) { sp[i * 3 + 1] = 19; sp[i * 3] = (Math.random() - 0.5) * 38; sp[i * 3 + 2] = -6 + Math.random() * 18; }
     }
     snowGeo.attributes.position.needsUpdate = true;
-    snowMat.opacity = 0.46 + 0.06 * Math.sin(t * 0.5) + boost * 0.08;
+    snowMat.opacity = 0.34 + 0.05 * Math.sin(t * 0.5) + boost * 0.06;
     snowMat.size = 0.16 + pulse * 0.04;
 
     for (const b of bokeh) {
       b.sprite.position.y -= b.vy * dt;
       b.sprite.position.x += Math.sin(t * 0.16 + b.ph) * 0.05 * dt;
       if (b.sprite.position.y < -1) { b.sprite.position.y = 15; b.sprite.position.x = (Math.random() - 0.5) * 28; }
-      b.sprite.material.opacity = 0.055 + 0.055 * (0.5 + 0.5 * Math.sin(t * 0.4 + b.ph));
+      b.sprite.material.opacity = 0.025 + 0.025 * (0.5 + 0.5 * Math.sin(t * 0.4 + b.ph));
     }
-    starMat.opacity = 0.7 + 0.1 * Math.sin(t * 0.4);
+    starMat.opacity = 0.55 + 0.08 * Math.sin(t * 0.4);
 
     renderer.render(scene, camera);
   }
