@@ -7,8 +7,8 @@
   <meta name="description" content="雪国机芯：写下一条雪律，和所有来访者一起驱动同一片雪国。">
   <title>雪国机芯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="engine.css?v=15">
-  <script type="module" src="engine.js?v=15"></script>
+  <link rel="stylesheet" href="engine.css?v=16">
+  <script type="module" src="engine.js?v=16"></script>
 </head>
 <body>
   <div id="app" class="engine is-loading is-letter">
@@ -171,7 +171,7 @@
     </section>
 
     <aside class="letterPanel" id="letterPanel" aria-label="雪信">
-      <div class="letterPanel__head"><span>SNOW LETTER // PROGRAM 02</span><span id="letterSealedTotal">已沉入雪地 0 封</span></div>
+      <div class="letterPanel__head"><span>SNOW LETTER // PROGRAM 02</span><span class="letterPanel__headRight"><span id="letterSealedTotal">已沉入雪地 0 封</span><button class="letterArchiveOpen" id="letterArchiveOpen" type="button">旧信</button></span></div>
       <h2 class="letterPanel__title" id="letterTitle">第 1 封雪信</h2>
       <p class="letterPanel__hint">所有来访者共用这一封雪信。每人在每封里只能写一句；写满八句，或读完，机芯会把它读成一场雪。</p>
       <ol class="letterLines" id="letterLines"></ol>
@@ -183,8 +183,15 @@
         <button id="letterSeal" type="button">读这一封</button>
         <span class="letterPanel__relay" id="letterRelay"></span>
       </div>
-      <p class="letterPanel__foot">雪印只决定这封信里哪些句子会被后来的人读得更响。</p>
+      <p class="letterPanel__auto" id="letterAuto"></p>
+      <p class="letterPanel__foot">雪印不只有计数：它会让作者在守夜灯里的那盏灯也亮一些。读信时不朗读，只落雪、发光和响和弦。</p>
     </aside>
+    <section class="letterArchive" id="letterArchive" hidden aria-label="雪地旧信">
+      <div class="letterArchive__panel">
+        <header class="letterArchive__head"><span>SNOW ARCHIVE // 雪地旧信</span><button id="letterArchiveClose" type="button" aria-label="关闭旧信">×</button></header>
+        <div class="letterArchive__list" id="letterArchiveList"></div>
+      </div>
+    </section>
 
     <section class="studio" id="scoreStudio" aria-label="雪谱导演台" hidden>
       <div class="studio__panel">

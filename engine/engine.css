@@ -613,3 +613,20 @@ button { color: inherit; }
 .letterStage { max-height: 52vh !important; }
 .letterStage__lines { max-height: 40vh !important; gap: 4px !important; }
 .letterStage__text { font-size: clamp(14px, 1.25vw, 19px) !important; line-height: 1.5 !important; }
+
+.letterPanel__headRight { display: inline-flex; align-items: center; gap: 6px; }
+.letterArchiveOpen { appearance: none; border: 1px solid rgba(126, 183, 199, .25); border-radius: 2px; background: rgba(7, 20, 28, .55); color: #a9cad5; padding: 2px 6px; font-family: inherit; font-size: 8px; cursor: pointer; }
+.letterArchiveOpen:hover { border-color: rgba(238, 190, 124, .68); color: #ffedcf; }
+.letterPanel__auto { margin: 0; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8px; color: rgba(216, 168, 106, .72); line-height: 1.6; }
+.letterArchive { position: fixed; inset: 0; z-index: 45; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(1, 5, 9, .62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+.letterArchive[hidden] { display: none !important; }
+.letterArchive__panel { width: min(600px, 92vw); max-height: 80vh; display: flex; flex-direction: column; border: 1px solid rgba(126, 183, 199, .25); border-radius: 2px; background: linear-gradient(180deg, rgba(5, 15, 23, .98), rgba(2, 8, 13, .98)); box-shadow: 0 24px 80px rgba(0, 0, 0, .55); overflow: hidden; }
+.letterArchive__head { display: flex; align-items: center; justify-content: space-between; padding: 12px 15px 10px; border-bottom: 1px solid rgba(126, 183, 199, .14); font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; letter-spacing: .16em; color: rgba(156, 201, 212, .75); }
+.letterArchive__head button { appearance: none; border: 1px solid rgba(126, 183, 199, .28); background: transparent; color: #c8dfe5; width: 24px; height: 24px; cursor: pointer; font-size: 14px; line-height: 1; }
+.letterArchive__head button:hover { border-color: rgba(238, 190, 124, .7); color: #fff0d8; }
+.letterArchive__list { overflow-y: auto; padding: 12px 15px 16px; display: flex; flex-direction: column; gap: 12px; scrollbar-width: thin; }
+.letterArchive__empty { padding: 28px 4px; text-align: center; font-family: var(--serif); color: rgba(180, 208, 217, .72); line-height: 1.9; }
+.letterArchive__entry { border-left: 1px solid rgba(126, 183, 199, .25); padding: 0 0 0 10px; }
+.letterArchive__entryHead { display: flex; justify-content: space-between; gap: 10px; font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; color: rgba(224, 170, 105, .7); margin-bottom: 6px; }
+.letterArchive__line { margin: 0 0 6px; font-family: var(--serif); font-size: 15px; line-height: 1.8; color: #dceff2; }
+.letterArchive__by { display: block; margin-top: 1px; font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; color: rgba(146, 186, 198, .62); }

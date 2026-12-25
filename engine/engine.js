@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=15';
+import { createSnowEngineScene } from './engine-scene.js?v=16';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -347,6 +347,7 @@ async function rpcCall(type, payload = {}) {
   else if (type === 'letter_add') res = await backend.db.rpc('snow_engine_letter_add', { p_text: String(payload.text || '') });
   else if (type === 'letter_seal') res = await backend.db.rpc('snow_engine_letter_seal', {});
   else if (type === 'letter_print') res = await backend.db.rpc('snow_engine_letter_print', { p_line: Number(payload.line_id) || 0 });
+  else if (type === 'letter_archive') res = await backend.db.rpc('snow_engine_letter_archive', { p_limit: Number(payload.limit) || 12 });
   else throw new Error('unknown op');
   if (res && res.error) throw res.error;
   return res ? res.data : null;
@@ -513,6 +514,10 @@ function letterTime(ms) {
   try { return new Date(Number(ms) || Date.now()).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }); }
   catch (e) { return ''; }
 }
+function letterStamp(ms) {
+  try { return new Date(Number(ms) || Date.now()).toLocaleString('zh-CN', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Shanghai' }); }
+  catch (e) { return ''; }
+}
 function letterRelayCount(lines) {
   const human = (lines || []).filter(l => l.name !== '雪国旧档');
   if (human.length < 2) return 0;
@@ -531,6 +536,49 @@ function letterCopy(mode) {
     ? '所有人共用一封正在长出来的雪信。<br>写满，或被读完，机芯会把它读成一场雪。'
     : '写一条雪律。<br>有人点亮时，所有立过约的灯，<br>会一起回应。';
 }
+function letterAutoText() {
+  const now = Date.now() + 8 * 3600 * 1000;
+  const day = 24 * 3600 * 1000;
+  const next = Math.ceil(now / day) * day;
+  const ms = Math.max(0, next - now);
+  const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
+  return `有句子时：今晚 00:00（上海）自动封笺 · 还有 ${h} 小时 ${m} 分`;
+}
+function updateLetterAuto() {
+  const el = $('#letterAuto'); if (el) el.textContent = letterAutoText();
+}
+async function refreshLetterArchive() {
+  const list = $('#letterArchiveList'); if (!list) return;
+  list.textContent = '';
+  try {
+    const rows = await rpcCall('letter_archive', { limit: 12 });
+    const arr = Array.isArray(rows) ? rows : [];
+    if (!arr.length) {
+      const empty = document.createElement('div'); empty.className = 'letterArchive__empty'; empty.textContent = '雪地还是平的。还没有旧信沉下去。'; list.appendChild(empty); return;
+    }
+    for (const letter of arr) {
+      const entry = document.createElement('article'); entry.className = 'letterArchive__entry';
+      const head = document.createElement('div'); head.className = 'letterArchive__entryHead';
+      const ht = document.createElement('span'); ht.textContent = letter.title || '雪信';
+      const hs = document.createElement('span'); hs.textContent = `${letterStamp(letter.sealed_at)} · ${letter.lines ? letter.lines.length : 0} 句 · 雪印 ${Number(letter.prints_total) || 0}`;
+      head.append(ht, hs); entry.appendChild(head);
+      for (const line of (Array.isArray(letter.lines) ? letter.lines : [])) {
+        const p = document.createElement('p'); p.className = 'letterArchive__line'; p.textContent = line.text || '';
+        const by = document.createElement('span'); by.className = 'letterArchive__by'; by.textContent = `— ${line.name || '雪客'} · 雪印 ${Number(line.prints) || 0}`;
+        p.appendChild(by); entry.appendChild(p);
+      }
+      list.appendChild(entry);
+    }
+  } catch (e) {
+    const err = document.createElement('div'); err.className = 'letterArchive__empty'; err.textContent = '旧信被雪压住了，过一会儿再翻。'; list.appendChild(err);
+  }
+}
+function openLetterArchive() {
+  const box = $('#letterArchive'); if (!box) return;
+  box.hidden = false; refreshLetterArchive();
+}
+function closeLetterArchive() { const box = $('#letterArchive'); if (box) box.hidden = true; }
+
 function renderLetterPanel() {
   const active = letterState.data && letterState.data.active;
   const title = $('#letterTitle'), sealedTotal = $('#letterSealedTotal'), linesEl = $('#letterLines');
@@ -573,6 +621,7 @@ function renderLetterPanel() {
     const n = letterRelayCount(lines);
     relay.textContent = n ? `${n} 人接力` : (lines.length ? `${lines.length} / ${active.max_lines || 8} 句` : '等待第一句');
   }
+  updateLetterAuto();
 }
 function renderLetterStage() {
   const active = letterState.data && letterState.data.active;
@@ -607,6 +656,7 @@ function playLetterReading(seal) {
   if (!seal || !Array.isArray(seal.lines)) return;
   letterState.reading = seal;
   window.clearTimeout(letterState.readingTimer);
+  pulseProgram('letter');
   renderLetterStage();
   try {
     if (scene && typeof scene.playDirection === 'function') {
@@ -636,7 +686,7 @@ async function refreshLetter() {
       if (first) letterState.lastSealedId = seal ? Number(seal.letter_id) : 0;
       else if (seal && Number(seal.letter_id) !== Number(letterState.lastSealedId)) {
         letterState.lastSealedId = Number(seal.letter_id);
-        if (currentProgram === 'letter') playLetterReading(seal);
+        playLetterReading(seal);
       }
       renderLetterPanel();
       if (!letterState.reading) renderLetterStage();
@@ -679,7 +729,7 @@ async function printLetterLine(lineId) {
   letterState.busy = true; renderLetterPanel();
   try {
     const r = await rpcCall('letter_print', { line_id: lineId });
-    if (r && r.printed) showToast('雪印已留在这句上。', 2200);
+    if (r && r.printed) { showToast('雪印已留在这句上，也传到了作者的守夜灯。', 2600); window.setTimeout(refreshTraces, 400); }
     else if (r && r.reason === 'self') showToast('自己的句子不能给自己留雪印。', 2400);
     else if (r && r.reason === 'missing') showToast('这句已经被雪覆盖了。', 2400);
     else showToast('你已经给这句留过雪印。', 2200);
@@ -695,6 +745,7 @@ function applyProgramMode(mode) {
     b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on));
   }
   letterCopy(currentProgram);
+  closeLetterArchive();
   if (scene && typeof scene.setTraces === 'function') {
     if (currentProgram === 'lantern') scene.setTraces(traceState.items, traceState.total, traceState.strength);
     else scene.setTraces([], 0, 0);
@@ -860,14 +911,14 @@ function updateLogicBus() {
     const prog = c.dataset.prog;
     let on = false;
     if (prog === 'lamp') on = true;
-    else if (prog === 'letter') { on = !!(logicState.letters.ready && logicState.letters.count > 0); }
+    else if (prog === 'letter') { on = !!(letterState.data && letterState.data.active); }
     else if (prog === 'chorus') on = logicState.chorusReady;
     else if (prog === '0101') on = is0101Day();
     c.classList.toggle('is-on', on);
     c.classList.toggle('is-armed', !on);
   }
   const letterCard = $('.logicCard[data-prog="letter"]');
-  if (letterCard) letterCard.title = logicState.letters.ready ? `程序 02：已接入 ${logicState.letters.count} 封真实雪信` : '程序 02：等待真实雪信流';
+  if (letterCard) letterCard.title = letterState.data && letterState.data.active ? `程序 02：共享雪信 · ${(letterState.data.active.lines || []).length} 句` : '程序 02：共享雪信';
   const chorusCard = $('.logicCard[data-prog="chorus"]');
   if (chorusCard) chorusCard.title = `程序 03：同色灯共振 · ${logicState.chorusCounts ? logicState.chorusCounts.join('/') : '—'}`;
   const dateCard = $('.logicCard[data-prog="0101"]');
@@ -1046,6 +1097,7 @@ function startPolling() {
   window.setInterval(() => { if (!document.hidden) refreshTraces(); }, 12000);
   window.setTimeout(refreshLetter, 800);
   window.setInterval(() => { if (!document.hidden) refreshLetter(); }, 4000);
+  window.setInterval(updateLetterAuto, 60000);
 }
 
 // ---------------------------------------------------------------- UI
@@ -1600,6 +1652,10 @@ function startBoot() {
   const letterSeal = $('#letterSeal'); if (letterSeal) letterSeal.addEventListener('click', sealLetter);
   const letterLinesEl = $('#letterLines');
   if (letterLinesEl) letterLinesEl.addEventListener('click', (e) => { const b = e.target.closest('.letterLine__print'); if (b && !b.disabled) printLetterLine(Number(b.dataset.lineId) || 0); });
+  const archiveOpen = $('#letterArchiveOpen'), archiveClose = $('#letterArchiveClose'), archiveBox = $('#letterArchive');
+  if (archiveOpen) archiveOpen.addEventListener('click', openLetterArchive);
+  if (archiveClose) archiveClose.addEventListener('click', closeLetterArchive);
+  if (archiveBox) archiveBox.addEventListener('click', (e) => { if (e.target === archiveBox) closeLetterArchive(); });
   const letterInputEl = $('#letterInput');
   if (letterInputEl) letterInputEl.addEventListener('input', () => {
     const quota = $('#letterQuota');
