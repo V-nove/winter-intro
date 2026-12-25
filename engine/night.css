@@ -31,3 +31,6 @@
   .nightComposer__hint { order: 3; }
   .nightStepBtn, .nightLightBtn { flex: 1; padding: 0 8px; }
 }
+
+.nightStepBtn.is-place { border-color: rgba(232, 189, 131, .72); background: linear-gradient(180deg, rgba(89, 61, 38, .62), rgba(48, 31, 20, .62)); color: #ffe6c2; padding: 0 20px; box-shadow: 0 0 22px rgba(232, 189, 131, .06); }
+.nightStepBtn.is-place:hover { border-color: rgba(255, 219, 166, .95); color: #fff8eb; }

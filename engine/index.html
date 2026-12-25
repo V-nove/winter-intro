@@ -7,8 +7,8 @@
   <meta name="description" content="守夜灯：雪路上有前人留下的灯。点亮自己的灯，它会留在后来人的夜里。">
   <title>守夜灯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../letter/letter.css?v=2">
-  <link rel="stylesheet" href="night.css?v=2">
+  <link rel="stylesheet" href="../letter/letter.css?v=3">
+  <link rel="stylesheet" href="night.css?v=3">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -36,8 +36,7 @@
   <footer class="composer nightComposer" id="composer">
     <div class="nightComposer__row">
       <button id="stepBtn" class="nightStepBtn" type="button">往前走 →</button>
-      <button id="lightBtn" class="nightLightBtn" type="button">把灯留在这里</button>
-      <span class="nightComposer__hint" id="quota">你带着一盏灯。走到想照亮的地方，把它留下；下一个人会看见。</span>
+      <span class="nightComposer__hint" id="quota">前人亮着的站可以直接走过去；前面黑着的站，需要你把唯一的灯留在那里。</span>
     </div>
     <div class="composer__meta">
       <span id="nightCount">雪路上还没有灯</span>
@@ -48,6 +47,6 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="night.js?v=2"></script>
+  <script type="module" src="night.js?v=3"></script>
 </body>
 </html>

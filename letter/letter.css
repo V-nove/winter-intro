@@ -87,3 +87,6 @@ body.is-reading #pathCanvas, body.is-reading .traceMap, body.is-reading .traceEm
   .trace { width: min(240px, 62vw); }
   .trace__text { font-size: 14px; }
 }
+
+.bridgeGap { position: absolute; transform: translate(-50%, -50%); pointer-events: none; white-space: nowrap; font-family: var(--mono); font-size: 8px; letter-spacing: .14em; color: rgba(232, 189, 131, .78); text-shadow: 0 1px 14px rgba(0,0,0,.65); }
+body.is-reading .bridgeGap { opacity: 0 !important; }

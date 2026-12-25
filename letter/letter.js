@@ -100,6 +100,7 @@ class SnowLetterStage {
     this.readLetter = null;
     this.burstDone = false;
     this.currentLetter = null;
+    this.bridgeCount = 0;
     this.displayKey = '';
     this.builtAt = 0;
     this.last = 0;
@@ -321,6 +322,7 @@ class SnowLetterStage {
 }
 
 /* ---------------- snow road stage ---------------- */
+function bridgeT(s) { return 0.26 + (Math.max(0, Math.min(7, Number(s) || 0)) / 7) * 0.46; }
 class SnowPathStage {
   constructor(canvas) {
     this.canvas = canvas; this.ctx = canvas.getContext('2d');
@@ -340,6 +342,7 @@ class SnowPathStage {
     this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     if (typeof this.onResize === 'function') this.onResize();
   }
+  setBridge(count) { this.bridgeCount = Math.max(0, Math.min(8, Number(count) || 0)); }
   point(t) {
     const W = this.W, H = this.H;
     const p0 = [W * 0.52, H * 1.07], p1 = [W * 0.30, H * 0.86], p2 = [W * 0.67, H * 0.69], p3 = [W * 0.50, H * 0.545];
@@ -373,6 +376,23 @@ class SnowPathStage {
       ctx.lineWidth = width; ctx.lineCap = 'round';
       ctx.strokeStyle = `rgba(141, 194, 211, ${0.028 + 0.075 * (1 - t0)})`;
       ctx.stroke();
+    }
+    // eight bridge sections: the sentences of this letter hold the road up
+    for (let i = 0; i < 8; i++) {
+      const t = bridgeT(i), p = this.point(t);
+      const w = 58 * Math.pow(1 - t, 1.25) + 3.5;
+      const nx = -Math.sin(p.angle), ny = Math.cos(p.angle), half = w * 0.36;
+      const lit = i < this.bridgeCount;
+      ctx.beginPath(); ctx.moveTo(p.x - nx * half, p.y - ny * half); ctx.lineTo(p.x + nx * half, p.y + ny * half);
+      ctx.lineWidth = lit ? 2.3 : 1.1;
+      ctx.strokeStyle = lit ? `rgba(201, 236, 246, ${0.30 + 0.34 * (1 - t)})` : 'rgba(112, 148, 160, .14)';
+      if (!lit) ctx.setLineDash([2, 6]);
+      ctx.stroke(); ctx.setLineDash([]);
+      if (lit) {
+        const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, 26);
+        g.addColorStop(0, 'rgba(205, 241, 250, .10)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g; ctx.fillRect(p.x - 26, p.y - 26, 52, 52);
+      }
     }
     // footprints: alternate, shrink with distance
     for (let i = 0; i < 24; i++) {
@@ -451,62 +471,68 @@ function countdownText() {
 }
 function pickTraces() {
   const active = state.data && state.data.active;
-  const activeLines = active && Array.isArray(active.lines) ? active.lines.map(l => ({ ...l, archived: false })) : [];
-  const old = [];
-  for (const letter of state.archive || []) for (const line of letter.lines || []) old.push({ ...line, archived: true, letter_title: letter.title || '' });
-  const seen = new Set(); const all = [];
-  for (const l of activeLines.concat(old)) {
-    const k = String(l.line_id || '') + ':' + String(l.text || '');
-    if (seen.has(k)) continue; seen.add(k); all.push(l);
+  const activeLines = active && Array.isArray(active.lines) ? active.lines : [];
+  if (activeLines.length) {
+    return activeLines.map((l, i) => ({ ...l, archived: false, station: i })).slice(-4);
   }
-  all.sort((a, b) => (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
-  return all.slice(0, 4);
+  const letter = (state.archive || []).find(l => l.lines && l.lines.length);
+  if (letter) return letter.lines.slice(-3).map((l, i) => ({ ...l, archived: true, station: 3 + i }));
+  return [];
 }
 function layoutTraces() {
   const box = $('#traceMap'); if (!box || !pathStage) return;
   const els = Array.from(box.querySelectorAll('.trace'));
   const visible = els.filter(el => !el.classList.contains('traceEmpty'));
-  const n = visible.length;
   const ts = [];
   visible.forEach((el, i) => {
-    const t = n === 1 ? 0.44 : 0.24 + (i / (n - 1)) * 0.50;
-    ts.push(t);
+    const station = Math.max(0, Math.min(7, Number(el.dataset.station) || 0));
+    const t = bridgeT(station); ts.push(t);
     const p = pathStage.point(t);
     const side = i % 2 === 0 ? -1 : 1;
     const off = Math.min(165, pathStage.W * 0.115) * side;
-    const x = Math.max(150, Math.min(pathStage.W - 150, p.x + off));
-    el.style.left = x + 'px'; el.style.top = p.y + 'px';
+    el.style.left = Math.max(150, Math.min(pathStage.W - 150, p.x + off)) + 'px';
+    el.style.top = p.y + 'px';
     el.style.textAlign = off < 0 ? 'right' : 'left';
   });
+  const gap = box.querySelector('.bridgeGap');
+  if (gap) {
+    const station = Math.max(0, Math.min(7, Number(gap.dataset.station) || 0));
+    const p = pathStage.point(bridgeT(station));
+    gap.style.left = p.x + 'px'; gap.style.top = (p.y + 26) + 'px';
+  }
   if (pathStage.setMarkers) pathStage.setMarkers(ts);
 }
 function renderTraces() {
   const box = $('#traceMap'); if (!box) return;
   box.textContent = '';
+  const active = state.data && state.data.active;
+  const activeLines = active && Array.isArray(active.lines) ? active.lines : [];
+  const activeCount = Math.min(8, activeLines.length);
+  pathStage.setBridge(activeCount);
   const items = pickTraces(); state.traces = items;
-  if (!items.length) {
-    const e = document.createElement('div'); e.className = 'trace traceEmpty';
-    e.textContent = '雪地里还没有字。写下第一句，让它成为这条路的第一双脚印。';
-    box.appendChild(e);
-  } else {
-    items.forEach((line, i) => {
-      const el = document.createElement('div');
-      el.className = 'trace' + (line.archived ? ' is-archived' : '') + (line.mine ? ' is-own' : '');
-      const text = document.createElement('p'); text.className = 'trace__text'; text.textContent = line.text || '';
-      const foot = document.createElement('div'); foot.className = 'trace__foot';
-      const by = document.createElement('span');
-      by.textContent = line.archived ? `— ${line.name || '雪客'} · 旧雪` : `— ${line.name || '雪客'} · ${letterTime(line.created_at)}`;
-      foot.appendChild(by);
-      if (line.archived) {
-        if (Number(line.prints) > 0) { const sp = document.createElement('span'); sp.textContent = `雪印 ${line.prints}`; foot.appendChild(sp); }
-      } else if (line.mine) {
-        const sp = document.createElement('span'); sp.textContent = '你留下的字'; foot.appendChild(sp);
-      } else {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'trace__print'; b.dataset.lineId = String(line.line_id);
-        b.textContent = `雪印 ${Number(line.prints) || 0}`; foot.appendChild(b);
-      }
-      el.append(text, foot); box.appendChild(el);
-    });
+  items.forEach((line, i) => {
+    const el = document.createElement('div');
+    el.className = 'trace' + (line.archived ? ' is-archived' : '') + (line.mine ? ' is-own' : '');
+    el.dataset.station = String(line.station);
+    const text = document.createElement('p'); text.className = 'trace__text'; text.textContent = line.text || '';
+    const foot = document.createElement('div'); foot.className = 'trace__foot';
+    const by = document.createElement('span');
+    by.textContent = line.archived ? `— ${line.name || '雪客'} · 旧桥` : `— ${line.name || '雪客'} · 第 ${line.station + 1} 段`;
+    foot.appendChild(by);
+    if (line.archived) {
+      if (Number(line.prints) > 0) { const sp = document.createElement('span'); sp.textContent = `雪印 ${line.prints}`; foot.appendChild(sp); }
+    } else if (line.mine) {
+      const sp = document.createElement('span'); sp.textContent = '你铺下的一段'; foot.appendChild(sp);
+    } else {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'trace__print'; b.dataset.lineId = String(line.line_id);
+      b.textContent = `雪印 ${Number(line.prints) || 0}`; foot.appendChild(b);
+    }
+    el.append(text, foot); box.appendChild(el);
+  });
+  if (state.data && activeCount < 8) {
+    const gap = document.createElement('div'); gap.className = 'bridgeGap'; gap.dataset.station = String(activeCount);
+    gap.textContent = activeCount === 0 ? '断口 · 桥还空着，写下第一句' : `断口 · 还缺 ${8 - activeCount} 句`;
+    box.appendChild(gap);
   }
   layoutTraces();
 }
@@ -548,7 +574,7 @@ function updateUI() {
   if (cd) cd.textContent = countdownText();
   if (input) {
     input.disabled = !active || state.reading || state.busy || !!myLine;
-    input.placeholder = state.reading ? '雪正在读这一封…' : (myLine ? '你已经把这一句留在这一封里。' : '给后来的人，接一句…');
+    input.placeholder = state.reading ? '雪正在读这一封…' : (myLine ? '你已经铺下一段，等后来的人接上。' : (lines.length ? `站在断口，写下第 ${lines.length + 1} 段…` : '桥还空着，写下第一段…'));
   }
   if (submit) submit.disabled = !active || state.reading || state.busy || !!myLine;
   if (quota) quota.textContent = state.reading ? '雪正在读这一封…' : (myLine ? '这一封，你的句子已写上' : `每封每位来宾一句 · 最多 80 字`);

@@ -5,7 +5,7 @@ const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
 const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
 const HUE_DOT = ['#ffc98a', '#9bd4f2', '#ffa7c0'];
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const state = { data: null, loading: false, busy: false, lastLoad: 0, walkStation: 0, placed: false, placedStation: 0 };
+const state = { data: null, loading: false, busy: false, lastLoad: 0, walkStation: 0 };
 
 window.addEventListener('message', (event) => {
   if (!backend.frame || event.source !== backend.frame.contentWindow) return;
@@ -178,9 +178,18 @@ try {
 } catch (e) { console.warn('snow night background', e); }
 
 function allTraces() {
-  const traces = state.data && Array.isArray(state.data.traces) ? state.data.traces : [];
-  return traces.slice(0, 8).map(t => ({ ...t, station: Math.max(0, Math.min(7, Number(t.station) || 0)) }));
+  const raw = state.data && Array.isArray(state.data.traces) ? state.data.traces.slice(0, 8) : [];
+  const traces = raw.slice();
+  const mine = state.data && state.data.mine;
+  if (mine && !traces.some(t => String(t.trace_id) === String(mine.trace_id))) traces.push({ ...mine, mine: true });
+  return traces.map(t => ({ ...t, station: Math.max(0, Math.min(7, Number(t.station) || 0)) }));
 }
+function stationLit(s) {
+  const counts = state.data && Array.isArray(state.data.station_counts) ? state.data.station_counts : null;
+  if (counts && counts.length >= 8) return Number(counts[s]) > 0;
+  return allTraces().some(t => t.station === s);
+}
+function hasOwnLamp() { return !!(state.data && state.data.mine); }
 function visibleTraces() {
   const all = allTraces();
   const sorted = all.slice().sort((a, b) => (Number(b.mine) - Number(a.mine)) || (a.station - b.station) || ((Number(b.likes) || 0) - (Number(a.likes) || 0)));
@@ -194,31 +203,40 @@ function visibleTraces() {
 function stationT(s) { return 0.30 + (Math.max(0, Math.min(7, Number(s) || 0)) / 7) * 0.44; }
 function hasOwnTrace() { return allTraces().some(t => t.mine); }
 function refreshWalkUI() {
-  const step = $('#stepBtn'), light = $('#lightBtn'), tag = $('#walkerTag'), hint = $('#quota'), meta = $('#letterCount'), cd = $('#letterCountdown'), bottom = $('#nightCount');
+  const step = $('#stepBtn'), tag = $('#walkerTag'), hint = $('#quota'), meta = $('#letterCount'), cd = $('#letterCountdown'), bottom = $('#nightCount');
   const total = Number(state.data && state.data.total) || 0;
-  if (step) { step.disabled = state.walkStation >= 7 || state.busy; step.textContent = state.walkStation >= 7 ? '已到机芯前' : '往前走 →'; }
-  if (light) {
-    light.disabled = state.busy || state.placed;
-    light.textContent = state.placed ? `灯留在第 ${state.placedStation + 1} 站` : (hasOwnTrace() ? '把灯移到这里' : '把灯留在这里');
+  const atEnd = state.walkStation >= 7;
+  const ns = Math.min(7, state.walkStation + 1);
+  const nextLit = stationLit(ns);
+  const spare = !hasOwnLamp();
+  if (step) {
+    step.classList.remove('is-place');
+    step.disabled = state.busy || atEnd;
+    if (atEnd) step.textContent = '已到机芯前';
+    else if (nextLit) step.textContent = '往前走 →';
+    else if (spare) { step.textContent = `把灯留在第 ${ns + 1} 站`; step.classList.add('is-place'); }
+    else { step.textContent = '前面还暗着'; step.disabled = false; }
   }
-  if (hint) hint.textContent = state.placed ? '你的灯已经留在这一站。继续往前走，或者在这里停一会儿。' : '你带着一盏灯。走到想照亮的地方，把它留下；下一个人会看见。';
+  if (hint) {
+    if (atEnd) hint.textContent = '你走到了机芯前。身后那些亮着的站，是别人留给你、也是你留给别人的。';
+    else if (nextLit) hint.textContent = '前面的灯替你亮着。走过去。';
+    else if (spare) hint.textContent = '前面这一格还没人点过。把你手里唯一的灯留在那里，路会多亮一格；你的灯会用掉。';
+    else hint.textContent = '你手里的灯已经留在路上了。前面这一格得等别人先亮起来。你还能看看灯、留雪印。';
+  }
   if (meta) meta.textContent = `雪路 · ${total} 盏灯`;
   if (cd) cd.textContent = `你在第 ${state.walkStation + 1} / 8 站`;
   if (bottom) {
     const shown = visibleTraces().length;
-    bottom.textContent = total ? `这条路上有 ${total} 盏灯。你看见的是 ${shown} 处光。` : '雪路上还没有灯。往前走，在某个地方把灯留下。';
+    bottom.textContent = total ? `这条路有 ${total} 盏灯。你看见的是 ${shown} 处光。` : '雪路上还没有灯。往前走，在某个地方把灯留下。';
   }
-  if (tag) {
-    const p = pathStage.point(stationT(state.walkStation));
-    tag.style.left = p.x + 'px'; tag.style.top = p.y + 'px'; tag.style.display = 'block';
-  }
+  if (tag) { const p = pathStage.point(stationT(state.walkStation)); tag.style.left = p.x + 'px'; tag.style.top = p.y + 'px'; tag.style.display = 'block'; }
   pathStage.setWalker(stationT(state.walkStation));
 }
 function layoutTraces() {
   const box = $('#traceMap'); if (!box) return;
   const els = Array.from(box.querySelectorAll('.trace')).filter(el => !el.classList.contains('traceEmpty'));
   const all = allTraces();
-  pathStage.setMarkers(Array.from(new Set(all.map(t => stationT(t.station)))));
+  pathStage.setMarkers(Array.from({ length: 8 }, (_, s) => s).filter(s => stationLit(s)).map(s => stationT(s)));
   els.forEach((el, i) => {
     const station = Math.max(0, Math.min(7, Number(el.dataset.station) || 0));
     const t = stationT(station);
@@ -276,19 +294,18 @@ async function loadTraces() {
     state.lastLoad = Date.now();
   } catch (e) {
     if (!state.data) {
-      state.data = { traces: [], total: 0, strength: 0 };
+      state.data = { traces: [], total: 0, strength: 0, station_counts: [0,0,0,0,0,0,0,0], mine: null };
       renderTraces(); showToast('雪路暂时没有接通，等一会儿再试。', 3000);
     }
   } finally { state.loading = false; }
 }
-async function placeLamp() {
-  if (state.busy || state.placed) return;
+async function placeLampAt(station) {
   state.busy = true; refreshWalkUI();
   try {
     await call('light', { rule: null, hue: null });
-    await call('trace_move', { station: state.walkStation });
-    state.placed = true; state.placedStation = state.walkStation;
-    showToast(`你的灯留在第 ${state.walkStation + 1} 站了。`, 2600);
+    await call('trace_move', { station });
+    state.walkStation = station;
+    showToast(`你把灯留在第 ${station + 1} 站了。这一格亮了。`, 2600);
     try { if (bgScene) { bgScene.playDirection('snow'); bgScene.playDirection('brighten'); } } catch (e) {}
     await loadTraces();
   } catch (e) { showToast('灯没有点亮，再试一次。', 2500); }
@@ -296,10 +313,16 @@ async function placeLamp() {
 }
 function stepForward() {
   if (state.busy || state.walkStation >= 7) return;
-  state.walkStation += 1;
-  const at = allTraces().find(t => t.station === state.walkStation);
-  if (at) showToast(`第 ${state.walkStation + 1} 站有 ${at.name} 留下的灯。`, 2000);
-  refreshWalkUI(); layoutTraces();
+  const ns = state.walkStation + 1;
+  if (stationLit(ns)) {
+    state.walkStation = ns;
+    const at = allTraces().find(t => t.station === ns);
+    if (at) showToast(`第 ${ns + 1} 站有 ${at.name} 留下的灯。`, 1800);
+    refreshWalkUI(); layoutTraces();
+    return;
+  }
+  if (hasOwnLamp()) { showToast('前面还暗着。这一格得等别人先留下灯。', 2600); return; }
+  placeLampAt(ns);
 }
 async function printTrace(traceId) {
   if (!traceId || state.busy) return;
@@ -315,7 +338,6 @@ async function printTrace(traceId) {
 }
 
 function bind() {
-  $('#lightBtn')?.addEventListener('click', placeLamp);
   $('#stepBtn')?.addEventListener('click', stepForward);
   window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepForward(); } });
   $('#traceMap')?.addEventListener('click', (e) => { const b = e.target.closest('.trace__print'); if (b && !b.disabled) printTrace(Number(b.dataset.traceId) || 0); });
