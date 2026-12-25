@@ -637,6 +637,7 @@ function updateUI() {
   setText('#statLamps', lamps.length);
   setText('#statLaws', rulesCount);
   setText('#statSignals', world.today_signals || 0);
+  if (scene && typeof scene.setTelemetry === 'function') scene.setTelemetry({ lamps: lamps.length, laws: rulesCount, signals: world.today_signals || 0 });
   setText('#lampName', myLamp ? myLamp.name : '尚未落灯');
   const hint = $('#panelHint');
   if (hint) hint.textContent = myLamp ? '匿名。不用登录。雪国会记得你的灯。' : '点亮第一盏灯，雪国才会记住你。';

@@ -25,6 +25,23 @@ function makeGlowTexture() {
   return tex;
 }
 
+function makeRayTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 512;
+  const g = c.getContext('2d'); g.translate(256, 256); g.globalCompositeOperation = 'lighter';
+  const glow = g.createRadialGradient(0, 0, 0, 0, 0, 175);
+  glow.addColorStop(0, 'rgba(255,255,255,.9)'); glow.addColorStop(.18, 'rgba(255,255,255,.32)');
+  glow.addColorStop(.56, 'rgba(255,255,255,.055)'); glow.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = glow; g.beginPath(); g.arc(0, 0, 175, 0, TAU); g.fill();
+  for (let i = 0; i < 42; i++) {
+    const a = i / 42 * TAU + (i % 3) * .07, len = 152 + (i * 37 % 78) + (i % 2) * 32;
+    const grad = g.createLinearGradient(0, 0, Math.cos(a) * len, Math.sin(a) * len);
+    grad.addColorStop(0, 'rgba(255,255,255,.48)'); grad.addColorStop(.3, 'rgba(255,255,255,.15)'); grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.strokeStyle = grad; g.lineWidth = i % 4 === 0 ? 4.2 : 1.7;
+    g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * len, Math.sin(a) * len); g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return tex;
+}
+
 function addCylinderBetween(a, b, radius, material, parent) {
   const dir = b.clone().sub(a);
   const len = dir.length();
@@ -49,6 +66,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   scene.fog = new THREE.FogExp2(0x04111b, 0.012);
   const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 240);
   const glowTex = makeGlowTexture();
+  const rayTex = makeRayTexture();
 
   const root = new THREE.Group();
   scene.add(root);
@@ -105,7 +123,27 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   const flake = new THREE.Group();
   machine.add(flake);
 
-  const crystalMat = new THREE.MeshBasicMaterial({ color: 0xbfe2ff, transparent: true, opacity: 0.58, blending: THREE.AdditiveBlending, depthWrite: false });
+  const crystalMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uOpacity: { value: 0.6 }, uCool: { value: new THREE.Color(0xbfe2ff) }, uWarm: { value: new THREE.Color(0xffdfb5) } },
+    vertexShader: `
+      varying vec3 vN; varying vec3 vV; varying vec3 vW;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - wp.xyz); vW = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      uniform float uTime; uniform float uOpacity; uniform vec3 uCool; uniform vec3 uWarm;
+      varying vec3 vN; varying vec3 vV; varying vec3 vW;
+      void main() {
+        float rim = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 1.55);
+        float glint = 0.84 + 0.16 * sin(uTime * 0.8 + vW.y * 0.42 + vW.x * 0.23);
+        vec3 col = mix(uCool, uWarm, clamp(rim * 0.8, 0.0, 0.72));
+        col += vec3(0.20, 0.28, 0.35) * rim;
+        gl_FragColor = vec4(col, uOpacity * (0.62 + rim * 0.7) * glint);
+      }`,
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+  });
   const crystalCoreMat = new THREE.MeshBasicMaterial({ color: 0xffe6bd, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false });
 
   const nodePoints = [];
@@ -134,6 +172,26 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
       }
     }
     nodePoints.push({ p: dir.clone().multiplyScalar(4.35), color: 0xffe2b8, size: 0.38 });
+  }
+
+  // inner filigree: a smaller six-fold crystal turning opposite inside the main flake
+  {
+    const inner = new THREE.Group(); inner.rotation.z = Math.PI / 6; flake.add(inner);
+    for (let a = 0; a < 6; a++) {
+      const ang = a * Math.PI / 3;
+      const dir = new THREE.Vector3(Math.cos(ang), Math.sin(ang), 0);
+      addCylinderBetween(dir.clone().multiplyScalar(0.52), dir.clone().multiplyScalar(2.12), 0.014, crystalMat, inner);
+      for (const rr of [1.0, 1.48, 1.86]) {
+        const base = dir.clone().multiplyScalar(rr);
+        for (const side of [-1, 1]) {
+          const ba = ang + side * Math.PI / 3;
+          const bdir = new THREE.Vector3(Math.cos(ba), Math.sin(ba), 0);
+          const tip = base.clone().add(bdir.clone().multiplyScalar(0.46 - rr * 0.06));
+          addCylinderBetween(base, tip, 0.009, crystalMat, inner);
+          if (rr === 1.86) nodePoints.push({ p: tip, color: 0xd7efff, size: 0.14 });
+        }
+      }
+    }
   }
 
   // hexagonal halo line outside the crystal's tips
@@ -196,6 +254,59 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     hr.rotation.set(i * 0.7, i * 0.4, i * 0.5);
     hub.add(hr); hr.userData.sp = 0.24 - i * 0.07; ringMeshes.push(hr);
   }
+
+  // soft optical rays behind the central gem
+  const coreRaysWarm = new THREE.Sprite(new THREE.SpriteMaterial({ map: rayTex, color: 0xffd0a0, transparent: true, opacity: 0.46, blending: THREE.AdditiveBlending, depthWrite: false }));
+  coreRaysWarm.scale.setScalar(9.2); coreRaysWarm.position.set(0, 0, -0.65); coreRaysWarm.material.rotation = 0.2; hub.add(coreRaysWarm);
+  const coreRaysCool = new THREE.Sprite(new THREE.SpriteMaterial({ map: rayTex, color: 0x9cd8ff, transparent: true, opacity: 0.30, blending: THREE.AdditiveBlending, depthWrite: false }));
+  coreRaysCool.scale.setScalar(7.4); coreRaysCool.position.set(0, 0, -0.85); coreRaysCool.material.rotation = 0.7; hub.add(coreRaysCool);
+
+  // ---------- astrolabe: graduated ring + hairline indicators ----------
+  const astrolabe = new THREE.Group(); astrolabe.position.z = 0.04; machine.add(astrolabe);
+  {
+    const tickMat = new THREE.MeshBasicMaterial({ color: 0x93d1eb, transparent: true, opacity: 0.34, blending: THREE.AdditiveBlending, depthWrite: false });
+    const majorMat = new THREE.MeshBasicMaterial({ color: 0xffd8a4, transparent: true, opacity: 0.52, blending: THREE.AdditiveBlending, depthWrite: false });
+    const minor = new THREE.InstancedMesh(new THREE.BoxGeometry(0.018, 0.10, 0.010), tickMat, 120);
+    const major = new THREE.InstancedMesh(new THREE.BoxGeometry(0.028, 0.23, 0.012), majorMat, 24);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, 1, 1), pos = new THREE.Vector3();
+    for (let i = 0; i < 120; i++) {
+      const a = i / 120 * TAU; q.setFromAxisAngle(new THREE.Vector3(0, 0, 1), a - Math.PI / 2);
+      pos.set(Math.cos(a) * 6.08, Math.sin(a) * 6.08, 0); m4.compose(pos, q, sc); minor.setMatrixAt(i, m4);
+      if (i % 5 === 0) { const j = i / 5; pos.set(Math.cos(a) * 6.09, Math.sin(a) * 6.09, 0); m4.compose(pos, q, sc); major.setMatrixAt(j, m4); }
+    }
+    minor.instanceMatrix.needsUpdate = true; major.instanceMatrix.needsUpdate = true;
+    astrolabe.add(minor, major);
+    for (const rad of [5.90, 6.30, 6.48]) {
+      const pts = [];
+      for (let i = 0; i <= 180; i++) { const a = i / 180 * TAU; pts.push(new THREE.Vector3(Math.cos(a) * rad, Math.sin(a) * rad, 0)); }
+      const line = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: rad === 6.30 ? 0xffd0a0 : 0x8fc9e4, transparent: true, opacity: rad === 6.30 ? 0.16 : 0.2, blending: THREE.AdditiveBlending, depthWrite: false }));
+      astrolabe.add(line);
+    }
+  }
+  const pointerDefs = [
+    { len: 5.86, color: 0xffd49a, opacity: 0.26 },
+    { len: 5.18, color: 0x9edbf4, opacity: 0.24 },
+    { len: 4.52, color: 0xffacc8, opacity: 0.22 }
+  ];
+  const pointers = [];
+  for (const d of pointerDefs) {
+    const g = new THREE.Group();
+    const mat = new THREE.MeshBasicMaterial({ color: d.color, transparent: true, opacity: d.opacity, blending: THREE.AdditiveBlending, depthWrite: false });
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.011, d.len, 5, 1, true), mat);
+    shaft.rotation.z = -Math.PI / 2; shaft.position.x = d.len / 2; g.add(shaft);
+    const tip = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: d.color, transparent: true, opacity: 0.72, blending: THREE.AdditiveBlending, depthWrite: false }));
+    tip.position.x = d.len; tip.scale.setScalar(0.24); g.add(tip);
+    g.position.z = 0.12; astrolabe.add(g); pointers.push(g);
+  }
+  const pointerState = { current: [0, 0, 0], target: [0, 0, 0] };
+  function setTelemetry(t) {
+    const tt = t || {};
+    const vals = [Number(tt.lamps) || 0, Number(tt.laws) || 0, Number(tt.signals) || 0];
+    const maxes = [24, 18, 12];
+    pointerState.target = vals.map((v, i) => 225 - Math.min(1, v / maxes[i]) * 270);
+  }
+  setTelemetry({ lamps: 5, laws: 8, signals: 1 });
+  pointerState.current = pointerState.target.slice();
 
   // ---------- lamps ----------
   const lampsRoot = new THREE.Group(); root.add(lampsRoot);
@@ -457,7 +568,14 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
   // ---------- camera / interaction ----------
   let camDist = 24;
   let camDistTarget = 24;
+  let userZoom = 1;
   const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  canvas.addEventListener('wheel', (e) => {
+    if (cinematic) return;
+    e.preventDefault();
+    userZoom = Math.max(0.55, Math.min(1.35, userZoom * (e.deltaY > 0 ? 1.06 : 0.94)));
+  }, { passive: false });
+  canvas.addEventListener('dblclick', () => { if (!cinematic) userZoom = 1; });
 
   function resize() {
     const w = window.innerWidth, h = window.innerHeight;
@@ -477,7 +595,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     const needW = Math.max(14.4, currentMaxRadius * 2 + 1.8);
     const halfFov = THREE.MathUtils.degToRad(camera.fov) / 2;
     const distW = (needW / 2) / (Math.tan(halfFov) * aspect);
-    camDistTarget = Math.max(m ? 34 : 21.5, distW);
+    camDistTarget = Math.max(m ? 34 : 20.0, distW);
     if (immediate) { camDist = camDistTarget; camera.position.z = camDist; }
   }
 
@@ -544,6 +662,17 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     bokeh.push({ sprite: s, y: s.position.y, vy: 0.07 + Math.random() * 0.1, ph: Math.random() * TAU });
   }
 
+  // deep, soft bokeh for atmospheric depth
+  const deepBokeh = [];
+  {
+    const cols = [0x4f9fbd, 0xffc68b, 0x78c4e4, 0xffd7b0, 0x5b8fc2];
+    for (let i = 0; i < (mobile() ? 3 : 5); i++) {
+      const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: cols[i % cols.length], transparent: true, opacity: 0.065 + (i % 2) * 0.02, blending: THREE.AdditiveBlending, depthWrite: false }));
+      sp.scale.setScalar(10 + i * 2.6); sp.position.set((i - 2) * 7.5 - 2, CENTER_Y + ((i * 3) % 5 - 2) * 1.3, -7 - i);
+      scene.add(sp); deepBokeh.push({ sp, ph: i * 1.7, sy: sp.position.y });
+    }
+  }
+
   // ---------- render loop ----------
   const clock = new THREE.Clock();
   let elapsed = 0;
@@ -573,6 +702,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     } else {
       dPosX = pointer.x * 0.55; dPosY = 2.9 + pointer.y * 0.35;
     }
+    if (!cinematic) dPosZ *= userZoom;
     const kCam = 1 - Math.exp(-dt * 2.6);
     camPosCur.x += (dPosX - camPosCur.x) * kCam; camPosCur.y += (dPosY - camPosCur.y) * kCam; camPosCur.z += (dPosZ - camPosCur.z) * kCam;
     camLookCur.x += (dLookX - camLookCur.x) * kCam; camLookCur.y += (dLookY - camLookCur.y) * kCam; camLookCur.z += (dLookZ - camLookCur.z) * kCam;
@@ -612,6 +742,21 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     for (const sp of nodeSprites) {
       sp.scale.setScalar(sp.userData.base * (0.86 + 0.2 * Math.sin(t * 1.5 + sp.userData.phase)));
       sp.material.opacity = 0.5 + 0.24 * Math.sin(t * 1.1 + sp.userData.phase * 1.8);
+    }
+
+    crystalMat.uniforms.uTime.value = t;
+    coreRaysWarm.material.rotation += dt * 0.028;
+    coreRaysCool.material.rotation -= dt * 0.019;
+    coreRaysWarm.scale.setScalar(9.0 + Math.sin(t * 0.6) * 0.35 + boost * 0.9);
+    coreRaysCool.scale.setScalar(7.3 + Math.sin(t * 0.45 + 1.2) * 0.3 + boost * 0.6);
+    for (let i = 0; i < pointers.length; i++) {
+      pointerState.current[i] += (pointerState.target[i] - pointerState.current[i]) * Math.min(1, dt * 2.2);
+      pointers[i].rotation.z = pointerState.current[i] * Math.PI / 180;
+    }
+    for (const b of deepBokeh) {
+      b.sp.position.y = b.sy + Math.sin(t * 0.07 + b.ph) * 0.8;
+      b.sp.position.x += Math.sin(t * 0.05 + b.ph) * 0.002;
+      b.sp.material.opacity = 0.055 + 0.03 * (0.5 + 0.5 * Math.sin(t * 0.18 + b.ph));
     }
 
     // lamps
@@ -721,6 +866,7 @@ export function createSnowEngineScene({ canvas, onLampClick }) {
     playDirection,
     setCinematic,
     setCameraPreset,
+    setTelemetry,
     resize,
     dispose() { cancelAnimationFrame(raf); window.removeEventListener('resize', resize); renderer.dispose(); }
   };

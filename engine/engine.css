@@ -363,3 +363,6 @@ button { color: inherit; }
   .playHud__small { padding: 8px 11px; font-size: 10px; }
   .filmIntro__card { padding: 24px 20px 20px; }
 }
+
+/* cinematic lens vignette — original icy engine stays clear in the centre */
+.engine::after { content: ''; position: fixed; inset: 0; z-index: 2; pointer-events: none; background: radial-gradient(ellipse at 50% 47%, transparent 0 40%, rgba(0, 5, 10, .07) 54%, rgba(0, 4, 8, .34) 74%, rgba(0, 2, 5, .72) 100%); }
