@@ -467,3 +467,10 @@ button { color: inherit; }
 .logicBus__pulse:hover { color: #fff; border-color: var(--mg); background: rgba(255, 63, 150, .09); }
 .logicBus__pulse:disabled { opacity: .45; cursor: default; }
 @media (max-width: 1050px), (max-height: 760px) { .logicBus { display: none; } }
+
+/* world feed: shared signal stream */
+.worldTicker { position: fixed; top: clamp(58px, 8.5vh, 78px); left: 50%; transform: translateX(-50%); z-index: 16; display: flex; align-items: center; gap: 9px; max-width: min(680px, 56vw); padding: 5px 10px; border: 1px solid rgba(98, 236, 255, .16); background: rgba(2, 9, 15, .7); border-radius: 2px; font-family: "Cascadia Code", "SFMono-Regular", Consolas, monospace; font-size: 8.5px; line-height: 1.5; color: #b8edf8; pointer-events: none; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.worldTicker__k { color: rgba(255, 95, 163, .85); letter-spacing: .14em; white-space: nowrap; }
+.worldTicker__line { color: #bcefff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.worldTicker__count { margin-left: auto; color: rgba(98, 236, 255, .64); letter-spacing: .08em; white-space: nowrap; }
+@media (max-width: 1050px), (max-height: 760px) { .worldTicker { display: none; } }

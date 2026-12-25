@@ -90,6 +90,15 @@
             const r = await db.from('winter_lamps_public').select('*').limit(300);
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'events') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_events', { p_after: Number(p.after) || 0, p_limit: Number(p.limit) || 50 });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'event_head') {
+            const r = await db.rpc('snow_engine_event_head', {});
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }

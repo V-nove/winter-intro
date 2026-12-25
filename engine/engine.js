@@ -1,4 +1,4 @@
-import { createSnowEngineScene } from './engine-scene.js?v=10';
+import { createSnowEngineScene } from './engine-scene.js?v=11';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
@@ -45,6 +45,7 @@ let localSeq = 0;
 const MAX_CHAIN_DEPTH = 5;
 const MAX_REACTIONS = 32;
 const ACTION_LABEL = { lean: '偏转', snow: '落雪', brighten: '借光', pulse: '脉冲', gather: '成阵' };
+const eventsState = { ready: false, active: false, loading: false, cursor: 0, head: 0, seen: new Set(), feed: [] };
 const logicState = {
   tick: 0, seq: 0, entries: [], lastDepth: 0,
   chorusCounts: null, chorusReady: false, dateFired: false,
@@ -335,6 +336,8 @@ async function rpcCall(type, payload = {}) {
   else if (type === 'score_get') res = await backend.db.rpc('snow_score_get', { p_score_id: payload.score_id });
   else if (type === 'score_list') res = await backend.db.rpc('snow_score_list', {});
   else if (type === 'main_lamps') res = await backend.db.from('winter_lamps_public').select('*').limit(300);
+  else if (type === 'events') res = await backend.db.rpc('snow_engine_events', { p_after: Number(payload.after) || 0, p_limit: Number(payload.limit) || 50 });
+  else if (type === 'event_head') res = await backend.db.rpc('snow_engine_event_head', {});
   else throw new Error('unknown op');
   if (res && res.error) throw res.error;
   return res ? res.data : null;
@@ -421,7 +424,7 @@ function ingestWorld(next, { animate = true } = {}) {
   }
   scene.setLamps(next.lamps, myLamp && myLamp.lamp_id);
   updateUI();
-  if (changed && !first) onSignal(changed);
+  if (changed && !first && !eventsState.active) onSignal(changed);
 }
 
 function isDirected(action) { return action === 'lean' || action === 'snow' || action === 'brighten'; }
@@ -483,6 +486,76 @@ function reactionsFor(target) {
     }
   }
   return out;
+}
+
+function updateWorldTicker() {
+  const line = $('#worldTickerLine'), cnt = $('#worldTickerCount');
+  if (line) {
+    if (!eventsState.feed.length) line.textContent = '等待下一个人的灯…';
+    else {
+      const e = eventsState.feed[0];
+      const t = new Date(Number(e.created_at) || Date.now()).toLocaleTimeString('zh-CN', { hour12: false, timeZone: 'Asia/Shanghai' });
+      line.textContent = `#${String(e.seq || 0).padStart(5, '0')} · ${e.name || '雪客'} 点亮 · 第 ${e.signal_seq || 1} 次 · ${t}`;
+    }
+  }
+  if (cnt) {
+    const ppl = new Set(eventsState.feed.map(e => e.actor).filter(Boolean)).size;
+    cnt.textContent = `${ppl} LINKED`;
+  }
+}
+function handleSharedSignal(ev) {
+  const seq = Number(ev.seq) || 0;
+  if (!seq) return;
+  eventsState.feed.unshift(ev); if (eventsState.feed.length > 8) eventsState.feed.length = 8;
+  updateWorldTicker();
+  if (!world) return;
+  const lamp = world.lamps.find(l => l.lamp_id === ev.lamp_id);
+  if (!lamp) return;
+  const target = { ...lamp, signal_seq: Number(ev.signal_seq) || lamp.signal_seq, signal_count: Number(ev.signal_count) || lamp.signal_count, last_signal_at: Number(ev.created_at) || lamp.last_signal_at };
+  // The server recorded the per-event total. Evaluate this hop against the state at that event, not against a later poll.
+  const savedToday = world.today_signals;
+  if (ev.today_signals !== undefined && ev.today_signals !== null) world.today_signals = Number(ev.today_signals) || 0;
+  lamp.signal_seq = target.signal_seq; lamp.signal_count = target.signal_count; lamp.last_signal_at = target.last_signal_at;
+  try { onSignal(target); } finally { world.today_signals = savedToday; }
+}
+async function initEventStream() {
+  if (eventsState.ready || eventsState.loading || backend.mode === 'offline') return;
+  eventsState.loading = true;
+  try {
+    const head = Number(await rpcCall('event_head', {})) || 0;
+    const recent = head > 0 ? await rpcCall('events', { after: Math.max(0, head - 24), limit: 24 }) : [];
+    const arr = Array.isArray(recent) ? recent : [];
+    eventsState.head = head; eventsState.cursor = head;
+    eventsState.seen = new Set(arr.map(e => Number(e.seq)));
+    eventsState.feed = arr.slice(-8).reverse();
+    eventsState.ready = true; eventsState.active = true;
+    updateWorldTicker();
+  } catch (e) {
+    console.warn('event stream init failed', e);
+    eventsState.active = false;
+  } finally { eventsState.loading = false; }
+}
+async function refreshEvents() {
+  if (!eventsState.ready || eventsState.loading || backend.mode === 'offline') return;
+  eventsState.loading = true;
+  try {
+    for (let pass = 0; pass < 4; pass++) {
+      const list = await rpcCall('events', { after: eventsState.cursor, limit: 100 });
+      const arr = Array.isArray(list) ? list : [];
+      if (!arr.length) break;
+      arr.sort((a, b) => Number(a.seq) - Number(b.seq));
+      for (const ev of arr) {
+        const seq = Number(ev.seq) || 0;
+        if (!seq || eventsState.seen.has(seq)) continue;
+        eventsState.seen.add(seq);
+        eventsState.cursor = Math.max(eventsState.cursor, seq);
+        handleSharedSignal(ev);
+      }
+      eventsState.head = Math.max(eventsState.head, eventsState.cursor);
+      if (arr.length < 100) break;
+    }
+  } catch (e) { console.warn('event stream', e); }
+  finally { eventsState.loading = false; }
 }
 
 function ruleActionLabel(action) { return ACTION_LABEL[action] || action; }
@@ -717,9 +790,10 @@ async function refreshWorld() {
 function startPolling() {
   window.clearInterval(pollTimer);
   pollTimer = window.setInterval(() => { if (!document.hidden) refreshWorld(); }, POLL_MS);
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorld(); refreshLetters(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshWorld(); refreshLetters(); refreshEvents(); } });
   window.setTimeout(refreshLetters, 900);
   window.setInterval(() => { if (!document.hidden) refreshLetters(); }, 7000);
+  window.setInterval(() => { if (!document.hidden) refreshEvents(); }, POLL_MS);
 }
 
 // ---------------------------------------------------------------- UI
@@ -1280,6 +1354,7 @@ function startBoot() {
         ingestWorld(next, { animate: false });
         setSync('online');
         startPolling();
+        initEventStream();
       } catch (e) {
         console.warn(e);
         enterOffline();
