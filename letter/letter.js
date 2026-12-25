@@ -4,7 +4,7 @@ const $ = (s, el = document) => el.querySelector(s);
 const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
 const MAX_LINES = 8;
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const state = { data: null, loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false };
+const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false };
 const audio = { ctx: null, master: null };
 
 /* ---------------- shared letter backend (via the existing CloudBase bridge) ---------------- */
@@ -320,9 +320,112 @@ class SnowLetterStage {
   }
 }
 
+/* ---------------- snow road stage ---------------- */
+class SnowPathStage {
+  constructor(canvas) {
+    this.canvas = canvas; this.ctx = canvas.getContext('2d');
+    this.W = 0; this.H = 0; this.dpr = 1; this.markers = []; this.last = 0;
+    this.snow = [];
+    for (let i = 0; i < 110; i++) this.snow.push({ x: Math.random(), y: Math.random(), v: 0.008 + Math.random() * 0.022, s: 0.8 + Math.random() * 1.8, a: 0.10 + Math.random() * 0.24, ph: Math.random() * 6.28 });
+    this.resize();
+    window.addEventListener('resize', () => this.resize());
+    this.frame = this.frame.bind(this);
+    requestAnimationFrame(this.frame);
+  }
+  resize() {
+    this.dpr = Math.min(2, window.devicePixelRatio || 1);
+    this.W = window.innerWidth; this.H = window.innerHeight;
+    this.canvas.width = Math.max(1, Math.floor(this.W * this.dpr));
+    this.canvas.height = Math.max(1, Math.floor(this.H * this.dpr));
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    if (typeof this.onResize === 'function') this.onResize();
+  }
+  point(t) {
+    const W = this.W, H = this.H;
+    const p0 = [W * 0.52, H * 1.07], p1 = [W * 0.30, H * 0.86], p2 = [W * 0.67, H * 0.69], p3 = [W * 0.50, H * 0.545];
+    const u = 1 - t, b0 = u * u * u, b1 = 3 * u * u * t, b2 = 3 * u * t * t, b3 = t * t * t;
+    const x = b0 * p0[0] + b1 * p1[0] + b2 * p2[0] + b3 * p3[0];
+    const y = b0 * p0[1] + b1 * p1[1] + b2 * p2[1] + b3 * p3[1];
+    const dx = 3 * u * u * (p1[0] - p0[0]) + 6 * u * t * (p2[0] - p1[0]) + 3 * t * t * (p3[0] - p2[0]);
+    const dy = 3 * u * u * (p1[1] - p0[1]) + 6 * u * t * (p2[1] - p1[1]) + 3 * t * t * (p3[1] - p2[1]);
+    return { x, y, angle: Math.atan2(dy, dx) };
+  }
+  setMarkers(ts) { this.markers = ts || []; }
+  frame(now) {
+    requestAnimationFrame(this.frame);
+    const dt = Math.min(0.05, Math.max(0.001, (now - (this.last || now)) / 1000)); this.last = now;
+    const ctx = this.ctx, W = this.W, H = this.H;
+    ctx.clearRect(0, 0, W, H);
+    if (document.body.classList.contains('is-reading')) return;
+    // ambient snow
+    for (const f of this.snow) {
+      f.y += f.v * dt; f.x += Math.sin(now * 0.00035 + f.ph) * 0.004 * dt;
+      if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
+    }
+    // old snow road: soft ribbon with depth
+    ctx.globalCompositeOperation = 'lighter';
+    const segs = 90;
+    for (let i = 0; i < segs; i++) {
+      const t0 = i / segs, t1 = (i + 1) / segs;
+      const a = this.point(t0), b = this.point(t1);
+      const width = 58 * Math.pow(1 - t0, 1.25) + 3.5;
+      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+      ctx.lineWidth = width; ctx.lineCap = 'round';
+      ctx.strokeStyle = `rgba(141, 194, 211, ${0.028 + 0.075 * (1 - t0)})`;
+      ctx.stroke();
+    }
+    // footprints: alternate, shrink with distance
+    for (let i = 0; i < 24; i++) {
+      const t = 0.075 + i / 24 * 0.84;
+      const p = this.point(t), side = i % 2 ? 1 : -1;
+      const w = 58 * Math.pow(1 - t, 1.25) + 3.5;
+      const off = side * w * 0.17;
+      const nx = -Math.sin(p.angle), ny = Math.cos(p.angle);
+      const fx = p.x + nx * off, fy = p.y + ny * off * 0.7;
+      ctx.save(); ctx.translate(fx, fy); ctx.rotate(p.angle);
+      ctx.fillStyle = 'rgba(190, 222, 233, .17)';
+      ctx.beginPath(); ctx.ellipse(0, 0, Math.max(0.7, w * 0.085), Math.max(0.45, w * 0.032), 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    // trace markers: someone stopped here
+    for (let i = 0; i < this.markers.length; i++) {
+      const p = this.point(this.markers[i]);
+      const R = 42 + (i % 2) * 14;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
+      const warm = i % 2 === 0;
+      g.addColorStop(0, warm ? 'rgba(255, 220, 170, .17)' : 'rgba(180, 232, 249, .15)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(p.x - R, p.y - R, R * 2, R * 2);
+    }
+    // a single far lamp, from someone earlier
+    {
+      const p = this.point(0.84);
+      const pulse = 0.82 + 0.18 * Math.sin(now * 0.0011);
+      const R = 86 * pulse;
+      const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
+      g.addColorStop(0, 'rgba(255, 231, 188, .20)');
+      g.addColorStop(0.25, 'rgba(255, 192, 116, .12)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g; ctx.fillRect(p.x - R, p.y - R, R * 2, R * 2);
+      ctx.fillStyle = 'rgba(255, 220, 165, .72)';
+      ctx.beginPath(); ctx.arc(p.x, p.y, 3.2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(210, 184, 145, .34)'; ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(p.x, p.y + 3); ctx.lineTo(p.x, p.y + 24); ctx.stroke();
+    }
+    // floating snow
+    for (const f of this.snow) {
+      ctx.fillStyle = `rgba(206, 232, 240, ${f.a * (0.65 + 0.35 * Math.sin(now * 0.0006 + f.ph))})`;
+      ctx.fillRect(f.x * W, f.y * H, f.s, f.s);
+    }
+    ctx.globalCompositeOperation = 'source-over';
+  }
+}
+
 /* ---------------- page state / UI ---------------- */
 const stage = new SnowLetterStage($('#fxCanvas'));
 window.__snowLetterStage = stage;
+const pathStage = new SnowPathStage($('#pathCanvas'));
+pathStage.onResize = () => layoutTraces();
 let bgScene = null;
 try {
   bgScene = createSnowEngineScene({ canvas: $('#bgCanvas'), onLampClick() {} });
@@ -346,6 +449,94 @@ function countdownText() {
   const h = Math.floor(ms / 3600000), m = Math.floor((ms % 3600000) / 60000);
   return `今晚 00:00 封笺 · 还有 ${h} 小时 ${m} 分`;
 }
+function pickTraces() {
+  const active = state.data && state.data.active;
+  const activeLines = active && Array.isArray(active.lines) ? active.lines.map(l => ({ ...l, archived: false })) : [];
+  const old = [];
+  for (const letter of state.archive || []) for (const line of letter.lines || []) old.push({ ...line, archived: true, letter_title: letter.title || '' });
+  const seen = new Set(); const all = [];
+  for (const l of activeLines.concat(old)) {
+    const k = String(l.line_id || '') + ':' + String(l.text || '');
+    if (seen.has(k)) continue; seen.add(k); all.push(l);
+  }
+  all.sort((a, b) => (Number(b.created_at) || 0) - (Number(a.created_at) || 0));
+  return all.slice(0, 4);
+}
+function layoutTraces() {
+  const box = $('#traceMap'); if (!box || !pathStage) return;
+  const els = Array.from(box.querySelectorAll('.trace'));
+  const visible = els.filter(el => !el.classList.contains('traceEmpty'));
+  const n = visible.length;
+  const ts = [];
+  visible.forEach((el, i) => {
+    const t = n === 1 ? 0.44 : 0.24 + (i / (n - 1)) * 0.50;
+    ts.push(t);
+    const p = pathStage.point(t);
+    const side = i % 2 === 0 ? -1 : 1;
+    const off = Math.min(165, pathStage.W * 0.115) * side;
+    const x = Math.max(150, Math.min(pathStage.W - 150, p.x + off));
+    el.style.left = x + 'px'; el.style.top = p.y + 'px';
+    el.style.textAlign = off < 0 ? 'right' : 'left';
+  });
+  if (pathStage.setMarkers) pathStage.setMarkers(ts);
+}
+function renderTraces() {
+  const box = $('#traceMap'); if (!box) return;
+  box.textContent = '';
+  const items = pickTraces(); state.traces = items;
+  if (!items.length) {
+    const e = document.createElement('div'); e.className = 'trace traceEmpty';
+    e.textContent = '雪地里还没有字。写下第一句，让它成为这条路的第一双脚印。';
+    box.appendChild(e);
+  } else {
+    items.forEach((line, i) => {
+      const el = document.createElement('div');
+      el.className = 'trace' + (line.archived ? ' is-archived' : '') + (line.mine ? ' is-own' : '');
+      const text = document.createElement('p'); text.className = 'trace__text'; text.textContent = line.text || '';
+      const foot = document.createElement('div'); foot.className = 'trace__foot';
+      const by = document.createElement('span');
+      by.textContent = line.archived ? `— ${line.name || '雪客'} · 旧雪` : `— ${line.name || '雪客'} · ${letterTime(line.created_at)}`;
+      foot.appendChild(by);
+      if (line.archived) {
+        if (Number(line.prints) > 0) { const sp = document.createElement('span'); sp.textContent = `雪印 ${line.prints}`; foot.appendChild(sp); }
+      } else if (line.mine) {
+        const sp = document.createElement('span'); sp.textContent = '你留下的字'; foot.appendChild(sp);
+      } else {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'trace__print'; b.dataset.lineId = String(line.line_id);
+        b.textContent = `雪印 ${Number(line.prints) || 0}`; foot.appendChild(b);
+      }
+      el.append(text, foot); box.appendChild(el);
+    });
+  }
+  layoutTraces();
+}
+async function maybeLoadArchive() {
+  const sealed = Number(state.data && state.data.stats && state.data.stats.sealed) || 0;
+  if (state.archiveKey === sealed || state.archiveLoading) return;
+  state.archiveLoading = true; const key = sealed;
+  try {
+    if (sealed > 0) {
+      const rows = await call('letter_archive', { limit: 4 });
+      state.archive = Array.isArray(rows) ? rows : [];
+    } else state.archive = [];
+    state.archiveKey = key;
+  } catch (e) { state.archiveKey = -1; }
+  finally { state.archiveLoading = false; renderTraces(); }
+}
+async function printTraceLine(lineId) {
+  if (!lineId || state.busy) return;
+  state.busy = true; updateUI();
+  try {
+    const r = await call('letter_print', { line_id: lineId });
+    if (r && r.printed) showToast('雪印已经留在这句上，也传到了作者的守夜灯。', 2600);
+    else if (r && r.reason === 'self') showToast('自己的句子不能给自己留雪印。');
+    else if (r && r.reason === 'missing') showToast('这句已经被雪埋进旧信了。');
+    else showToast('你已经给这句留过雪印。');
+    await loadState();
+  } catch (e) { showToast('雪印没能送到，再试一次。'); }
+  finally { state.busy = false; updateUI(); }
+}
+
 function updateUI() {
   const active = state.data && state.data.active;
   const lines = active && Array.isArray(active.lines) ? active.lines : [];
@@ -376,11 +567,14 @@ function beginReading(seal) {
   state.reading = true;
   const token = ++state.readingToken;
   const label = $('#readingLabel'); if (label) label.hidden = false;
+  document.body.classList.add('is-reading');
   stage.onReadingEnd = () => {
     if (token !== state.readingToken) return;
     state.reading = false;
     if (label) label.hidden = true;
-    if (state.data && state.data.active) stage.setLetter(state.data.active);
+    document.body.classList.remove('is-reading');
+    stage.particles = []; stage.burst = []; stage.mode = 'idle'; stage.currentLetter = null; stage.readLetter = null; stage.displayKey = '';
+    renderTraces();
     updateUI();
   };
   stage.startReading(seal);
@@ -401,13 +595,12 @@ function applyState(res) {
   if (first) {
     state.lastSealedId = seal ? Number(seal.letter_id) : 0;
     if (seal && Date.now() - Number(seal.sealed_at) < 30000) beginReading(seal);
-    else if (!state.reading) stage.setLetter(res.active);
   } else if (seal && Number(seal.letter_id) !== Number(state.lastSealedId)) {
     state.lastSealedId = Number(seal.letter_id);
     beginReading(seal);
-  } else if (!state.reading) {
-    stage.setLetter(res.active);
   }
+  maybeLoadArchive();
+  renderTraces();
   updateUI();
 }
 async function loadState() {
@@ -418,7 +611,7 @@ async function loadState() {
     applyState(res);
   } catch (e) {
     if (!state.data) {
-      stage.setLetter({ lines: [] });
+      renderTraces();
       showToast('雪信暂时没有接通，等一会儿再试。', 3000);
     }
   } finally { state.loading = false; }
@@ -460,6 +653,7 @@ function bindUI() {
   $('#lineSubmit')?.addEventListener('click', submitLine);
   $('#sealBtn')?.addEventListener('click', sealLetter);
   input?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitLine(); } });
+  $('#traceMap')?.addEventListener('click', (e) => { const b = e.target.closest('.trace__print'); if (b && !b.disabled) printTraceLine(Number(b.dataset.lineId) || 0); });
   $('#soundToggle')?.addEventListener('click', () => {
     ensureAudio();
     state.soundOn = !state.soundOn;
@@ -469,10 +663,10 @@ function bindUI() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadState(); });
 }
 async function boot() {
-  bindUI(); updateSoundButton(); updateUI();
+  bindUI(); updateSoundButton(); updateUI(); renderTraces();
   const ok = await initBridge().catch(() => false);
   if (!ok) {
-    stage.setLetter({ lines: [] });
+    renderTraces();
     showToast('雪信暂时没有接通，等一会儿再试。', 3200);
     return;
   }
