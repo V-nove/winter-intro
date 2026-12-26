@@ -406,6 +406,10 @@
         .tree-credit { display: inline-block; margin-top: 7px; font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 8px; letter-spacing: .08em; color: rgba(229,190,103,.45); text-decoration: none; pointer-events: auto; }
         .tree-credit:hover { color: rgba(255,241,194,.9); }
         .tree-credit-sep { font-size: 8px; color: rgba(229,190,103,.35); }
+        .tree-letters { position: fixed; top: 24px; right: 26px; z-index: 30; pointer-events: auto; padding: 6px 10px; border: 1px solid rgba(229,190,103,.28); border-radius: 2px; background: rgba(3,10,8,.48); color: rgba(229,190,103,.82); font-family: 'Cinzel', 'Noto Serif SC', serif; font-size: 9px; letter-spacing: .08em; text-decoration: none; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .tree-letters:hover { color: #fff1c2; border-color: rgba(229,190,103,.65); }
+        .tree-letters[hidden] { display: none !important; }
+        @media (max-width: 760px) { .tree-letters { top: 44px; right: 14px; font-size: 8px; max-width: 190px; text-align: right; } }
         #snow-canvas { position: fixed; inset: 0; z-index: 3; width: 100vw; height: 100vh; pointer-events: none; }
         #btn-export { display: none !important; }
         @media (max-width: 760px) { .tree-home { top: 14px; left: 14px; font-size: 8px; } .tree-dedication { font-size: 10px; letter-spacing: .28em; } .tree-credit { font-size: 7px; } }
@@ -432,6 +436,7 @@
     <div id="vignette"></div>
     <canvas id="snow-canvas" aria-hidden="true"></canvas>
     <a class="tree-home" href="../" aria-label="回到 WINTERLAND">← WINTERLAND</a>
+    <a class="tree-letters" id="treeLetters" href="../letter/" target="_blank" rel="noopener" hidden>雪信正在翻找…</a>
     <div id="toast"></div>
 
     <div id="ui-layer">
@@ -623,6 +628,11 @@
         const _quatTarget = new THREE.Quaternion();
         const _raycaster = new THREE.Raycaster();
         const _pointerNDC = new THREE.Vector2();
+        const LETTER_BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html?v=3';
+        const LETTER_LIMIT = 8;
+        const letterCards = new Map();
+        const letterBridge = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
+        let lettersSyncing = false;
 
         // Gesture hysteresis state
         let pendingGesture = null;
@@ -659,6 +669,7 @@
             });
 
             animate();
+            initSnowLetterCloud();
             // Camera / MediaPipe start only after the visitor clicks the gesture button.
         }
 
@@ -2303,6 +2314,123 @@
             });
         }
 
+        // =========================================================================
+        // SEALED SNOW LETTERS ON THE TREE
+        // =========================================================================
+        function letterTexture(letter) {
+            const W = 640, H = 800;
+            const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+            const ctx = canvas.getContext('2d');
+            const bg = ctx.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#071a21'); bg.addColorStop(1, '#020a0f');
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+            ctx.save(); ctx.strokeStyle = 'rgba(232,189,131,.78)'; ctx.lineWidth = 4; ctx.shadowColor = 'rgba(232,189,131,.5)'; ctx.shadowBlur = 22; ctx.strokeRect(24, 24, W - 48, H - 48); ctx.restore();
+            ctx.strokeStyle = 'rgba(160,215,230,.24)'; ctx.lineWidth = 1; ctx.strokeRect(36, 36, W - 72, H - 72);
+            for (let i = 0; i < 34; i++) { const x = 58 + ((i * 137) % (W - 116)); const y = 58 + ((i * 233) % (H - 116)); ctx.fillStyle = `rgba(226,242,246,${0.09 + (i % 5) * 0.025})`; ctx.beginPath(); ctx.arc(x, y, 1 + (i % 3) * 0.5, 0, Math.PI * 2); ctx.fill(); }
+            ctx.textAlign = 'center';
+            ctx.fillStyle = 'rgba(232,189,131,.66)'; ctx.font = '24px "Cinzel", serif'; ctx.fillText('SNOW LETTER', W / 2, 92);
+            ctx.fillStyle = '#f1e3c5'; ctx.font = '600 43px "Noto Serif SC", "Songti SC", serif'; ctx.fillText(String(letter.title || '给 WINTER 的信'), W / 2, 168);
+            ctx.strokeStyle = 'rgba(232,189,131,.32)'; ctx.beginPath(); ctx.moveTo(150, 190); ctx.lineTo(W - 150, 190); ctx.stroke();
+            ctx.fillStyle = '#dceef1'; ctx.font = '32px "Noto Serif SC", "Songti SC", serif';
+            const wrap = (text) => {
+                const chars = Array.from(String(text || '')); const rows = []; let row = '';
+                for (const ch of chars) { if (row && ctx.measureText(row + ch).width > 480) { rows.push(row); row = ch; } else row += ch; }
+                if (row) rows.push(row); return rows;
+            };
+            const lines = Array.isArray(letter.lines) ? letter.lines : []; let y = 256, drawn = 0;
+            for (const line of lines) {
+                for (const row of wrap(line.text)) {
+                    if (drawn >= 4) break;
+                    ctx.fillText(row, W / 2, y); y += 54; drawn++;
+                }
+                if (drawn >= 4) break;
+            }
+            if (!drawn) ctx.fillText('雪还没有写下。', W / 2, y);
+            ctx.fillStyle = 'rgba(160,205,215,.64)'; ctx.font = '23px "Noto Serif SC", "Songti SC", serif'; ctx.fillText('点开这封信 · 听雪国机芯朗读', W / 2, H - 72);
+            ctx.fillStyle = 'rgba(232,189,131,.82)'; ctx.font = '22px "Cinzel", serif'; ctx.fillText(`NO. ${String(letter.letter_id || 0).padStart(3, '0')}`, W / 2, H - 120);
+            const tex = new THREE.CanvasTexture(canvas); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return tex;
+        }
+        function addSnowLetterCard(letter) {
+            const id = Number(letter && letter.letter_id) || 0; if (!id || letterCards.has(String(id))) return false;
+            const card = new PhotoCard(letterTexture(letter), `第 ${id} 封雪信`, 0.8, photoItems.length, photoItems.length + 1, false);
+            card.letterId = id; card.isLetter = true;
+            const frame = card.group.children[0];
+            if (frame && frame.material) { frame.material.color.setHex(0xc4e2ea); frame.material.emissive.setHex(0x213940); frame.material.emissiveIntensity = 0.42; }
+            photoItems.push(card); letterCards.set(String(id), card); return true;
+        }
+        function removeSnowLetterCard(card) {
+            const index = photoItems.indexOf(card); if (index >= 0) photoItems.splice(index, 1);
+            if (STATE.focusTarget === card) setMode('SCATTER');
+            letterCards.delete(String(card.letterId)); card.dispose();
+        }
+        function updateTreeLetterBadge(failed = false) {
+            const el = document.getElementById('treeLetters'); if (!el) return;
+            el.hidden = false;
+            if (failed) { el.href = '../letter/archive.html'; el.textContent = '雪信暂时没接通 · 夜信册 →'; return; }
+            if (!letterCards.size) { el.href = '../letter/'; el.textContent = '树上还没有雪信 · 去挂第一封 →'; return; }
+            el.href = '../letter/archive.html'; el.textContent = `雪信 · 已挂 ${letterCards.size} 封 · 夜信册 →`;
+        }
+        function openSnowLetterReader(card) {
+            const id = Number(card && card.letterId) || 0; if (!id) return;
+            const a = document.createElement('a'); a.href = '../letter/?seal=' + encodeURIComponent(String(id)); a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none';
+            document.body.appendChild(a); a.click(); window.setTimeout(() => a.remove(), 0);
+        }
+        function initLetterBridge() {
+            if (letterBridge.ready && letterBridge.frame) return Promise.resolve(true);
+            if (letterBridge.promise) return letterBridge.promise;
+            letterBridge.promise = new Promise((resolve) => {
+                const frame = document.createElement('iframe'); frame.src = LETTER_BRIDGE_URL; frame.title = 'snow-letter-bridge';
+                frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
+                frame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
+                document.body.appendChild(frame); letterBridge.frame = frame;
+                let settled = false; const timer = window.setTimeout(() => finish(false), 15000);
+                function finish(ok) { if (settled) return; settled = true; window.clearTimeout(timer); letterBridge.ready = ok; if (!ok) { letterBridge.promise = null; try { frame.remove(); } catch (e) {} } resolve(ok); }
+                letterBridge.welcome = finish;
+            });
+            return letterBridge.promise;
+        }
+        window.addEventListener('message', (event) => {
+            if (!letterBridge.frame || event.source !== letterBridge.frame.contentWindow) return;
+            if (event.origin !== new URL(LETTER_BRIDGE_URL).origin) return;
+            const msg = event.data || {};
+            if (msg.source !== 'snow-engine-bridge') return;
+            if (msg.type === 'ready') { const f = letterBridge.welcome; if (f) f(!!msg.ok); return; }
+            if (!msg.id) return;
+            const p = letterBridge.pending.get(msg.id); if (!p) return;
+            letterBridge.pending.delete(msg.id); window.clearTimeout(p.timer);
+            if (msg.ok) p.resolve(msg.data); else p.reject(new Error(msg.error || 'bridge error'));
+        });
+        function callLetterRpc(type, payload = {}) {
+            return new Promise((resolve, reject) => {
+                if (!letterBridge.ready || !letterBridge.frame) { reject(new Error('letter bridge not ready')); return; }
+                const id = `l${++letterBridge.seq}_${Date.now()}`;
+                const timer = window.setTimeout(() => { letterBridge.pending.delete(id); reject(new Error('letter bridge timeout')); }, 16000);
+                letterBridge.pending.set(id, { resolve, reject, timer });
+                letterBridge.frame.contentWindow.postMessage({ source: 'snow-engine-parent', id, type, payload }, new URL(LETTER_BRIDGE_URL).origin);
+            });
+        }
+        async function syncSnowLetters() {
+            if (lettersSyncing) return; lettersSyncing = true;
+            try {
+                const items = await callLetterRpc('letter_archive', { limit: LETTER_LIMIT });
+                const wanted = new Map((Array.isArray(items) ? items : []).slice(0, LETTER_LIMIT).map(l => [String(l.letter_id), l]));
+                let changed = false;
+                for (const [id, card] of Array.from(letterCards)) { if (!wanted.has(id)) { removeSnowLetterCard(card); changed = true; } }
+                for (const [id, letter] of wanted) { if (addSnowLetterCard(letter)) changed = true; }
+                if (changed) { relayoutAllPhotos(); STATE.lastFocusIdx = -1; }
+                updateTreeLetterBadge();
+            } catch (e) { updateTreeLetterBadge(true); }
+            finally { lettersSyncing = false; }
+        }
+        async function initSnowLetterCloud() {
+            const badge = document.getElementById('treeLetters');
+            if (badge) { badge.hidden = false; badge.href = '../letter/archive.html'; badge.textContent = '雪信 · 正在翻找…'; }
+            const ok = await initLetterBridge().catch(() => false);
+            if (!ok) { updateTreeLetterBadge(true); return; }
+            await syncSnowLetters();
+            window.setInterval(() => { if (!document.hidden) syncSnowLetters(); }, 30000);
+            document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSnowLetters(); });
+        }
+
         // Compress uploaded image into crisp Base64 JPEG (max 1024px) for smooth GPU + compact HTML export
         function compressImageToBase64(file, maxEdge = 1024, quality = 0.86) {
             return new Promise((resolve, reject) => {
@@ -2392,17 +2520,19 @@
         // STATE TRANSITIONS & SMART PHOTO SELECTION
         // =========================================================================
         function pickSmartFocusPhoto(specificCard = null) {
-            if (!photoItems.length) return null;
+            const candidates = photoItems.filter(card => !card.letterId);
+            if (!candidates.length) return null;
             if (specificCard) {
-                STATE.lastFocusIdx = photoItems.indexOf(specificCard);
+                if (specificCard.letterId) return null;
+                STATE.lastFocusIdx = candidates.indexOf(specificCard);
                 return specificCard;
             }
 
             // Cycle cleanly or pick the photo nearest the front-center camera axis
-            let nextIdx = (STATE.lastFocusIdx + 1) % photoItems.length;
+            let nextIdx = (STATE.lastFocusIdx + 1) % candidates.length;
             if (STATE.lastFocusIdx === -1) {
                 let bestScore = -Infinity;
-                photoItems.forEach((card, idx) => {
+                candidates.forEach((card, idx) => {
                     card.group.getWorldPosition(_vecA);
                     const score = _vecA.z - Math.hypot(_vecA.x, _vecA.y) * 0.35;
                     if (score > bestScore) {
@@ -2412,7 +2542,7 @@
                 });
             }
             STATE.lastFocusIdx = nextIdx;
-            return photoItems[nextIdx];
+            return candidates[nextIdx];
         }
 
         function setMode(nextMode, specificCard = null) {
@@ -2797,7 +2927,9 @@
                         let obj = hits[0].object;
                         while (obj && !obj.userData.photoCard) obj = obj.parent;
                         if (obj?.userData.photoCard) {
-                            if (STATE.mode === 'FOCUS' && STATE.focusTarget === obj.userData.photoCard) {
+                            if (obj.userData.photoCard.letterId) {
+                                openSnowLetterReader(obj.userData.photoCard);
+                            } else if (STATE.mode === 'FOCUS' && STATE.focusTarget === obj.userData.photoCard) {
                                 setMode('SCATTER');
                             } else {
                                 setMode('FOCUS', obj.userData.photoCard);
@@ -3006,7 +3138,9 @@
         // Expose debug/test hook gently on window for smooth verification
         window.__TREE_APP__ = {
             setMode,
-            getState: () => ({ mode: STATE.mode, photoCount: photoItems.length })
+            syncSnowLetters,
+            getState: () => ({ mode: STATE.mode, photoCount: photoItems.length, letterCount: letterCards.size, letterIds: Array.from(letterCards.keys()) }),
+            getLetterPositions: () => Array.from(letterCards.values()).map(card => { const v = new THREE.Vector3(); card.group.getWorldPosition(v); v.project(camera); return { id: card.letterId, x: (v.x * 0.5 + 0.5) * innerWidth, y: (-v.y * 0.5 + 0.5) * innerHeight, z: v.z }; })
         };
 
         init();
