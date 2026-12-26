@@ -884,10 +884,21 @@ function bindUI() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.sharedMode) loadState(); });
 }
 async function boot() {
+  if (READ_SEAL > 0) {
+    state.sharedMode = true; document.body.classList.add('is-shared');
+    const section = $('#sharedLetter'); if (section) section.hidden = false;
+    if ($('#letterTitle')) $('#letterTitle').textContent = '一封雪信';
+    if ($('#letterCount')) $('#letterCount').textContent = '';
+    if ($('#letterCountdown')) $('#letterCountdown').textContent = '';
+    if ($('#sharedTitle')) $('#sharedTitle').textContent = '正在把这一封从雪里翻出来……';
+    if ($('#sharedLines')) $('#sharedLines').textContent = '';
+    if ($('#sharedFoot')) $('#sharedFoot').textContent = '';
+  }
   bindUI(); updateSoundButton(); updateUI(); renderTraces();
   const ok = await initBridge().catch(() => false);
   if (!ok) {
     renderTraces();
+    if (state.sharedMode) renderSharedError();
     showToast('雪信暂时没有接通，等一会儿再试。', 3200);
     return;
   }
