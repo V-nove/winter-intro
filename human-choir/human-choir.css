@@ -62,3 +62,5 @@ a { color: inherit; }
   .human__record h2 { font-size: 24px; }
   .human__foot { flex-direction: column; gap: 7px; }
 }
+
+.humanBtn[hidden] { display: none !important; }

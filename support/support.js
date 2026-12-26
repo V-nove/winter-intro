@@ -29,7 +29,7 @@ function initBridge() {
     frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
     frame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
     document.body.appendChild(frame); backend.frame = frame;
-    let settled = false; const timer = window.setTimeout(() => finish(false), 15000);
+    let settled = false; const timer = window.setTimeout(() => finish(false), 30000);
     function finish(ok) { if (settled) return; settled = true; window.clearTimeout(timer); backend.ready = ok; if (!ok) { backend.promise = null; try { frame.remove(); } catch (e) {} } resolve(ok); }
     backend.welcome = finish;
   });

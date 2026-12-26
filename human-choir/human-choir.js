@@ -20,6 +20,8 @@ let chorusBusy = false;
 let chorusRunId = 0;
 let activeEnded = 0;
 let playTotal = 0;
+let lastSaveError = '';
+let bridgeOnline = false;
 
 window.addEventListener('message', (event) => {
   if (!backend.frame || event.source !== backend.frame.contentWindow) return;
@@ -40,7 +42,7 @@ function initBridge() {
     frame.setAttribute('aria-hidden', 'true'); frame.tabIndex = -1;
     frame.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1px;height:1px;border:0;opacity:0;pointer-events:none;';
     document.body.appendChild(frame); backend.frame = frame;
-    let settled = false; const timer = window.setTimeout(() => finish(false), 15000);
+    let settled = false; const timer = window.setTimeout(() => finish(false), 30000);
     function finish(ok) { if (settled) return; settled = true; window.clearTimeout(timer); backend.ready = ok; if (!ok) { backend.promise = null; try { frame.remove(); } catch (e) {} } resolve(ok); }
     backend.welcome = finish;
   });
@@ -112,11 +114,17 @@ function renderVoices(state) {
   if (!voices.length) setChorusStatus('还没有声音。你可以先留下第一段。');
   else if (!chorusBusy) setChorusStatus(`最近 ${voices.length} 段声音可以一起听。`);
 }
+function updateSaveButton() {
+  const btn = $('#saveBtn'); if (btn) btn.disabled = !bridgeOnline || saving;
+}
 async function loadVoices() {
   try {
     if (!(await initBridge())) throw new Error('offline');
+    bridgeOnline = true;
     renderVoices(await call('choir_voices'));
+    updateSaveButton();
   } catch (e) {
+    bridgeOnline = false; updateSaveButton();
     setChorusStatus('雪国暂时接不上；录音功能仍可使用。');
   }
 }
@@ -170,7 +178,7 @@ function useCandidate(blob, mime, durationMs) {
   const url = URL.createObjectURL(blob);
   recorded = { blob, mime, durationMs: Math.max(0, Math.round(durationMs || 0)), url };
   const preview = $('#audioPreview'); if (preview) { preview.src = url; preview.hidden = false; preview.load(); }
-  const saveBtn = $('#saveBtn'); if (saveBtn) saveBtn.hidden = false;
+  const saveBtn = $('#saveBtn'); if (saveBtn) { saveBtn.hidden = false; updateSaveButton(); }
   const recBtn = $('#recordBtn'); if (recBtn) recBtn.textContent = '重新录一段';
 }
 function handleFile(file) {
@@ -192,7 +200,8 @@ function handleFile(file) {
 }
 async function saveVoice() {
   if (saving || !recorded) { if (!recorded) setRecordStatus('先录一段或上传一段音频。'); return; }
-  saving = true; const btn = $('#saveBtn'); if (btn) btn.disabled = true;
+  if (!bridgeOnline) { setRecordStatus('雪国还在连接，等它接通再留下这段声音。'); return; }
+  saving = true; updateSaveButton();
   try {
     const b64 = await blobToBase64(recorded.blob);
     if (!b64 || b64.length > 600000) { setRecordStatus('这段声音太大了，换短一点的录音。'); return; }
@@ -202,8 +211,8 @@ async function saveVoice() {
     renderVoices(state);
     setRecordStatus('你的声音已经留在雪国。');
     const saveBtn = $('#saveBtn'); if (saveBtn) saveBtn.hidden = true;
-  } catch (e) { setRecordStatus(e.message && e.message.includes('BAD_') ? '这段声音没有被接收，请换短一点的录音。' : '这段声音没有送到雪国，再试一次。'); }
-  finally { saving = false; if (btn) btn.disabled = false; }
+  } catch (e) { lastSaveError = String(e && e.message || e); console.warn('human choir save:', lastSaveError); setRecordStatus(e.message && e.message.includes('BAD_') ? '这段声音没有被接收，请换短一点的录音。' : '这段声音没有送到雪国，再试一次。'); }
+  finally { saving = false; updateSaveButton(); }
 }
 function stopChorusPlayback(message = null) {
   chorusRunId++;
@@ -267,7 +276,7 @@ function boot() {
   $('#humanChorusBtn')?.addEventListener('click', playHumanChorus);
   $('#humanChorusStop')?.addEventListener('click', () => stopChorusPlayback('合唱已停下。'));
   window.__HUMAN_CHOIR__ = {
-    state: () => ({ voices: voicesState, recorded: !!recorded, saving, chorusBusy }),
+    state: () => ({ voices: voicesState, recorded: !!recorded, saving, chorusBusy, bridgeOnline, lastSaveError }),
     load: loadVoices
   };
   loadVoices();
