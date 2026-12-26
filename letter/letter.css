@@ -55,10 +55,15 @@ body { font-family: var(--serif); -webkit-font-smoothing: antialiased; }
 .toast { position: fixed; z-index: 7; left: 50%; bottom: clamp(110px, 16vh, 150px); transform: translateX(-50%); max-width: 86vw; padding: 7px 12px; border: 1px solid rgba(137, 190, 204, .18); border-radius: 2px; background: rgba(3, 10, 15, .78); color: #d2e7ec; font-family: var(--mono); font-size: 9px; line-height: 1.6; text-align: center; opacity: 0; pointer-events: none; transition: opacity .25s ease; }
 .toast.is-on { opacity: 1; }
 @media (max-width: 760px) {
-  .top { padding: 13px 14px; }
-  .meta { gap: 8px; }
-  .meta #letterCountdown { display: none; }
-  .brand__name { font-size: 9px; letter-spacing: .18em; }
+  .top { padding: 13px 14px; gap: 8px; }
+  .brand { gap: 7px; min-width: 0; }
+  .brand__name { display: none; }
+  .brand i { font-size: 11px; letter-spacing: .08em; }
+  .meta { gap: 8px; min-width: 0; }
+  .meta #letterCountdown, .meta #letterCount { display: none; }
+  .meta #letterTitle { font-size: 13px; letter-spacing: .08em; }
+  .voiceSelect { max-width: 86px; font-size: 7px; padding: 0 17px 0 6px; background-position: right 5px center; }
+  .soundBtn { flex: 0 0 28px; }
   .composer { width: 92vw; bottom: 16px; }
   #lineInput { font-size: 14px; }
   #lineSubmit { padding: 0 12px; font-size: 9px; }
