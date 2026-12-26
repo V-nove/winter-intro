@@ -215,13 +215,13 @@ function refreshWalkUI() {
     if (atEnd) step.textContent = '已到机芯前';
     else if (nextLit) step.textContent = '往前走 →';
     else if (spare) { step.textContent = `把灯留在第 ${ns + 1} 站`; step.classList.add('is-place'); }
-    else { step.textContent = '前面还暗着'; step.disabled = false; }
+    else { step.textContent = '摸黑往前走 →'; step.disabled = false; }
   }
   if (hint) {
     if (atEnd) hint.textContent = '你走到了机芯前。身后那些亮着的站，是别人留给你、也是你留给别人的。';
     else if (nextLit) hint.textContent = '前面的灯替你亮着。走过去。';
     else if (spare) hint.textContent = '前面这一格还没人点过。把你手里唯一的灯留在那里，路会多亮一格；你的灯会用掉。';
-    else hint.textContent = '你手里的灯已经留在路上了。前面这一格得等别人先亮起来。你还能看看灯、留雪印。';
+    else hint.textContent = '前面暗着，但你还走得过去。前人的灯只是让路更亮，不挡你。';
   }
   if (meta) meta.textContent = `雪路 · ${total} 盏灯`;
   if (cd) cd.textContent = `你在第 ${state.walkStation + 1} / 8 站`;
@@ -321,7 +321,12 @@ function stepForward() {
     refreshWalkUI(); layoutTraces();
     return;
   }
-  if (hasOwnLamp()) { showToast('前面还暗着。这一格得等别人先留下灯。', 2600); return; }
+  if (hasOwnLamp()) {
+    state.walkStation = ns;
+    showToast('前面的灯没亮，你抱着自己的灯，摸黑走过了一站。', 2400);
+    refreshWalkUI(); layoutTraces();
+    return;
+  }
   placeLampAt(ns);
 }
 async function printTrace(traceId) {
