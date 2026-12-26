@@ -8,7 +8,7 @@
   <title>守夜灯 · WINTERLAND</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../letter/letter.css?v=6">
-  <link rel="stylesheet" href="night.css?v=3">
+  <link rel="stylesheet" href="night.css?v=4">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -46,7 +46,33 @@
     </div>
   </footer>
 
+  <section class="coreReading" id="coreReading" role="dialog" aria-modal="true" aria-labelledby="coreTitle" hidden>
+    <div class="coreReading__sheet">
+      <div class="coreReading__kicker">THE CORE / 机芯读信</div>
+      <h2 class="coreReading__title" id="coreTitle">机芯在雪里翻找一封雪信……</h2>
+      <p class="coreReading__meta" id="coreMeta"></p>
+      <div class="coreReading__lines" id="coreLines"></div>
+      <div class="coreReading__controls" id="coreControls" hidden>
+        <select id="coreVoice" class="voiceSelect" aria-label="朗读声线" title="朗读声线">
+          <option value="warm">声线：温柔动听</option>
+          <option value="soft">声线：温柔女声</option>
+          <option value="story">声线：温柔叙事</option>
+          <option value="heal">声线：治愈少女</option>
+          <option value="company">声线：陪伴少女</option>
+          <option value="sweet">声线：甜美女主播</option>
+          <option value="jasmine">声线：茉莉</option>
+          <option value="elegant">声线：雅致御姐</option>
+          <option value="male">声线：温柔男声</option>
+        </select>
+        <button id="coreListen" class="coreReadBtn" type="button">听这封信</button>
+      </div>
+      <div class="coreReading__foot">
+        <a id="coreShare" class="coreLink" href="../letter/">去写一句 →</a>
+        <button id="coreClose" class="coreClose" type="button">把灯留在身后，回去 →</button>
+      </div>
+    </div>
+  </section>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="night.js?v=4"></script>
+  <script type="module" src="night.js?v=5"></script>
 </body>
 </html>

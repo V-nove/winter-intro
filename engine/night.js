@@ -2,10 +2,125 @@ import { createSnowEngineScene } from './engine-scene.js?v=16';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
-const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html';
+const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html?v=3';
 const HUE_DOT = ['#ffc98a', '#9bd4f2', '#ffa7c0'];
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const state = { data: null, loading: false, busy: false, lastLoad: 0, walkStation: 0 };
+const state = { data: null, loading: false, busy: false, lastLoad: 0, walkStation: 0, coreOpen: false, coreOpened: false, coreBusy: false, coreLetter: null, coreAudio: null, coreAudioUrl: '', coreTTSKey: '' };
+const FISH_VOICES = {
+  warm: 'faccba1a8ac54016bcfc02761285e67f', soft: '26c259f0f07247c98899ae4cfa1774be', story: '23632847285a487d8e0c6ae5bc593c71',
+  heal: '18afff701c7c4e51b502bb6375a4914e', company: '5084f064482f40bcbc63193188c750dc', sweet: 'e752df7d20cd4576af9a207520349a33',
+  jasmine: '6ce7ea8ada884bf3889fa7c7fb206691', elegant: '43bd0a767f694491bbf15f6361c9fae5', male: 'a7c968dd2be045b9af21fbaa5ddabe60'
+};
+const FISH_TTS_URL = 'https://winter-fish-proxy.winterday0101.workers.dev/tts';
+function coreVoiceKey() { const el = $('#coreVoice'); return el && FISH_VOICES[el.value] ? el.value : 'warm'; }
+function bytesToBase64(bytes) { let binary = ''; const chunk = 0x8000; for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)); return btoa(binary); }
+function coreLetterText(letter) { return (letter && Array.isArray(letter.lines) ? letter.lines : []).map(l => String(l.text || '')).filter(Boolean).join('\n').slice(0, 650); }
+function clearCoreAudio() {
+  if (state.coreAudio) { try { state.coreAudio.onended = null; state.coreAudio.onerror = null; state.coreAudio.pause(); } catch (e) {} state.coreAudio = null; }
+  if (state.coreAudioUrl) { try { URL.revokeObjectURL(state.coreAudioUrl); } catch (e) {} state.coreAudioUrl = ''; }
+  state.coreTTSKey = '';
+  const b = $('#coreListen'); if (b) { b.disabled = false; b.textContent = '听这封信'; }
+}
+async function fetchCoreVoice(text) {
+  const voice = FISH_VOICES[coreVoiceKey()] || FISH_VOICES.warm;
+  const r = await fetch(FISH_TTS_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, reference_id: voice }) });
+  if (!r.ok) throw new Error('fish ' + r.status);
+  const buf = await r.arrayBuffer();
+  if (!buf || buf.byteLength < 1000) throw new Error('empty fish audio');
+  return { mime: r.headers.get('content-type') || 'audio/mpeg', audioBase64: bytesToBase64(new Uint8Array(buf)) };
+}
+function renderCoreLetter(letter, sealed) {
+  clearCoreAudio();
+  state.coreLetter = letter;
+  const lines = Array.isArray(letter.lines) ? letter.lines : [];
+  const title = $('#coreTitle'), meta = $('#coreMeta'), box = $('#coreLines'), controls = $('#coreControls'), share = $('#coreShare');
+  if (title) title.textContent = '给 WINTER 的信';
+  if (meta) {
+    if (sealed) meta.textContent = `${letter.title || '雪信'} · 第 ${letter.letter_id} 封 · ${lines.length} 句 · 已封存 · 雪印 ${Number(letter.prints_total) || 0}`;
+    else meta.textContent = `${letter.title || '雪信'} · 这一封还在写 · ${lines.length} 句`;
+  }
+  if (box) {
+    box.textContent = '';
+    lines.forEach((line, i) => {
+      const p = document.createElement('p'); p.className = 'coreReading__line'; p.textContent = line.text || '';
+      const by = document.createElement('span'); by.className = 'coreReading__by';
+      by.textContent = `— ${line.name || '雪客'} · 第 ${i + 1} 句`;
+      p.appendChild(by); box.appendChild(p);
+    });
+  }
+  if (controls) controls.hidden = !lines.length;
+  if (share) {
+    if (sealed && letter.letter_id) { share.href = '../letter/?seal=' + encodeURIComponent(String(letter.letter_id)); share.textContent = '去分享 / 再听 →'; }
+    else { share.href = '../letter/'; share.textContent = '也写一句 →'; }
+  }
+}
+function renderCoreEmpty() {
+  clearCoreAudio(); state.coreLetter = null;
+  const title = $('#coreTitle'), meta = $('#coreMeta'), box = $('#coreLines'), controls = $('#coreControls'), share = $('#coreShare');
+  if (title) title.textContent = '机芯里还没有一封雪信';
+  if (meta) meta.textContent = '';
+  if (box) { box.textContent = ''; const p = document.createElement('p'); p.className = 'coreReading__empty'; p.textContent = '这一夜，机芯没有从雪里翻出信来。去写第一句，让它下一次亮起来。'; box.appendChild(p); }
+  if (controls) controls.hidden = true;
+  if (share) { share.href = '../letter/'; share.textContent = '去写第一封 →'; }
+}
+async function openCoreReading() {
+  if (state.coreOpen) return;
+  state.coreOpen = true; document.body.classList.add('is-core-reading');
+  const overlay = $('#coreReading'); if (overlay) overlay.hidden = false;
+  refreshWalkUI();
+  const title = $('#coreTitle'), meta = $('#coreMeta'), box = $('#coreLines'), controls = $('#coreControls'), share = $('#coreShare');
+  if (title) title.textContent = '机芯在雪里翻找一封雪信……';
+  if (meta) meta.textContent = '';
+  if (box) box.textContent = '';
+  if (controls) controls.hidden = true;
+  if (share) { share.href = '../letter/'; share.textContent = '去写一句 →'; }
+  clearCoreAudio();
+  try {
+    let sealed = null, active = null;
+    try { sealed = await call('letter_sealed', { letter_id: 0 }); } catch (e) {}
+    if (!sealed || !Array.isArray(sealed.lines) || !sealed.lines.length) {
+      try { const r = await call('letter_get', {}); active = r && r.active; } catch (e) {}
+    }
+    if (sealed && Array.isArray(sealed.lines) && sealed.lines.length) renderCoreLetter(sealed, true);
+    else if (active && Array.isArray(active.lines) && active.lines.length) renderCoreLetter(active, false);
+    else renderCoreEmpty();
+  } catch (e) { renderCoreEmpty(); showToast('机芯暂时没有把信翻出来。', 2600); }
+}
+async function readCoreLetter() {
+  if (state.coreBusy) return;
+  const letter = state.coreLetter; if (!letter) return;
+  const text = coreLetterText(letter); if (!text) return;
+  const btn = $('#coreListen');
+  const key = String(letter.letter_id || '') + '|' + coreVoiceKey() + '|' + text;
+  if (state.coreAudio && state.coreTTSKey === key) {
+    try { state.coreAudio.currentTime = 0; if (btn) { btn.disabled = true; btn.textContent = '正在朗读…'; } await state.coreAudio.play(); } catch (e) { if (btn) { btn.disabled = false; btn.textContent = '听这封信'; } showToast('声音暂时放不出来。', 2200); }
+    return;
+  }
+  clearCoreAudio();
+  state.coreBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = '正在请机芯读信…'; }
+  try {
+    const res = await fetchCoreVoice(text);
+    if (!state.coreOpen) return;
+    const binary = atob(res.audioBase64); const bytes = new Uint8Array(binary.length); for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: res.mime || 'audio/mpeg' }));
+    const audio = new Audio(url); state.coreAudio = audio; state.coreAudioUrl = url; state.coreTTSKey = key;
+    audio.onended = () => { if (btn) { btn.disabled = false; btn.textContent = '再听一遍'; } };
+    audio.onerror = () => { showToast('机芯的声音断了，再试一次。', 2400); clearCoreAudio(); };
+    await audio.play();
+    if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; }
+  } catch (e) { clearCoreAudio(); showToast('机芯里的 Fish 声线暂时没接通。', 2800); }
+  finally { state.coreBusy = false; }
+}
+function closeCoreReading() {
+  state.coreOpen = false;
+  const overlay = $('#coreReading'); if (overlay) overlay.hidden = true;
+  document.body.classList.remove('is-core-reading');
+  clearCoreAudio(); refreshWalkUI();
+}
+function maybeCoreReading() {
+  if (state.walkStation >= 7 && !state.coreOpened) { state.coreOpened = true; openCoreReading(); }
+}
 
 window.addEventListener('message', (event) => {
   if (!backend.frame || event.source !== backend.frame.contentWindow) return;
@@ -211,8 +326,8 @@ function refreshWalkUI() {
   const spare = !hasOwnLamp();
   if (step) {
     step.classList.remove('is-place');
-    step.disabled = state.busy || atEnd;
-    if (atEnd) step.textContent = '已到机芯前';
+    step.disabled = state.busy || (atEnd && state.coreOpen);
+    if (atEnd) step.textContent = '再听机芯读信';
     else if (nextLit) step.textContent = '往前走 →';
     else if (spare) { step.textContent = `把灯留在第 ${ns + 1} 站`; step.classList.add('is-place'); }
     else { step.textContent = '摸黑往前走 →'; step.disabled = false; }
@@ -308,23 +423,25 @@ async function placeLampAt(station) {
     showToast(`你把灯留在第 ${station + 1} 站了。这一格亮了。`, 2600);
     try { if (bgScene) { bgScene.playDirection('snow'); bgScene.playDirection('brighten'); } } catch (e) {}
     await loadTraces();
+    maybeCoreReading();
   } catch (e) { showToast('灯没有点亮，再试一次。', 2500); }
   finally { state.busy = false; refreshWalkUI(); }
 }
 function stepForward() {
-  if (state.busy || state.walkStation >= 7) return;
+  if (state.busy || state.coreOpen) return;
+  if (state.walkStation >= 7) { openCoreReading(); return; }
   const ns = state.walkStation + 1;
   if (stationLit(ns)) {
     state.walkStation = ns;
     const at = allTraces().find(t => t.station === ns);
     if (at) showToast(`第 ${ns + 1} 站有 ${at.name} 留下的灯。`, 1800);
-    refreshWalkUI(); layoutTraces();
+    refreshWalkUI(); layoutTraces(); maybeCoreReading();
     return;
   }
   if (hasOwnLamp()) {
     state.walkStation = ns;
     showToast('前面的灯没亮，你抱着自己的灯，摸黑走过了一站。', 2400);
-    refreshWalkUI(); layoutTraces();
+    refreshWalkUI(); layoutTraces(); maybeCoreReading();
     return;
   }
   placeLampAt(ns);
@@ -344,7 +461,17 @@ async function printTrace(traceId) {
 
 function bind() {
   $('#stepBtn')?.addEventListener('click', stepForward);
-  window.addEventListener('keydown', (e) => { if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepForward(); } });
+  $('#coreListen')?.addEventListener('click', readCoreLetter);
+  $('#coreClose')?.addEventListener('click', closeCoreReading);
+  const coreVoice = $('#coreVoice');
+  if (coreVoice) {
+    try { const saved = localStorage.getItem('winter_voice_key'); if (saved && FISH_VOICES[saved]) coreVoice.value = saved; } catch (e) {}
+    coreVoice.addEventListener('change', () => { try { localStorage.setItem('winter_voice_key', coreVoice.value); } catch (e) {} clearCoreAudio(); });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.coreOpen) { closeCoreReading(); return; }
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); stepForward(); }
+  });
   $('#traceMap')?.addEventListener('click', (e) => { const b = e.target.closest('.trace__print'); if (b && !b.disabled) printTrace(Number(b.dataset.traceId) || 0); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) loadTraces(); });
 }
