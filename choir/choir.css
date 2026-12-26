@@ -1,0 +1,62 @@
+﻿:root { --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; --mono: "Cascadia Code", Consolas, monospace; --ink: #e9f4f6; --muted: rgba(158, 195, 205, .72); --amber: #e8bd83; --line: rgba(137, 190, 204, .17); }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { min-height: 100vh; color: var(--ink); font-family: var(--serif); background: radial-gradient(1100px 600px at 50% -5%, #0c2a39 0%, transparent 65%), radial-gradient(900px 700px at 80% 105%, rgba(74, 42, 23, .2), transparent 65%), #02080e; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .3; background-image: radial-gradient(rgba(225, 245, 250, .35) .7px, transparent 1px); background-size: 55px 49px; }
+a { color: inherit; }
+.top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px clamp(18px, 4vw, 48px); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: #f1e6d3; text-decoration: none; font-family: var(--mono); font-size: 10px; letter-spacing: .17em; }
+.brand__mark { color: var(--amber); font-size: 14px; }
+.brand i { margin-left: 8px; padding-left: 10px; border-left: 1px solid rgba(232, 189, 131, .32); color: rgba(232, 189, 131, .66); font-style: normal; letter-spacing: .08em; }
+.navTabs { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.navTab { display: inline-flex; align-items: center; border: 1px solid rgba(137, 190, 204, .22); background: rgba(4, 15, 22, .55); color: #9fc3cd; padding: 5px 9px; border-radius: 2px; text-decoration: none; font-family: var(--mono); font-size: 8px; letter-spacing: .04em; white-space: nowrap; }
+.navTab:hover { border-color: rgba(232, 189, 131, .62); color: #ffedcf; }
+.navTab.is-on { border-color: rgba(232, 189, 131, .58); background: rgba(70, 47, 27, .42); color: #ffe5c2; }
+.choir { position: relative; z-index: 1; width: min(980px, 90vw); margin: 0 auto; padding: clamp(36px, 7vh, 78px) 0 56px; }
+.choir__intro { max-width: 760px; margin: 0 auto 36px; text-align: center; }
+.choir__kicker { margin: 0 0 14px; font-family: var(--mono); font-size: 8px; letter-spacing: .3em; color: rgba(232, 189, 131, .62); }
+.choir__intro h1 { margin: 0; font-weight: 500; font-size: clamp(34px, 5.2vw, 62px); line-height: 1.22; letter-spacing: .06em; color: #f5ebdb; }
+.choir__intro h1 em { color: var(--amber); font-style: normal; }
+.choir__lead { margin: 18px auto 0; max-width: 590px; font-size: 13px; line-height: 1.9; color: rgba(153, 189, 200, .68); }
+.choir__stage { position: relative; overflow: hidden; padding: clamp(20px, 3.4vw, 44px); border: 1px solid rgba(232, 189, 131, .22); border-radius: 2px; background: linear-gradient(180deg, rgba(4, 16, 23, .8), rgba(2, 8, 13, .7)); box-shadow: 0 24px 90px rgba(0, 0, 0, .35); }
+.choir__aura { position: absolute; width: 520px; height: 520px; left: 50%; top: 45%; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(circle, rgba(232, 189, 131, .12), rgba(133, 210, 226, .06) 38%, transparent 70%); opacity: .55; pointer-events: none; transition: opacity .5s ease, transform .5s ease; }
+body.is-singing .choir__aura { opacity: 1; animation: choirBreath 2.8s ease-in-out infinite; }
+@keyframes choirBreath { 0%, 100% { transform: translate(-50%, -50%) scale(.92); } 50% { transform: translate(-50%, -50%) scale(1.08); } }
+.choir__inner { position: relative; z-index: 1; }
+.choir__lyric label, .choir__label { display: block; margin-bottom: 8px; font-family: var(--mono); font-size: 8px; letter-spacing: .14em; color: rgba(232, 189, 131, .65); }
+.choir__lyric textarea { display: block; width: 100%; min-height: 150px; padding: 16px 18px; border: 1px solid rgba(137, 190, 204, .22); border-radius: 2px; background: rgba(2, 9, 14, .62); color: #f1e7d7; font-family: var(--serif); font-size: clamp(18px, 2vw, 24px); line-height: 1.8; resize: vertical; outline: none; }
+.choir__lyric textarea:focus { border-color: rgba(232, 189, 131, .62); }
+.choir__source { margin: 9px 0 0; min-height: 1.5em; font-family: var(--mono); font-size: 8px; color: rgba(153, 189, 200, .58); }
+.choir__label-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin: 22px 0 8px; }
+.choir__label-row .choir__label { margin: 0; }
+.choir__hint { font-family: var(--mono); font-size: 8px; color: rgba(153, 189, 200, .48); }
+.choir__voices { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 7px; }
+.choirVoice { appearance: none; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; padding: 8px 7px; border: 1px solid rgba(137, 190, 204, .18); border-radius: 2px; background: rgba(3, 13, 19, .52); color: rgba(196, 223, 230, .64); font-family: var(--mono); font-size: 8px; cursor: pointer; transition: border-color .2s ease, background .2s ease, color .2s ease, box-shadow .2s ease; }
+.choirVoice:hover { border-color: rgba(232, 189, 131, .5); color: #f5e5cf; }
+.choirVoice.is-on { border-color: rgba(232, 189, 131, .68); background: rgba(60, 42, 25, .55); color: #ffe6c2; box-shadow: 0 0 20px rgba(232, 189, 131, .06); }
+.choirVoice__dot { flex: 0 0 auto; width: 5px; height: 5px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; }
+.choir__actions { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
+.choirStart, .choirStop { appearance: none; height: 42px; padding: 0 22px; border: 1px solid rgba(232, 189, 131, .68); border-radius: 2px; background: linear-gradient(180deg, rgba(89, 61, 38, .58), rgba(48, 31, 20, .58)); color: #ffe6c2; font-family: var(--mono); font-size: 9px; letter-spacing: .06em; cursor: pointer; }
+.choirStart:hover, .choirStop:hover { border-color: rgba(255, 219, 166, .95); color: #fff8eb; }
+.choirStart:disabled, .choirStop:disabled { opacity: .45; cursor: default; }
+.choirStop { border-color: rgba(137, 190, 204, .35); background: rgba(4, 15, 22, .55); color: #c5e3eb; }
+.choirStatus { font-family: var(--mono); font-size: 8px; color: rgba(153, 189, 200, .66); }
+.choir__note { margin: 18px 0 0; text-align: center; font-size: 11px; line-height: 1.8; color: rgba(153, 189, 200, .52); }
+.choir__foot { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 14px; width: min(980px, 90vw); margin: 0 auto; padding: 18px 0 calc(30px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(137, 190, 204, .12); font-family: var(--mono); font-size: 8px; color: rgba(153, 189, 200, .5); }
+.choir__foot a { color: rgba(232, 189, 131, .74); text-decoration: none; }
+@media (max-width: 760px) {
+  .top { align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 14px; }
+  .brand i { display: none; }
+  .navTabs { justify-content: flex-start; }
+  .choir { width: 92vw; padding-top: 26px; }
+  .choir__intro { margin-bottom: 24px; }
+  .choir__voices { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .choirVoice { min-height: 44px; font-size: 8px; }
+  .choir__label-row { align-items: flex-start; flex-direction: column; gap: 5px; }
+  .choir__actions { gap: 9px; }
+  .choir__foot { flex-direction: column; gap: 7px; }
+}
+
+body.is-singing .choirVoice.is-on .choirVoice__dot { animation: choirDot 1.35s ease-in-out infinite; }
+@keyframes choirDot { 0%, 100% { transform: scale(1); opacity: .8; } 50% { transform: scale(1.8); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { body.is-singing .choirVoice.is-on .choirVoice__dot { animation: none; } body.is-singing .choir__aura { animation: none; } }

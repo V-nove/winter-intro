@@ -1,0 +1,65 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02080e">
+  <meta name="description" content="0101 机器合唱：让九种 Fish 声线同时读同一句雪信。">
+  <title>0101 合唱 · WINTERLAND</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="choir.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../" aria-label="回到 WINTERLAND">
+      <span class="brand__mark" aria-hidden="true">✦</span>
+      <span class="brand__name">WINTERLAND</span><i>合唱</i>
+    </a>
+    <nav class="navTabs" aria-label="节目">
+      <a class="navTab" href="../engine/">01 守夜灯</a>
+      <a class="navTab" href="../letter/">02 雪信</a>
+      <a class="navTab" href="../letter/archive.html">03 夜信册</a>
+      <a class="navTab" href="../tree/">04 冬夜树</a>
+      <a class="navTab is-on" href="./">05 合唱</a>
+    </nav>
+  </header>
+
+  <main class="choir">
+    <section class="choir__intro">
+      <p class="choir__kicker">0101 · MACHINE CHOIR</p>
+      <h1>把冬天，<em>合唱</em>给 WINTER 听。</h1>
+      <p class="choir__lead">选几个声线，让它们同时读同一句雪信。不是歌曲，是雪国自己的群声。</p>
+    </section>
+
+    <section class="choir__stage" id="choirStage" aria-label="机器合唱">
+      <div class="choir__aura" aria-hidden="true"></div>
+      <div class="choir__inner">
+        <div class="choir__lyric">
+          <label for="choirText">合唱词</label>
+          <textarea id="choirText" maxlength="160" rows="4" placeholder="WINTER，生日快乐。愿你的每个冬天都有光。" spellcheck="false"></textarea>
+          <p class="choir__source" id="choirSource">正在从雪里取一句…</p>
+        </div>
+
+        <div class="choir__label-row">
+          <span class="choir__label">选择声线</span>
+          <span class="choir__hint">默认五个；可以九个全选</span>
+        </div>
+        <div class="choir__voices" id="choirVoices" role="group" aria-label="合唱声线"></div>
+
+        <div class="choir__actions">
+          <button id="choirStart" class="choirStart" type="button">开始合唱</button>
+          <button id="choirStop" class="choirStop" type="button" hidden>停下</button>
+          <span id="choirStatus" class="choirStatus" role="status" aria-live="polite">已选 5 / 9 个声线</span>
+        </div>
+      </div>
+    </section>
+
+    <p class="choir__note">WINTER 不会看到这场合唱。它只是我们把冬天读给彼此听。</p>
+  </main>
+  <footer class="choir__foot">
+    <a href="../letter/">写一句给 WINTER →</a>
+    <span>0101 合唱 · 机器合唱</span>
+  </footer>
+  <script type="module" src="choir.js?v=1"></script>
+</body>
+</html>
