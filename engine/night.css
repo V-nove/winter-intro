@@ -70,3 +70,5 @@ body.is-at-core .coreTag { color: #ffe4b5; text-shadow: 0 0 20px rgba(255, 201, 
 #bgCanvas, #pathCanvas { transition: filter .8s ease; }
 body.is-at-core #bgCanvas { filter: brightness(1.1) saturate(1.05); }
 @media (prefers-reduced-motion: reduce) { #bgCanvas, #pathCanvas { transition: none; } }
+
+@media (max-width: 760px) { .coreReading { padding-bottom: calc(5vh + env(safe-area-inset-bottom, 0px)); } }

@@ -241,7 +241,7 @@ class SnowLetterStage {
         if (data[(y * w + x) * 4 + 3] > 136) pts.push({ x, y });
       }
     }
-    const MAX_POINTS = 5400;
+    const MAX_POINTS = W < 760 ? 3000 : 5400;
     if (pts.length > MAX_POINTS) {
       const stride = pts.length / MAX_POINTS;
       const picked = [];
@@ -254,7 +254,8 @@ class SnowLetterStage {
   }
   spawnBurst() {
     const prints = Math.min(8, Number(this.readLetter && this.readLetter.prints_total) || 0);
-    const n = 980 + prints * 70;
+    const narrow = this.W < 760;
+    const n = (narrow ? 600 : 980) + prints * (narrow ? 42 : 70);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const speed = 80 + Math.random() * 420;

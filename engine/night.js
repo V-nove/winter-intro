@@ -66,7 +66,7 @@ function renderCoreEmpty() {
 async function openCoreReading() {
   if (state.coreOpen) return;
   state.coreOpen = true; document.body.classList.add('is-core-reading');
-  const overlay = $('#coreReading'); if (overlay) overlay.hidden = false;
+  const overlay = $('#coreReading'); if (overlay) { overlay.hidden = false; try { overlay.focus({ preventScroll: true }); } catch (e) {} }
   refreshWalkUI();
   const title = $('#coreTitle'), meta = $('#coreMeta'), box = $('#coreLines'), controls = $('#coreControls'), share = $('#coreShare');
   if (title) title.textContent = '机芯在雪里翻找一封雪信……';
@@ -117,6 +117,7 @@ function closeCoreReading() {
   const overlay = $('#coreReading'); if (overlay) overlay.hidden = true;
   document.body.classList.remove('is-core-reading');
   clearCoreAudio(); refreshWalkUI();
+  const step = $('#stepBtn'); if (step) { try { step.focus({ preventScroll: true }); } catch (e) {} }
 }
 function maybeCoreReading() {
   if (state.walkStation >= 7 && !state.coreOpened) { state.coreOpened = true; openCoreReading(); }
