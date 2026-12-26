@@ -160,6 +160,18 @@
             const r = await db.rpc('snow_engine_support_light', { p_color: Number(p.color) || 0 });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'choir_voices') {
+            const r = await db.rpc('snow_engine_choir_voice_state');
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'choir_voice_save') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_choir_voice_save', {
+              p_name: String(p.name || ''), p_mime: String(p.mime || ''),
+              p_duration_ms: Number(p.duration_ms) || 0, p_data: String(p.data || '')
+            });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }

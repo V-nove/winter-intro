@@ -1,0 +1,81 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02080e">
+  <meta name="description" content="0101 真人录音合唱：用你的声音，和雪国一起读给 WINTER。">
+  <title>0101 真人合唱 · WINTERLAND</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="human-choir.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../" aria-label="回到 WINTERLAND">
+      <span class="brand__mark" aria-hidden="true">✦</span>
+      <span class="brand__name">WINTERLAND</span><i>真人合唱</i>
+    </a>
+    <nav class="navTabs" aria-label="节目">
+      <a class="navTab" href="../engine/">01 守夜灯</a>
+      <a class="navTab" href="../letter/">02 雪信</a>
+      <a class="navTab" href="../letter/archive.html">03 夜信册</a>
+      <a class="navTab" href="../tree/">04 冬夜树</a>
+      <a class="navTab" href="../choir/">05 合唱</a>
+      <a class="navTab" href="../support/">06 应援</a>
+      <a class="navTab is-on" href="./">07 真人合唱</a>
+    </nav>
+  </header>
+
+  <main class="human">
+    <section class="human__intro">
+      <p class="human__kicker">0101 · HUMAN CHOIR</p>
+      <h1>用真的声音，<em>合唱</em>给 WINTER。</h1>
+      <p class="human__lead">录一段 2 到 8 秒的声音，说同一句生日祝福。留下来的人多了，这里就能真正一起合唱。</p>
+    </section>
+
+    <div class="human__grid">
+      <section class="human__record" aria-labelledby="recordTitle">
+        <p class="human__label">THE LINE</p>
+        <h2 id="recordTitle">“WINTER，生日快乐。”</h2>
+        <p class="human__hint">对着麦克风说这句话。也可以上传现成的短音频。一人一段，再录会替换你之前的那段。</p>
+        <label class="human__name" for="voiceName">落款（可选）
+          <input id="voiceName" type="text" maxlength="16" autocomplete="off" placeholder="雪客">
+        </label>
+        <div class="human__buttons">
+          <button id="recordBtn" class="humanBtn humanBtn--primary" type="button">开始录音</button>
+          <button id="recordStop" class="humanBtn" type="button" hidden>停止</button>
+          <label class="humanBtn humanBtn--file">上传音频<input id="audioFile" type="file" accept="audio/*" hidden></label>
+        </div>
+        <p class="human__status" id="recordStatus" role="status" aria-live="polite">准备好后点“开始录音”。</p>
+        <audio id="audioPreview" controls hidden></audio>
+        <button id="saveBtn" class="humanBtn humanBtn--primary" type="button" hidden>把这段声音留在雪国</button>
+        <p class="human__micro">录音会公开出现在下面的合唱里。WINTER 不会看到；请只留下你愿意让大家听见的声音。</p>
+      </section>
+
+      <section class="human__voices" aria-labelledby="voicesTitle">
+        <div class="human__voicesHead">
+          <div>
+            <p class="human__label">THE VOICES</p>
+            <h2 id="voicesTitle">已经留在雪国的声音</h2>
+          </div>
+          <span id="voiceCount">0 段</span>
+        </div>
+        <div id="voiceList" class="voiceList"><p class="voiceEmpty">还没有人留下声音。你可以是第一段。</p></div>
+        <div class="human__chorusBar">
+          <button id="humanChorusBtn" class="humanBtn humanBtn--primary" type="button">一起听真人合唱</button>
+          <button id="humanChorusStop" class="humanBtn" type="button" hidden>停下</button>
+          <span id="humanChorusStatus" class="human__status" role="status" aria-live="polite">没有声音时，按钮不会启动。</span>
+        </div>
+        <p class="human__micro">页面会显示最近 12 段声音；更早的仍留在雪国。每段声音一人一段，不加名字也不会露脸。</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="human__foot">
+    <a href="../choir/">← 机器合唱</a>
+    <a href="../letter/">写一句给 WINTER →</a>
+    <span>0101 真人合唱 · 雪国机芯</span>
+  </footer>
+  <script type="module" src="human-choir.js?v=1"></script>
+</body>
+</html>
