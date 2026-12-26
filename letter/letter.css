@@ -95,3 +95,8 @@ body.is-reading .bridgeGap { opacity: 0 !important; }
 .listenBtn:hover { border-color: rgba(255, 222, 177, .92); color: #fff7e9; background: rgba(72, 48, 26, .62); }
 .listenBtn:disabled { opacity: .5; cursor: default; }
 .listenBtn[hidden] { display: none !important; }
+
+.voiceSelect { appearance: none; height: 28px; max-width: 134px; padding: 0 20px 0 8px; border: 1px solid rgba(137, 190, 204, .28); border-radius: 2px; background: rgba(4, 14, 21, .6) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238fb1bd'/%3E%3C/svg%3E") no-repeat right 7px center; color: #c8e0e6; font-family: var(--mono); font-size: 8px; cursor: pointer; }
+.voiceSelect:hover, .voiceSelect:focus { border-color: rgba(232, 189, 131, .62); color: #ffedcf; outline: none; }
+.voiceSelect option { background: #071119; color: #e2f1f4; }
+@media (max-width: 760px) { .voiceSelect { max-width: 104px; font-size: 7.5px; padding-right: 16px; background-position: right 5px center; } }

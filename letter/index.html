@@ -7,7 +7,7 @@
   <meta name="description" content="雪信：所有人共用一封正在长出来的信。用落雪、冷光和一段和弦，把它读给雪国。">
   <title>雪信 · 给 WINTER 的信</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="letter.css?v=4">
+  <link rel="stylesheet" href="letter.css?v=5">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -26,6 +26,17 @@
       <span id="letterCount">0 / 8 句</span>
       <span id="letterCountdown"></span>
     </div>
+    <select id="voiceSelect" class="voiceSelect" aria-label="朗读声线" title="朗读声线">
+      <option value="warm">声线：温柔动听</option>
+      <option value="soft">声线：温柔女声</option>
+      <option value="story">声线：温柔叙事</option>
+      <option value="heal">声线：治愈少女</option>
+      <option value="company">声线：陪伴少女</option>
+      <option value="sweet">声线：甜美女主播</option>
+      <option value="jasmine">声线：茉莉</option>
+      <option value="elegant">声线：雅致御姐</option>
+      <option value="male">声线：温柔男声</option>
+    </select>
     <button id="soundToggle" class="soundBtn" type="button" aria-pressed="false" title="开启或关闭读信和声">声</button>
   </header>
 
@@ -46,6 +57,6 @@
   </footer>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="letter.js?v=9"></script>
+  <script type="module" src="letter.js?v=10"></script>
 </body>
 </html>

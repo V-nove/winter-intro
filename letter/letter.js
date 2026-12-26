@@ -5,6 +5,25 @@ const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseap
 const MAX_LINES = 8;
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
 const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false, ttsLetter: null, ttsBusy: false, ttsAudio: null, ttsUrl: '', ttsKey: '' };
+const FISH_VOICES = {
+  warm: { id: 'faccba1a8ac54016bcfc02761285e67f', label: '温柔动听' },
+  soft: { id: '26c259f0f07247c98899ae4cfa1774be', label: '温柔女声' },
+  story: { id: '23632847285a487d8e0c6ae5bc593c71', label: '温柔叙事' },
+  heal: { id: '18afff701c7c4e51b502bb6375a4914e', label: '治愈少女' },
+  company: { id: '5084f064482f40bcbc63193188c750dc', label: '陪伴少女' },
+  sweet: { id: 'e752df7d20cd4576af9a207520349a33', label: '甜美女主播' },
+  jasmine: { id: '6ce7ea8ada884bf3889fa7c7fb206691', label: '茉莉' },
+  elegant: { id: '43bd0a767f694491bbf15f6361c9fae5', label: '雅致御姐' },
+  male: { id: 'a7c968dd2be045b9af21fbaa5ddabe60', label: '温柔男声' },
+};
+function currentVoiceKey() { const el = $('#voiceSelect'); return el && FISH_VOICES[el.value] ? el.value : 'warm'; }
+function bytesToBase64(bytes) { let binary = ''; const chunk = 0x8000; for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk)); return btoa(binary); }
+function clearVoiceCache() {
+  if (state.ttsAudio) { try { state.ttsAudio.pause(); } catch (e) {} state.ttsAudio = null; }
+  if (state.ttsUrl) { try { URL.revokeObjectURL(state.ttsUrl); } catch (e) {} state.ttsUrl = ''; }
+  state.ttsKey = ''; state.ttsLetterKey = '';
+  const b = $('#listenBtn'); if (b && !b.hidden) b.textContent = '听这封信';
+}
 const audio = { ctx: null, master: null };
 
 /* ---------------- shared letter backend (via the existing CloudBase bridge) ---------------- */
@@ -589,22 +608,20 @@ function speakBrowser(text) {
   } catch (e) { return false; }
 }
 async function requestVoice(text) {
-  let lastError = null;
-  const api = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.ap-shanghai.app.tcloudbase.com/api/wishes';
-  try {
-    const r = await fetch(api, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'tts', text })
-    });
+  const voiceKey = currentVoiceKey();
+  const voice = FISH_VOICES[voiceKey] || FISH_VOICES.warm;
+  const r = await fetch('https://winter-fish-proxy.winterday0101.workers.dev/tts', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text, reference_id: voice.id })
+  });
+  if (!r.ok) {
     const j = await r.json().catch(() => ({}));
-    if (r.ok && j.ok) return j;
-    lastError = new Error(j.error || ('voice ' + r.status));
-  } catch (e) { lastError = e; }
-  try {
-    const j = await call('tts', { text });
-    if (j && j.ok) return j;
-  } catch (e) { lastError = e; }
-  throw lastError || new Error('no voice');
+    const err = new Error(j.error || ('fish ' + r.status));
+    err.status = r.status; throw err;
+  }
+  const buf = await r.arrayBuffer();
+  if (!buf || buf.byteLength < 1000) throw new Error('empty fish audio');
+  return { ok: true, source: 'fish', voice: 'fish-' + voiceKey, voiceKey, mime: r.headers.get('content-type') || 'audio/mpeg', audioBase64: bytesToBase64(new Uint8Array(buf)) };
 }
 
 async function speakLetter() {
@@ -617,7 +634,7 @@ async function speakLetter() {
   if (state.ttsBusy) return;
   const text = letter.lines.map(l => String(l.text || '')).filter(Boolean).join('\n').slice(0, 650);
   if (!text) return;
-  const key = String(letter.letter_id || '') + '|' + text;
+  const key = String(letter.letter_id || '') + '|' + currentVoiceKey() + '|' + text;
   state.ttsBusy = true; state.ttsLetterKey = key;
   if (btn) { btn.disabled = true; btn.textContent = '雪正在取声…'; }
   try {
@@ -631,7 +648,7 @@ async function speakLetter() {
     }
     if (!result) {
       if (btn) btn.disabled = false;
-      if (speakBrowser(text)) { showToast('云上的声音暂时不在，先用浏览器声音读。', 2800); return; }
+      showToast('Fish Audio 声线暂时没接通，检查一下 cloudflare 的 Fish 权限或稍后再试。', 3600);
       throw lastError || new Error('no voice');
     }
     const binary = atob(result.audioBase64);
@@ -776,6 +793,14 @@ function bindUI() {
   $('#listenBtn')?.addEventListener('click', speakLetter);
   input?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitLine(); } });
   $('#traceMap')?.addEventListener('click', (e) => { const b = e.target.closest('.trace__print'); if (b && !b.disabled) printTraceLine(Number(b.dataset.lineId) || 0); });
+  const voiceSelect = $('#voiceSelect');
+  if (voiceSelect) {
+    try { const saved = localStorage.getItem('winter_voice_key'); if (saved && FISH_VOICES[saved]) voiceSelect.value = saved; } catch (e) {}
+    voiceSelect.addEventListener('change', () => {
+      try { localStorage.setItem('winter_voice_key', voiceSelect.value); } catch (e) {}
+      clearVoiceCache();
+    });
+  }
   $('#soundToggle')?.addEventListener('click', () => {
     ensureAudio();
     state.soundOn = !state.soundOn;
