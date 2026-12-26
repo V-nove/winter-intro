@@ -81,10 +81,12 @@ function render(state) {
   if (!busy) setStatus(supportState.mine ? '你的灯已经亮了。' : '选择灯色，点亮一盏。');
 }
 async function loadState() {
+  const btn = $('#lightBtn'); if (btn) btn.disabled = true;
   try {
     if (!(await initBridge())) throw new Error('bridge offline');
     render(await call('support_state'));
-  } catch (e) { setStatus('雪国灯海暂时没接通，等一会儿再试。'); }
+    if (btn) btn.disabled = false;
+  } catch (e) { setStatus('雪国灯海暂时没接通，等一会儿再试。'); if (btn) btn.disabled = false; }
 }
 async function lightMine() {
   if (busy) return;
@@ -97,6 +99,7 @@ async function lightMine() {
   finally { busy = false; if (btn) btn.disabled = false; }
 }
 function boot() {
+  const bootBtn = $('#lightBtn'); if (bootBtn) bootBtn.disabled = true;
   document.querySelectorAll('.colorPick').forEach((btn) => btn.addEventListener('click', () => { setSelectedColor(Number(btn.dataset.color) || 0); if (!busy) setStatus('选中了' + COLORS[selectedColor].label + '。'); }));
   $('#lightBtn')?.addEventListener('click', lightMine);
   window.__SUPPORT_LIGHTS__ = {
