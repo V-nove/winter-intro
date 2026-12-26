@@ -151,6 +151,15 @@
             const r = await db.rpc('snow_engine_letter_sealed', { p_letter: Number(p.letter_id) || 0 });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'support_state') {
+            const r = await db.rpc('snow_engine_support_state');
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'support_light') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_support_light', { p_color: Number(p.color) || 0 });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }

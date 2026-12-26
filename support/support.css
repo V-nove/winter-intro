@@ -1,0 +1,52 @@
+﻿:root { --serif: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; --mono: "Cascadia Code", Consolas, monospace; --ink: #e9f4f6; --muted: rgba(158, 195, 205, .74); --amber: #e8bd83; --line: rgba(137, 190, 204, .17); }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { min-height: 100vh; color: var(--ink); font-family: var(--serif); background: radial-gradient(1100px 600px at 50% -10%, #0c2b3a 0%, transparent 65%), radial-gradient(900px 700px at 80% 105%, rgba(74, 42, 23, .2), transparent 65%), #02080e; }
+body::before { content: ''; position: fixed; inset: 0; pointer-events: none; opacity: .3; background-image: radial-gradient(rgba(225, 245, 250, .35) .7px, transparent 1px); background-size: 53px 47px; }
+a { color: inherit; }
+.top { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 22px clamp(18px, 4vw, 48px); }
+.brand { display: inline-flex; align-items: center; gap: 9px; color: #f1e6d3; text-decoration: none; font-family: var(--mono); font-size: 10px; letter-spacing: .17em; }
+.brand__mark { color: var(--amber); font-size: 14px; }
+.brand i { margin-left: 8px; padding-left: 10px; border-left: 1px solid rgba(232, 189, 131, .32); color: rgba(232, 189, 131, .66); font-style: normal; letter-spacing: .08em; }
+.navTabs { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: flex-end; }
+.navTab { display: inline-flex; align-items: center; border: 1px solid rgba(137, 190, 204, .22); background: rgba(4, 15, 22, .55); color: #9fc3cd; padding: 5px 9px; border-radius: 2px; text-decoration: none; font-family: var(--mono); font-size: 8px; letter-spacing: .04em; white-space: nowrap; }
+.navTab:hover { border-color: rgba(232, 189, 131, .62); color: #ffedcf; }
+.navTab.is-on { border-color: rgba(232, 189, 131, .58); background: rgba(70, 47, 27, .42); color: #ffe5c2; }
+.lights { position: relative; z-index: 1; width: min(980px, 90vw); margin: 0 auto; padding: clamp(36px, 7vh, 72px) 0 50px; }
+.lights__intro { max-width: 760px; margin: 0 auto 30px; text-align: center; }
+.lights__kicker { margin: 0 0 14px; font-family: var(--mono); font-size: 8px; letter-spacing: .3em; color: rgba(232, 189, 131, .62); }
+.lights__intro h1 { margin: 0; font-weight: 500; font-size: clamp(34px, 5.2vw, 62px); line-height: 1.2; letter-spacing: .05em; color: #f5ebdb; }
+.lights__intro h1 em { color: var(--amber); font-style: normal; }
+.lights__lead { margin: 18px auto 0; max-width: 580px; font-size: 13px; line-height: 1.9; color: rgba(153, 189, 200, .68); }
+.lights__stage { position: relative; height: clamp(320px, 46vw, 470px); overflow: hidden; border: 1px solid rgba(137, 190, 204, .2); border-radius: 2px; background: radial-gradient(700px 350px at 50% 100%, rgba(43, 87, 108, .24), transparent 70%), #030b12; box-shadow: 0 24px 90px rgba(0, 0, 0, .35); }
+.lights__sky { position: absolute; inset: 0; }
+.supportLight { position: absolute; width: 5px; height: 5px; margin: -2.5px 0 0 -2.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 10px var(--c), 0 0 26px color-mix(in srgb, var(--c) 55%, transparent); opacity: .8; animation: lightTwinkle 3.6s ease-in-out infinite; animation-delay: var(--d, 0s); }
+.supportLight.is-mine { width: 8px; height: 8px; margin: -4px 0 0 -4px; opacity: 1; outline: 1px solid rgba(255,255,255,.65); outline-offset: 5px; }
+@keyframes lightTwinkle { 0%, 100% { opacity: .48; transform: scale(.82); } 50% { opacity: 1; transform: scale(1.1); } }
+.lights__empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px; text-align: center; color: rgba(202, 226, 232, .62); font-size: 15px; line-height: 1.8; pointer-events: none; }
+.lights__empty[hidden] { display: none !important; }
+.lights__stats { position: absolute; left: 16px; right: 16px; bottom: 14px; display: flex; justify-content: space-between; gap: 12px; font-family: var(--mono); font-size: 8px; color: rgba(201, 225, 231, .64); pointer-events: none; }
+.lights__pick { display: flex; align-items: center; flex-wrap: wrap; gap: 11px 14px; margin-top: 18px; }
+.lights__pickLabel { font-family: var(--mono); font-size: 8px; color: rgba(153, 189, 200, .6); }
+.lights__colors { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.colorPick { appearance: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 11px; border: 1px solid rgba(137, 190, 204, .2); border-radius: 2px; background: rgba(4, 15, 22, .5); color: rgba(199, 225, 231, .72); font-family: var(--mono); font-size: 8px; cursor: pointer; }
+.colorPick i { width: 6px; height: 6px; border-radius: 50%; background: var(--c); box-shadow: 0 0 9px var(--c); }
+.colorPick.is-on { border-color: rgba(232, 189, 131, .7); color: #ffe6c2; }
+.lightsBtn { appearance: none; height: 42px; padding: 0 22px; border: 1px solid rgba(232, 189, 131, .68); border-radius: 2px; background: linear-gradient(180deg, rgba(89, 61, 38, .58), rgba(48, 31, 20, .58)); color: #ffe6c2; font-family: var(--mono); font-size: 9px; letter-spacing: .06em; cursor: pointer; }
+.lightsBtn:hover { border-color: rgba(255, 219, 166, .95); color: #fff8eb; }
+.lightsBtn:disabled { opacity: .45; cursor: default; }
+.lightsStatus { font-family: var(--mono); font-size: 8px; color: rgba(153, 189, 200, .66); }
+.lights__note { margin: 20px 0 0; text-align: center; font-size: 11px; line-height: 1.8; color: rgba(153, 189, 200, .52); }
+.lights__foot { position: relative; z-index: 1; display: flex; justify-content: space-between; gap: 14px; width: min(980px, 90vw); margin: 0 auto; padding: 18px 0 calc(30px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid rgba(137, 190, 204, .12); font-family: var(--mono); font-size: 8px; color: rgba(153, 189, 200, .5); }
+.lights__foot a { color: rgba(232, 189, 131, .74); text-decoration: none; }
+@media (max-width: 760px) {
+  .top { align-items: flex-start; flex-wrap: wrap; gap: 12px; padding: calc(16px + env(safe-area-inset-top, 0px)) 16px 14px; }
+  .brand i { display: none; }
+  .navTabs { justify-content: flex-start; }
+  .lights { width: 92vw; padding-top: 26px; }
+  .lights__intro { margin-bottom: 22px; }
+  .lights__stage { height: 330px; }
+  .lights__stats { font-size: 7px; flex-direction: column; gap: 4px; }
+  .lights__foot { flex-direction: column; gap: 7px; }
+}
+@media (prefers-reduced-motion: reduce) { .supportLight { animation: none; opacity: .8; } }

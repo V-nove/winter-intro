@@ -1,0 +1,61 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02080e">
+  <meta name="description" content="0101 应援灯：一人一盏，给 WINTER 的一整片灯海。">
+  <title>0101 应援灯 · WINTERLAND</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="support.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../" aria-label="回到 WINTERLAND">
+      <span class="brand__mark" aria-hidden="true">✦</span>
+      <span class="brand__name">WINTERLAND</span><i>应援</i>
+    </a>
+    <nav class="navTabs" aria-label="节目">
+      <a class="navTab" href="../engine/">01 守夜灯</a>
+      <a class="navTab" href="../letter/">02 雪信</a>
+      <a class="navTab" href="../letter/archive.html">03 夜信册</a>
+      <a class="navTab" href="../tree/">04 冬夜树</a>
+      <a class="navTab" href="../choir/">05 合唱</a>
+      <a class="navTab is-on" href="./">06 应援</a>
+    </nav>
+  </header>
+
+  <main class="lights">
+    <section class="lights__intro">
+      <p class="lights__kicker">0101 · SUPPORT LIGHTS</p>
+      <h1>给 WINTER 的<em>一整片灯海</em>。</h1>
+      <p class="lights__lead">一人一盏，不用登录，也不用等谁。点下去，这盏灯就留在雪国。</p>
+    </section>
+
+    <section class="lights__stage" aria-label="WINTER 的应援灯海">
+      <div class="lights__sky" id="lightSky" aria-hidden="true"></div>
+      <div class="lights__empty" id="lightEmpty">还没有一盏灯。你可以点第一盏。</div>
+      <div class="lights__stats"><span id="lightTotal">0 盏</span><span id="lightColorStats"></span></div>
+    </section>
+
+    <div class="lights__pick">
+      <span class="lights__pickLabel">选择灯色</span>
+      <div class="lights__colors" id="lightColorBtns" role="group" aria-label="应援灯颜色">
+        <button class="colorPick is-on" type="button" data-color="0" aria-pressed="true"><i style="--c:#9bd4f2"></i>雪蓝</button>
+        <button class="colorPick" type="button" data-color="1" aria-pressed="false"><i style="--c:#ffd28f"></i>暖金</button>
+        <button class="colorPick" type="button" data-color="2" aria-pressed="false"><i style="--c:#ffadc7"></i>粉</button>
+      </div>
+      <button id="lightBtn" class="lightsBtn" type="button">点亮我的应援灯</button>
+      <span id="lightStatus" class="lightsStatus" role="status" aria-live="polite">正在连接灯海…</span>
+    </div>
+
+    <p class="lights__note">WINTER 不会看到这片灯海。它只是我们把 0101 的应援留在这儿：一人一盏，后来的人也会看见。</p>
+  </main>
+
+  <footer class="lights__foot">
+    <a href="../letter/">写一句给 WINTER →</a>
+    <span>0101 应援灯 · 雪国机芯</span>
+  </footer>
+  <script type="module" src="support.js?v=1"></script>
+</body>
+</html>
