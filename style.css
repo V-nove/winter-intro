@@ -982,12 +982,15 @@ body.has-player .dock { opacity: 0; pointer-events: none; }
   .world__hint { display: none; }
 }
 @media (max-width: 700px) {
-  .topbar { height: 58px; padding: 0 16px; gap: 10px; }
+  .topbar { height: 58px; padding: 0 16px; gap: 8px; }
+  .topbar .brand { flex: 0 0 auto; }
   .brand { gap: 7px; }
   .brand .icon { width: 18px; height: 18px; }
   .brand__text { font-size: 11.5px; letter-spacing: .14em; }
   .brand__text small { font-size: 9.5px; }
-  .topnav { gap: 14px; font-size: 11.5px; }
+  .topnav { flex: 1 1 auto; min-width: 0; gap: 12px; font-size: 11.5px; justify-content: flex-start; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .topnav::-webkit-scrollbar { display: none; }
+  .topnav > * { flex: 0 0 auto; }
   .topnav a[href="#world"] { display: none; }
   .topnav .topnav__out { padding: 6px 10px; }
   .world { min-height: 600px; }

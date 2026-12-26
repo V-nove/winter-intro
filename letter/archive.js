@@ -79,7 +79,7 @@ function renderArchive(items) {
 async function loadArchive() {
   try {
     if (!(await initBridge())) { announce(true); return; }
-    const items = await call('letter_archive', { limit: 24 });
+    const items = await call('letter_archive', { limit: 200 });
     renderArchive(items);
   } catch (e) { announce(true); }
 }
