@@ -23,7 +23,7 @@ function clearVoiceCache() {
   if (state.ttsAudio) { try { state.ttsAudio.pause(); } catch (e) {} state.ttsAudio = null; }
   if (state.ttsUrl) { try { URL.revokeObjectURL(state.ttsUrl); } catch (e) {} state.ttsUrl = ''; }
   state.ttsKey = ''; state.ttsLetterKey = '';
-  const b = $('#listenBtn'); if (b && !b.hidden) b.textContent = '听这封信';
+  const b = $('#listenBtn'); if (b) { b.classList.remove('is-voicing'); b.removeAttribute('aria-busy'); if (!b.hidden) b.textContent = '听这封信'; }
 }
 const audio = { ctx: null, master: null };
 
@@ -630,14 +630,14 @@ async function speakLetter() {
   if (!letter || !Array.isArray(letter.lines)) return;
   const btn = $('#listenBtn');
   if (state.ttsAudio && state.ttsKey && state.ttsKey === state.ttsLetterKey) {
-    try { await state.ttsAudio.play(); if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; } return; } catch (e) {}
+    try { await state.ttsAudio.play(); if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; btn.classList.add('is-voicing'); btn.setAttribute('aria-busy', 'true'); } return; } catch (e) {}
   }
   if (state.ttsBusy) return;
   const text = letter.lines.map(l => String(l.text || '')).filter(Boolean).join('\n').slice(0, 650);
   if (!text) return;
   const key = String(letter.letter_id || '') + '|' + currentVoiceKey() + '|' + text;
   state.ttsBusy = true; state.ttsLetterKey = key;
-  if (btn) { btn.disabled = true; btn.textContent = '雪正在取声…'; }
+  if (btn) { btn.disabled = true; btn.textContent = '雪正在取声…'; btn.setAttribute('aria-busy', 'true'); }
   try {
     let result = null, lastError = null;
     for (let attempt = 0; attempt < 2; attempt++) {
@@ -648,7 +648,7 @@ async function speakLetter() {
       } catch (e) { lastError = e; await new Promise(res => window.setTimeout(res, 1200)); }
     }
     if (!result) {
-      if (btn) btn.disabled = false;
+      if (btn) { btn.disabled = false; btn.classList.remove('is-voicing'); btn.removeAttribute('aria-busy'); }
       showToast('Fish Audio 声线暂时没接通，检查一下 cloudflare 的 Fish 权限或稍后再试。', 3600);
       throw lastError || new Error('no voice');
     }
@@ -660,14 +660,14 @@ async function speakLetter() {
     state.ttsUrl = URL.createObjectURL(blob);
     state.ttsAudio = new Audio(state.ttsUrl);
     state.ttsAudio.preload = 'auto';
-    state.ttsAudio.onended = () => { if (btn) { btn.disabled = false; btn.textContent = '再听一遍'; } };
-    state.ttsAudio.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '听这封信'; } showToast('这段声音没放出来，再试一次。', 2400); };
+    state.ttsAudio.onended = () => { if (btn) { btn.disabled = false; btn.textContent = '再听一遍'; btn.classList.remove('is-voicing'); btn.removeAttribute('aria-busy'); } };
+    state.ttsAudio.onerror = () => { if (btn) { btn.disabled = false; btn.textContent = '听这封信'; btn.classList.remove('is-voicing'); btn.removeAttribute('aria-busy'); } showToast('这段声音没放出来，再试一次。', 2400); };
     state.ttsKey = key;
-    if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; }
+    if (btn) { btn.disabled = false; btn.textContent = '正在朗读…'; btn.classList.add('is-voicing'); btn.setAttribute('aria-busy', 'true'); }
     try { await state.ttsAudio.play(); }
     catch (e) { if (btn) { btn.disabled = false; btn.textContent = '点此播放'; } showToast('点一下按钮，让雪读出来。', 2200); }
   } catch (e) {
-    if (btn) { btn.disabled = false; btn.textContent = '听这封信'; }
+    if (btn) { btn.disabled = false; btn.textContent = '听这封信'; btn.classList.remove('is-voicing'); btn.removeAttribute('aria-busy'); }
     showToast('这次没取到声音，稍后再试。', 2600);
   } finally { state.ttsBusy = false; }
 }

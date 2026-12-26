@@ -57,3 +57,12 @@
 @media (max-width: 760px) { .coreReading { padding: 5vh 12px; } .coreReading__sheet { max-height: 84vh; } .coreReading__meta { font-size: 7.5px; } .coreReading__foot { align-items: flex-start; flex-direction: column; } }
 
 .coreReading__controls[hidden] { display: none !important; }
+
+.coreTag { position: fixed; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; font-family: var(--mono); font-size: 8px; letter-spacing: .18em; color: rgba(232, 189, 131, .58); text-shadow: 0 0 14px rgba(0,0,0,.7); transition: color .35s ease, text-shadow .35s ease; }
+.coreTag::before { content: ''; display: inline-block; width: 5px; height: 5px; margin-right: 6px; border: 1px solid currentColor; transform: rotate(45deg); vertical-align: 1px; }
+body.is-at-core .coreTag { color: #ffe4b5; text-shadow: 0 0 20px rgba(255, 201, 132, .58); }
+@keyframes coreVeilIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes coreRise { from { opacity: 0; transform: translateY(14px) scale(.992); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.coreReading:not([hidden]) { animation: coreVeilIn .4s ease both; }
+.coreReading:not([hidden]) .coreReading__sheet { animation: coreRise .55s cubic-bezier(.2, .75, .25, 1) both; }
+@media (prefers-reduced-motion: reduce) { .coreReading:not([hidden]), .coreReading:not([hidden]) .coreReading__sheet { animation: none; } }

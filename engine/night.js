@@ -245,9 +245,13 @@ class SnowPathStage {
       const R = 42 + (i % 2) * 14;
       const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, R);
       const warm = i % 2 === 0;
-      g.addColorStop(0, warm ? 'rgba(255, 220, 170, .17)' : 'rgba(180, 232, 249, .15)');
+      g.addColorStop(0, warm ? 'rgba(255, 220, 170, .21)' : 'rgba(180, 232, 249, .19)');
+      g.addColorStop(0.32, warm ? 'rgba(255, 198, 124, .07)' : 'rgba(157, 222, 244, .06)');
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(p.x - R, p.y - R, R * 2, R * 2);
+      const lampPulse = 0.72 + 0.28 * Math.sin(now * 0.0014 + i * 1.7);
+      ctx.fillStyle = warm ? `rgba(255, 231, 193, ${0.62 + 0.2 * lampPulse})` : `rgba(201, 238, 250, ${0.56 + 0.2 * lampPulse})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, 1.8 + lampPulse * 0.55, 0, Math.PI * 2); ctx.fill();
     }
     {
       const p = this.point(0.84);
@@ -345,6 +349,9 @@ function refreshWalkUI() {
     bottom.textContent = total ? `这条路有 ${total} 盏灯。你看见的是 ${shown} 处光。` : '雪路上还没有灯。往前走，在某个地方把灯留下。';
   }
   if (tag) { const p = pathStage.point(stationT(state.walkStation)); tag.style.left = p.x + 'px'; tag.style.top = p.y + 'px'; tag.style.display = 'block'; }
+  const coreTag = $('#coreTag');
+  if (coreTag) { const p = pathStage.point(0.84); coreTag.style.left = p.x + 'px'; coreTag.style.top = p.y + 'px'; }
+  document.body.classList.toggle('is-at-core', atEnd);
   pathStage.setWalker(stationT(state.walkStation));
 }
 function layoutTraces() {
