@@ -1,10 +1,11 @@
 import { createSnowEngineScene } from '../engine/engine-scene.js?v=16';
 
 const $ = (s, el = document) => el.querySelector(s);
-const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html?v=2';
+const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html?v=3';
 const MAX_LINES = 8;
+const READ_SEAL = Number(new URLSearchParams(window.location.search).get('seal') || 0);
 const backend = { frame: null, ready: false, promise: null, welcome: null, pending: new Map(), seq: 0 };
-const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false, ttsLetter: null, ttsBusy: false, ttsAudio: null, ttsUrl: '', ttsKey: '' };
+const state = { data: null, archive: [], archiveKey: -1, archiveLoading: false, traces: [], loading: false, busy: false, lastSealedId: null, reading: false, readingToken: 0, soundOn: false, ttsLetter: null, ttsBusy: false, ttsAudio: null, ttsUrl: '', ttsKey: '', sharedMode: false };
 const FISH_VOICES = {
   warm: { id: 'faccba1a8ac54016bcfc02761285e67f', label: '温柔动听' },
   soft: { id: '26c259f0f07247c98899ae4cfa1774be', label: '温柔女声' },
@@ -671,7 +672,58 @@ async function speakLetter() {
   } finally { state.ttsBusy = false; }
 }
 
+function shareLetter() {
+  const id = Number(state.lastSealedId) || 0;
+  if (!id) { showToast('这一封还合着，先读完或等它封笺。', 2400); return; }
+  const url = new URL(window.location.href);
+  url.search = ''; url.hash = ''; url.searchParams.set('seal', String(id));
+  const link = url.toString();
+  const done = () => showToast('链接已复制，发给一个具体的人。', 2600);
+  const fallback = () => { try { window.prompt('复制这个链接，发给一个具体的人：', link); } catch (e) {} };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(link).then(done).catch(fallback);
+  else fallback();
+}
+function renderSharedLetter(seal) {
+  state.sharedMode = true;
+  document.body.classList.add('is-shared');
+  const section = $('#sharedLetter'); if (section) section.hidden = false;
+  const lines = Array.isArray(seal.lines) ? seal.lines : [];
+  state.ttsLetter = seal; state.ttsKey = ''; state.ttsLetterKey = '';
+  if ($('#letterTitle')) $('#letterTitle').textContent = '一封雪信';
+  if ($('#letterCount')) $('#letterCount').textContent = `${lines.length} 句`;
+  if ($('#letterCountdown')) $('#letterCountdown').textContent = seal.sealed_at ? new Date(Number(seal.sealed_at)).toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit', timeZone: 'Asia/Shanghai' }) : '';
+  const title = $('#sharedTitle'); if (title) title.textContent = '给 WINTER 的信';
+  const holder = $('#sharedLines');
+  if (holder) {
+    holder.textContent = '';
+    lines.forEach((line, i) => {
+      const p = document.createElement('p'); p.className = 'sharedLetter__line';
+      p.textContent = line.text || '';
+      const by = document.createElement('span'); by.className = 'sharedLetter__by';
+      by.textContent = `— ${line.name || '雪客'} · 第 ${i + 1} 句 · 雪印 ${Number(line.prints) || 0}`;
+      p.appendChild(by); holder.appendChild(p);
+    });
+  }
+  const foot = $('#sharedFoot');
+  if (foot) foot.textContent = `${seal.title || '雪信'} · 共 ${lines.length} 句 · ${Number(seal.prints_total) || 0} 枚雪印 · 封存于雪国`;
+  listenLabel('听这封信');
+  document.title = '一封给 WINTER 的信 · WINTERLAND';
+}
+function renderSharedError() {
+  state.sharedMode = true;
+  document.body.classList.add('is-shared');
+  const section = $('#sharedLetter'); if (section) section.hidden = false;
+  if ($('#sharedTitle')) $('#sharedTitle').textContent = '这封信已经沉进雪里了';
+  if ($('#sharedLines')) $('#sharedLines').textContent = '没有找到这一封。雪把它的纸页压得太深，或者链接写错了一字。';
+  if ($('#sharedFoot')) $('#sharedFoot').textContent = '';
+  const b = $('#listenBtn'); if (b) b.hidden = true;
+  if ($('#letterTitle')) $('#letterTitle').textContent = '雪信';
+  if ($('#letterCount')) $('#letterCount').textContent = '';
+  if ($('#letterCountdown')) $('#letterCountdown').textContent = '';
+}
+
 function updateUI() {
+  if (state.sharedMode) return;
   const active = state.data && state.data.active;
   const lines = active && Array.isArray(active.lines) ? active.lines : [];
   const myLine = lines.find(l => l.mine);
@@ -690,6 +742,7 @@ function updateUI() {
     seal.disabled = !active || state.reading || state.busy || !lines.length;
     seal.textContent = lines.length ? `读这一封 · ${lines.length} 句` : '读这一封';
   }
+  const share = $('#shareBtn'); if (share) share.hidden = !state.lastSealedId;
 }
 function updateSoundButton() {
   const b = $('#soundToggle'); if (!b) return;
@@ -785,11 +838,25 @@ async function sealLetter() {
   finally { state.busy = false; updateUI(); }
 }
 
+async function bootShared(id) {
+  state.sharedMode = true;
+  document.body.classList.add('is-shared');
+  try {
+    const seal = await call('letter_sealed', { letter_id: Number(id) || 0 });
+    if (!seal || !Array.isArray(seal.lines)) renderSharedError();
+    else renderSharedLetter(seal);
+  } catch (e) {
+    renderSharedError();
+    showToast('这封信暂时没从雪里翻出来。', 3000);
+  }
+}
+
 /* ---------------- events / boot ---------------- */
 function bindUI() {
   const input = $('#lineInput');
   $('#lineSubmit')?.addEventListener('click', submitLine);
   $('#sealBtn')?.addEventListener('click', sealLetter);
+  $('#shareBtn')?.addEventListener('click', shareLetter);
   $('#listenBtn')?.addEventListener('click', speakLetter);
   input?.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitLine(); } });
   $('#traceMap')?.addEventListener('click', (e) => { const b = e.target.closest('.trace__print'); if (b && !b.disabled) printTraceLine(Number(b.dataset.lineId) || 0); });
@@ -807,7 +874,7 @@ function bindUI() {
     if (state.soundOn) showToast('和声已开；朗读用上面的“听这封信”。');
     updateSoundButton();
   });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) loadState(); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !state.sharedMode) loadState(); });
 }
 async function boot() {
   bindUI(); updateSoundButton(); updateUI(); renderTraces();
@@ -817,9 +884,10 @@ async function boot() {
     showToast('雪信暂时没有接通，等一会儿再试。', 3200);
     return;
   }
+  if (READ_SEAL > 0) { await bootShared(READ_SEAL); return; }
   await loadState();
   window.setInterval(() => { if (!document.hidden) loadState(); }, 2600);
   window.setInterval(() => { updateUI(); }, 30000);
 }
-window.__winterLetter = { state, call, requestVoice };
+window.__winterLetter = { state, call, requestVoice, shareLetter, bootShared };
 boot();

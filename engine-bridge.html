@@ -146,6 +146,11 @@
             const r = await db.rpc('snow_engine_letter_archive', { p_limit: Number(p.limit) || 12 });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'letter_sealed') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_letter_sealed', { p_letter: Number(p.letter_id) || 0 });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }

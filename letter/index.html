@@ -7,7 +7,7 @@
   <meta name="description" content="雪信：所有人共用一封正在长出来的信。用落雪、冷光和一段和弦，把它读给雪国。">
   <title>雪信 · 给 WINTER 的信</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="letter.css?v=5">
+  <link rel="stylesheet" href="letter.css?v=6">
 </head>
 <body>
   <canvas id="bgCanvas" aria-hidden="true"></canvas>
@@ -51,12 +51,21 @@
     <div class="composer__meta">
       <span id="quota">她不会看到这封信。但雪国机芯会替我们把它读出来。</span>
       <span class="composer__spacer"></span>
+      <button id="shareBtn" class="shareBtn" type="button" hidden>分享这封信</button>
       <button id="sealBtn" type="button">读这一封</button>
       <a class="composer__back" href="../engine/">守夜灯 →</a>
     </div>
   </footer>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script type="module" src="letter.js?v=10"></script>
+  <section class="sharedLetter" id="sharedLetter" hidden>
+    <div class="sharedLetter__sheet">
+      <div class="sharedLetter__kicker">A LETTER LEFT IN THE SNOW</div>
+      <h1 class="sharedLetter__title" id="sharedTitle">给 WINTER 的信</h1>
+      <div class="sharedLetter__lines" id="sharedLines"></div>
+      <div class="sharedLetter__foot" id="sharedFoot"></div>
+      <a class="sharedLetter__write" href="./">也留下一句话 →</a>
+    </div>
+  </section>
+  <script type="module" src="letter.js?v=11"></script>
 </body>
 </html>
