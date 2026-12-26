@@ -2525,6 +2525,13 @@
                     audio: false
                 });
 
+                if (!STATE.showWebcam) {
+                    stream.getTracks().forEach((track) => track.stop());
+                    cameraRunning = false;
+                    mediapipeInitializing = false;
+                    setGestureStatus('', '手势已关闭 · 鼠标拖拽 / 点击照片仍可使用');
+                    return;
+                }
                 videoEl.srcObject = stream;
                 await videoEl.play();
 
@@ -2827,11 +2834,23 @@
             });
         }
 
+        function stopWebcamAndDetection() {
+            cameraRunning = false;
+            if (videoEl && videoEl.srcObject) {
+                try { videoEl.srcObject.getTracks().forEach((track) => track.stop()); } catch (err) {}
+                videoEl.srcObject = null;
+            }
+            STATE.showWebcam = false;
+            document.getElementById('webcam-wrapper')?.classList.remove('visible');
+            document.getElementById('btn-cam')?.classList.remove('active');
+            setGestureStatus('', '手势已关闭 · 鼠标拖拽 / 点击照片仍可使用');
+        }
         function toggleWebcamPreview() {
-            STATE.showWebcam = !STATE.showWebcam;
-            document.getElementById('webcam-wrapper')?.classList.toggle('visible', STATE.showWebcam);
-            document.getElementById('btn-cam')?.classList.toggle('active', STATE.showWebcam);
-            if (STATE.showWebcam && !cameraRunning && !mediapipeInitializing) initMediaPipeBackground();
+            if (STATE.showWebcam) { stopWebcamAndDetection(); return; }
+            STATE.showWebcam = true;
+            document.getElementById('webcam-wrapper')?.classList.add('visible');
+            document.getElementById('btn-cam')?.classList.add('active');
+            if (!cameraRunning && !mediapipeInitializing) initMediaPipeBackground();
         }
 
         // =========================================================================
