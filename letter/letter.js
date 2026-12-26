@@ -108,6 +108,12 @@ function playReadingChord(letter) {
 }
 
 /* ---------------- snow-particle letter stage ---------------- */
+const READ_HOLD = 1.0;
+const READ_GATHER = 3.4;
+const READ_BURST = READ_HOLD + READ_GATHER;
+const READ_FADE_START = READ_BURST + 0.35;
+const READ_FADE = 2.0;
+const READ_END = READ_BURST + 4.5;
 class SnowLetterStage {
   constructor(canvas) {
     this.canvas = canvas;
@@ -170,7 +176,7 @@ class SnowLetterStage {
       const r = 30 + Math.random() * Math.min(this.W, this.H) * 0.24;
       const p = old || { x: this.core.x + Math.cos(a) * r, y: this.core.y + Math.sin(a) * r };
       p.tx = targets[i].x; p.ty = targets[i].y;
-      p.bornAt = now; p.delay = old ? 0 : Math.random() * 0.6 + (i / Math.max(1, targets.length)) * 0.35;
+      p.bornAt = now; p.delay = old ? 0 : Math.random() * 1.1 + (i / Math.max(1, targets.length)) * 0.55;
       p.size = 1.1 + Math.random() * 1.15;
       p.alpha = 0.62 + Math.random() * 0.36;
       p.ph = Math.random() * 6.28;
@@ -261,8 +267,8 @@ class SnowLetterStage {
     this.last = now;
     const elapsed = this.mode === 'reading' ? (now - this.readStart) / 1000 : 0;
     if (this.mode === 'reading') {
-      if (elapsed > 2.35 && !this.burstDone) { this.spawnBurst(); this.burstDone = true; }
-      if (elapsed > 6.4) {
+      if (elapsed > READ_BURST && !this.burstDone) { this.spawnBurst(); this.burstDone = true; }
+      if (elapsed > READ_END) {
         this.mode = 'idle'; this.burstDone = false; this.burst = []; this.readStart = 0;
         if (typeof this.onReadingEnd === 'function') this.onReadingEnd();
       }
@@ -272,13 +278,13 @@ class SnowLetterStage {
   }
   update(dt, elapsed, now) {
     for (const p of this.particles) {
-      let tx = p.tx, ty = p.ty, k = 2.2;
+      let tx = p.tx, ty = p.ty, k = 1.6;
       if (this.mode === 'reading') {
-        const prog = Math.min(1, elapsed / 2.35);
+        const prog = Math.min(1, Math.max(0, (elapsed - READ_HOLD) / READ_GATHER));
         const ease = prog * prog * (3 - 2 * prog);
         const ang = p.ang + prog * 2.7;
         const rad = p.rad * (1 - ease);
-        tx = this.core.x + Math.cos(ang) * rad; ty = this.core.y + Math.sin(ang) * rad * 0.72;
+        tx = this.core.x + Math.cos(ang) * rad; ty = this.core.y + Math.sin(ang) * rad;
         k = 4.6;
       }
       if (this.mode !== 'reading' && now < p.bornAt + p.delay * 1000) continue;
@@ -296,19 +302,19 @@ class SnowLetterStage {
     const ctx = this.ctx, W = this.W, H = this.H;
     ctx.clearRect(0, 0, W, H);
     ctx.globalCompositeOperation = 'lighter';
-    if (this.mode === 'reading' && elapsed < 5.6) {
-      const pulse = Math.min(1, elapsed / 2.2);
-      const fade = elapsed < 2.35 ? 1 : Math.max(0, 1 - (elapsed - 2.35) / 2.6);
+    if (this.mode === 'reading' && elapsed < READ_BURST + 2.4) {
+      const pulse = Math.min(1, elapsed / (READ_HOLD + 1.8));
+      const fade = elapsed < READ_BURST ? 1 : Math.max(0, 1 - (elapsed - READ_BURST) / 2.4);
       const R = Math.max(90, W * (0.12 + pulse * 0.16));
       const g = ctx.createRadialGradient(this.core.x, this.core.y, 0, this.core.x, this.core.y, R);
-      const a1 = 0.20 * pulse * fade + (elapsed < 2.35 ? 0.03 : 0.42 * fade);
+      const a1 = 0.20 * pulse * fade + (elapsed < READ_BURST ? 0.03 : 0.42 * fade);
       g.addColorStop(0, `rgba(255,244,222,${Math.min(0.62, a1)})`);
       g.addColorStop(0.34, `rgba(178,231,249,${Math.min(0.3, a1 * 0.52)})`);
       g.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = g; ctx.fillRect(this.core.x - R, this.core.y - R, R * 2, R * 2);
     }
     // letter particles
-    const fadeOut = this.mode === 'reading' && elapsed > 3.0 ? Math.max(0, 1 - (elapsed - 3.0) / 1.4) : 1;
+    const fadeOut = this.mode === 'reading' && elapsed > READ_FADE_START ? Math.max(0, 1 - (elapsed - READ_FADE_START) / READ_FADE) : 1;
     if (fadeOut > 0.01) {
       for (const p of this.particles) {
         if (this.mode !== 'reading' && now < p.bornAt + p.delay * 1000) continue;

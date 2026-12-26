@@ -66,3 +66,7 @@ body.is-at-core .coreTag { color: #ffe4b5; text-shadow: 0 0 20px rgba(255, 201, 
 .coreReading:not([hidden]) { animation: coreVeilIn .4s ease both; }
 .coreReading:not([hidden]) .coreReading__sheet { animation: coreRise .55s cubic-bezier(.2, .75, .25, 1) both; }
 @media (prefers-reduced-motion: reduce) { .coreReading:not([hidden]), .coreReading:not([hidden]) .coreReading__sheet { animation: none; } }
+
+#bgCanvas, #pathCanvas { transition: filter .8s ease; }
+body.is-at-core #bgCanvas { filter: brightness(1.1) saturate(1.05); }
+@media (prefers-reduced-motion: reduce) { #bgCanvas, #pathCanvas { transition: none; } }
