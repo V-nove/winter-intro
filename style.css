@@ -2124,3 +2124,6 @@ body.is-letter-open .miniplayer { opacity: 0; pointer-events: none; }
   .world__engine-k { font-size: 8px; }
   .world__engine-t { font-size: 12px; }
 }
+
+.world__nightLetter { pointer-events: auto; position: relative; z-index: 11; display: block; width: min(100%, 420px); height: 148px; margin-top: 12px; border: 0; background: transparent; overflow: hidden; }
+@media (max-width: 760px) { .world__nightLetter { width: min(100%, 340px); height: 160px; } }

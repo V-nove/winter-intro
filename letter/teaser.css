@@ -1,0 +1,10 @@
+﻿:root { --ink: #eaf5f7; --muted: rgba(156, 194, 203, .72); --tip: rgba(232, 189, 131, .68); --link: #ffd8a3; }
+body[data-theme="light"] { --ink: #10243d; --muted: rgba(24, 60, 96, .62); --tip: rgba(31, 77, 128, .62); --link: #1f4d80; }
+html, body { margin: 0; background: transparent; font-family: "Noto Serif SC", "Songti SC", "STSong", "SimSun", serif; }
+body { color: var(--ink); }
+.teaser { padding: 8px 2px 4px; }
+.teaser__kicker { margin-bottom: 7px; font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; letter-spacing: .2em; color: var(--tip); }
+.teaser__line { margin: 0; max-height: 3.9em; overflow: hidden; font-size: 17px; line-height: 1.7; letter-spacing: .04em; color: var(--ink); }
+.teaser__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; color: var(--muted); }
+.teaser__meta a { color: var(--link); text-decoration: none; white-space: nowrap; }
+.teaser__meta a:hover { color: var(--ink); }
