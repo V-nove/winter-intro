@@ -8,3 +8,5 @@ body { color: var(--ink); }
 .teaser__meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 8px; font-family: "Cascadia Code", Consolas, monospace; font-size: 8px; color: var(--muted); }
 .teaser__meta a { color: var(--link); text-decoration: none; white-space: nowrap; }
 .teaser__meta a:hover { color: var(--ink); }
+
+.teaser__links { display: inline-flex; align-items: center; gap: 9px; }

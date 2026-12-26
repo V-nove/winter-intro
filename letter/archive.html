@@ -1,0 +1,44 @@
+﻿<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#02070c">
+  <meta name="description" content="0101 夜信册：收存已经合上的雪信。">
+  <title>0101 夜信册 · WINTERLAND</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="archive.css?v=1">
+</head>
+<body>
+  <header class="top">
+    <a class="brand" href="../" aria-label="回到 WINTERLAND">
+      <span class="brand__mark" aria-hidden="true">✦</span>
+      <span class="brand__name">WINTERLAND</span><i>夜信册</i>
+    </a>
+    <nav class="navTabs" aria-label="节目">
+      <a class="navTab" href="../engine/">01 守夜灯</a>
+      <a class="navTab" href="./">02 雪信</a>
+      <a class="navTab is-on" href="archive.html">03 夜信册</a>
+    </nav>
+  </header>
+
+  <main class="archive">
+    <section class="archive__intro">
+      <p class="archive__kicker">A BOOK OF LETTERS · WINTERLAND</p>
+      <h1>0101 <em>夜信册</em></h1>
+      <p class="archive__lead">雪信合上以后，会留在这里。</p>
+      <p class="archive__note">写给 WINTER 的信，她不会看到。这些句子由雪国机芯收着，替每个路过的人读出来。</p>
+      <div class="archive__stats" id="archiveStats"></div>
+    </section>
+    <section class="archive__list" id="archiveList" aria-live="polite">
+      <p class="archive__loading">雪在翻页……</p>
+    </section>
+  </main>
+
+  <footer class="archive__foot">
+    <a href="./">也写一句 →</a>
+    <span>0101 夜信册</span>
+  </footer>
+  <script type="module" src="archive.js?v=1"></script>
+</body>
+</html>
