@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#02080e">
+  <meta name="description" content="雪国合唱团：哼一个音，和陌生人一起唱给 WINTER 听。">
+  <title>雪国合唱团 · 第一声</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="snow-choir.css?v=1">
+</head>
+<body data-phase="gate" data-part="main">
+  <canvas id="snow" class="snow" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"></div>
+
+  <div class="hall" aria-hidden="true">
+    <svg class="hall__art" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice">
+      <defs>
+        <radialGradient id="backlight" cx="50%" cy="27%" r="50%">
+          <stop offset="0" stop-color="#3c7684" stop-opacity=".55"/>
+          <stop offset=".46" stop-color="#0b2936" stop-opacity=".3"/>
+          <stop offset="1" stop-color="#02080e" stop-opacity="0"/>
+        </radialGradient>
+        <linearGradient id="drift" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#d8f0f4" stop-opacity=".16"/>
+          <stop offset=".55" stop-color="#9fc8d3" stop-opacity=".045"/>
+          <stop offset="1" stop-color="#07141e" stop-opacity="0"/>
+        </linearGradient>
+        <linearGradient id="pew" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#10212b"/>
+          <stop offset="1" stop-color="#030a10"/>
+        </linearGradient>
+        <filter id="soft"><feGaussianBlur stdDeviation="18"/></filter>
+      </defs>
+
+      <ellipse cx="800" cy="280" rx="490" ry="380" fill="url(#backlight)"/>
+
+      <g fill="none" stroke="#1b4050" stroke-width="2" opacity=".72">
+        <path d="M548 660 V346 Q800 62 1052 346 V660"/>
+        <path d="M600 660 V360 Q800 132 1000 360 V660"/>
+        <path d="M652 660 V378 Q800 208 948 378 V660"/>
+      </g>
+      <g fill="none" stroke="#9bc9d5" stroke-width="1" opacity=".12">
+        <path d="M800 124 V660"/>
+        <path d="M572 400 H1028"/>
+        <path d="M594 520 H1006"/>
+        <path d="M652 250 Q800 200 948 250"/>
+        <path d="M600 360 Q800 300 1000 360"/>
+      </g>
+
+      <g fill="none" stroke="#061620" stroke-width="12" opacity=".9">
+        <path d="M-20 430 Q800 -300 1620 430"/>
+        <path d="M-20 530 Q800 -150 1620 530"/>
+        <path d="M-20 624 Q800 0 1620 624"/>
+      </g>
+
+      <g fill="#020a11">
+        <rect x="104" y="170" width="34" height="570"/>
+        <rect x="1462" y="170" width="34" height="570"/>
+        <path d="M104 170 L188 118 L188 170 Z"/>
+        <path d="M1496 170 L1412 118 L1412 170 Z"/>
+      </g>
+
+      <g stroke="#234755" stroke-width="1" opacity=".38" fill="none">
+        <ellipse cx="360" cy="310" rx="250" ry="155"/>
+        <ellipse cx="1240" cy="310" rx="250" ry="155"/>
+      </g>
+
+      <g fill="url(#pew)" stroke="#173744" stroke-width="1.2">
+        <rect x="322" y="592" width="260" height="21" rx="4"/>
+        <rect x="1018" y="592" width="260" height="21" rx="4"/>
+        <rect x="276" y="632" width="306" height="22" rx="4"/>
+        <rect x="1018" y="632" width="306" height="22" rx="4"/>
+        <rect x="222" y="676" width="360" height="24" rx="5"/>
+        <rect x="1018" y="676" width="360" height="24" rx="5"/>
+        <rect x="160" y="724" width="420" height="26" rx="5"/>
+        <rect x="1020" y="724" width="420" height="26" rx="5"/>
+        <rect x="92" y="778" width="486" height="29" rx="6"/>
+        <rect x="1022" y="778" width="486" height="29" rx="6"/>
+        <rect x="16" y="838" width="564" height="32" rx="6"/>
+        <rect x="1020" y="838" width="564" height="32" rx="6"/>
+      </g>
+
+      <g fill="#d9f0f4" opacity=".17">
+        <ellipse cx="400" cy="590" rx="58" ry="5"/>
+        <ellipse cx="1160" cy="590" rx="72" ry="5"/>
+        <ellipse cx="330" cy="630" rx="38" ry="5"/>
+        <ellipse cx="1120" cy="630" rx="54" ry="5"/>
+        <ellipse cx="260" cy="674" rx="45" ry="6"/>
+        <ellipse cx="1310" cy="674" rx="42" ry="6"/>
+        <ellipse cx="176" cy="722" rx="68" ry="6"/>
+        <ellipse cx="1390" cy="722" rx="57" ry="6"/>
+        <ellipse cx="110" cy="776" rx="40" ry="7"/>
+        <ellipse cx="1200" cy="776" rx="76" ry="7"/>
+      </g>
+
+      <path d="M0 870 Q320 828 640 878 Q1040 930 1600 858 L1600 1000 L0 1000 Z" fill="url(#drift)"/>
+      <path d="M0 930 Q420 900 800 940 Q1180 978 1600 926" fill="none" stroke="#d8eff4" stroke-width="1.3" opacity=".1"/>
+    </svg>
+    <div class="hall__cone"></div>
+    <div class="hall__pool"></div>
+  </div>
+
+  <header class="top">
+    <a class="brand" href="../" aria-label="回到 WINTERLAND">
+      <span class="brand__mark" aria-hidden="true">✦</span>
+      <span>雪国合唱团</span>
+      <i>第一声</i>
+    </a>
+    <span class="headset"><span aria-hidden="true">◐</span> 戴上耳机</span>
+  </header>
+
+  <main class="stage">
+    <section class="copy">
+      <div class="verse" id="verse">
+        <p class="kicker">0101 · SNOW CHOIR</p>
+        <h1>唱一句，<br><em>和陌生人一起</em><br>唱给她听。</h1>
+      </div>
+      <div class="result" id="result" hidden>
+        <p class="result__label">FIRST SOUND</p>
+        <p class="result__number">你是第 <b id="voiceNo">—</b> 个声音</p>
+        <p class="result__sub" id="resultSub"></p>
+      </div>
+    </section>
+
+    <div class="parts" id="parts" aria-label="选择声部" hidden>
+      <button type="button" data-part="bass">低音 <i>A</i></button>
+      <button type="button" data-part="harmony">和声 <i>C#</i></button>
+      <button type="button" data-part="main">主旋律 <i>E</i></button>
+    </div>
+
+    <div class="micWrap">
+      <div class="micGlow" aria-hidden="true"></div>
+      <div class="ring" id="ring" aria-hidden="true"><i id="ringFill"></i></div>
+      <button class="mic" id="mic" type="button" aria-label="轻触麦克风">
+        <svg viewBox="0 0 120 190" aria-hidden="true">
+          <defs>
+            <linearGradient id="micMetal" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#ffe6bd"/>
+              <stop offset=".45" stop-color="#c9975d"/>
+              <stop offset="1" stop-color="#6f4a2d"/>
+            </linearGradient>
+            <linearGradient id="micDark" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#1a2f39"/>
+              <stop offset="1" stop-color="#050f15"/>
+            </linearGradient>
+          </defs>
+          <ellipse cx="60" cy="181" rx="33" ry="6" fill="#000" opacity=".35"/>
+          <path d="M49 132 H71 V160 H49 Z" fill="url(#micMetal)" opacity=".82"/>
+          <path d="M30 166 H90 Q96 166 96 172 V176 H24 V172 Q24 166 30 166 Z" fill="url(#micMetal)" opacity=".72"/>
+          <rect x="28" y="20" width="64" height="116" rx="32" fill="url(#micDark)" stroke="url(#micMetal)" stroke-width="3"/>
+          <rect x="37" y="34" width="46" height="90" rx="23" fill="#08161d" opacity=".8"/>
+          <g stroke="#e7c38f" stroke-width="2" opacity=".62">
+            <path d="M40 51 H80"/>
+            <path d="M37 61 H83"/>
+            <path d="M36 71 H84"/>
+            <path d="M36 81 H84"/>
+            <path d="M37 91 H83"/>
+            <path d="M40 101 H80"/>
+            <path d="M44 111 H76"/>
+          </g>
+          <g stroke="#f3d6a7" stroke-width="1" opacity=".3">
+            <path d="M49 37 V121"/>
+            <path d="M60 31 V126"/>
+            <path d="M71 37 V121"/>
+          </g>
+          <rect x="22" y="48" width="5" height="60" rx="2.5" fill="url(#micMetal)" opacity=".72"/>
+          <rect x="93" y="48" width="5" height="60" rx="2.5" fill="url(#micMetal)" opacity=".72"/>
+        </svg>
+      </button>
+    </div>
+
+    <p class="prompt" id="prompt">轻触麦克风</p>
+    <p class="hint" id="hint">请戴耳机。不用会唱，只需哼一个音。</p>
+
+    <div class="actions" id="actions">
+      <button type="button" id="listenNow" class="textBtn" hidden>先听现在的声音</button>
+      <button type="button" id="replay" class="textBtn" hidden>再听一遍</button>
+      <button type="button" id="singAgain" class="textBtn" hidden>再唱一次</button>
+      <button type="button" id="deleteMine" class="textBtn textBtn--quiet" hidden>收回我的声音</button>
+    </div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+  </main>
+
+  <footer class="foot">
+    <p>试音场 · 3 个种子声部 · <span id="peopleCount">正在接上雪国</span></p>
+    <p>WINTER 不会听见这里。只有雪国，和来唱歌的人。</p>
+  </footer>
+
+  <div class="flash" id="flash" aria-hidden="true"></div>
+  <script type="module" src="snow-choir.js?v=1"></script>
+</body>
+</html>

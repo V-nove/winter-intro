@@ -172,6 +172,22 @@
             });
             if (r && r.error) throw r.error;
             payload = r ? r.data : null;
+          } else if (msg.type === 'snow_choir_state') {
+            const r = await db.rpc('snow_engine_snow_choir_state');
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'snow_choir_save') {
+            const p = msg.payload || {};
+            const r = await db.rpc('snow_engine_snow_choir_save', {
+              p_part: String(p.part || 'main'), p_f0: Number(p.f0) || 0,
+              p_duration_ms: Number(p.duration_ms) || 0, p_data: String(p.data || '')
+            });
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
+          } else if (msg.type === 'snow_choir_delete') {
+            const r = await db.rpc('snow_engine_snow_choir_delete');
+            if (r && r.error) throw r.error;
+            payload = r ? r.data : null;
           } else {
             throw new Error('unknown engine operation');
           }
