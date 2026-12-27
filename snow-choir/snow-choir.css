@@ -82,7 +82,7 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--amber); outline
 
 .stage {
   position: relative; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  min-height: 100svh; padding: 94px 20px 116px; text-align: center;
+  min-height: 100svh; padding: 94px 20px 116px; text-align: center; overflow-x: clip;
 }
 .copy { display: flex; align-items: center; justify-content: center; min-height: clamp(150px, 22vh, 236px); width: min(910px, 94vw); }
 .verse { animation: rise .9s ease both; }
@@ -170,6 +170,8 @@ body[data-phase="joined"] .micWrap { margin-top: 6px; }
   font-family: var(--mono); font-size: 8px; line-height: 1.8; letter-spacing: .03em; color: rgba(149, 183, 193, .42); pointer-events: none;
 }
 .foot p { margin: 0; }
+.foot a { color: rgba(232, 189, 131, .7); pointer-events: auto; text-decoration: none; border-bottom: 1px solid rgba(232, 189, 131, .28); }
+.foot a:hover { color: #ffe7c3; border-bottom-color: rgba(232, 189, 131, .68); }
 .foot p:last-child { text-align: right; }
 .flash { position: fixed; inset: 0; z-index: 2; pointer-events: none; opacity: 0; background: radial-gradient(circle at 50% 56%, rgba(255, 225, 178, .34), rgba(124, 190, 200, .08) 34%, transparent 66%); }
 .flash.is-on { animation: flash 1.8s ease-out both; }
@@ -193,7 +195,7 @@ body[data-phase="joined"] .micWrap { margin-top: 6px; }
   .actions { gap: 4px 16px; margin-top: 10px; }
   .textBtn { font-size: 8px; }
   .foot { flex-direction: column; align-items: center; gap: 2px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); text-align: center; }
-  .foot p:last-child { text-align: center; }
+  .foot p, .foot p:last-child { text-align: center; }
 }
 @media (max-height: 950px) and (min-width: 761px) {
   .stage { padding-top: 78px; padding-bottom: 94px; }

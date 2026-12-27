@@ -1,5 +1,7 @@
 const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseapp.com/winter-intro/engine-bridge.html?v=6';
-const SEED_URL = 'assets/seed-bed.mp3';
+const SEED_URL = 'assets/seed-bed-5.mp3';
+const SEED_COUNT = 5;
+const PUBLIC_SAMPLE_COUNT = 2;
 const SLOT_SECONDS = 2.7;
 const LEAD_SECONDS = 0.2;
 const MAX_RECORD_MS = 2550;
@@ -248,11 +250,11 @@ function updateResult() {
     return;
   }
   if (total > 1 && app.state && total > app.state.shown) {
-    el.resultSub.textContent = `现在叠着最近 ${app.state.shown} 个来唱歌的人，还有 3 个种子声部。`;
+    el.resultSub.textContent = `现在叠着最近 ${app.state.shown} 个来唱歌的人，还有 ${SEED_COUNT} 个种子声部。`;
   } else if (total <= 1) {
-    el.resultSub.textContent = '现在有 3 个种子声部，和你的声音。';
+    el.resultSub.textContent = `现在有 ${SEED_COUNT} 个种子声部（${PUBLIC_SAMPLE_COUNT} 个公开样本），和你的声音。`;
   } else {
-    el.resultSub.textContent = `现在有 ${total} 个来唱歌的人，和 3 个种子声部。`;
+    el.resultSub.textContent = `现在有 ${total} 个来唱歌的人，和 ${SEED_COUNT} 个种子声部。`;
   }
 }
 function flash() {
