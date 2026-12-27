@@ -7,7 +7,7 @@
   <meta name="description" content="雪国合唱团：哼一个音，和陌生人一起唱给 WINTER 听。">
   <title>雪国合唱团 · 第一声</title>
   <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="snow-choir.css?v=1">
+  <link rel="stylesheet" href="snow-choir.css?v=3">
 </head>
 <body data-phase="gate" data-part="main">
   <canvas id="snow" class="snow" aria-hidden="true"></canvas>
@@ -101,6 +101,8 @@
     <div class="hall__pool"></div>
   </div>
 
+  <div class="constellation" id="constellation" aria-hidden="true"></div>
+
   <header class="top">
     <a class="brand" href="../" aria-label="回到 WINTERLAND">
       <span class="brand__mark" aria-hidden="true">✦</span>
@@ -113,11 +115,11 @@
   <main class="stage">
     <section class="copy">
       <div class="verse" id="verse">
-        <p class="kicker">0101 · SNOW CHOIR</p>
+        <p class="kicker">0101 · SNOW CHOIR · 第一辑</p>
         <h1>唱一句，<br><em>和陌生人一起</em><br>唱给她听。</h1>
       </div>
       <div class="result" id="result" hidden>
-        <p class="result__label">FIRST SOUND</p>
+        <p class="result__label">第一辑 · FIRST EDITION</p>
         <p class="result__number">你是第 <b id="voiceNo">—</b> 个声音</p>
         <p class="result__sub" id="resultSub"></p>
       </div>
@@ -175,19 +177,21 @@
 
     <div class="actions" id="actions">
       <button type="button" id="listenNow" class="textBtn" hidden>先听现在的声音</button>
-      <button type="button" id="replay" class="textBtn" hidden>再听一遍</button>
+      <button type="button" id="replay" class="textBtn" hidden>听全体</button>
+      <button type="button" id="soloMine" class="textBtn" hidden>只听我的</button>
       <button type="button" id="singAgain" class="textBtn" hidden>再唱一次</button>
+      <button type="button" id="shareCard" class="textBtn textBtn--primary" hidden>保存我的声部卡</button>
       <button type="button" id="deleteMine" class="textBtn textBtn--quiet" hidden>收回我的声音</button>
     </div>
     <div class="status" id="status" role="status" aria-live="polite"></div>
   </main>
 
   <footer class="foot">
-    <p>试音场 · 5 个种子声部（3 个项目种子 + <a href="sources.html">2 个公开样本</a>） · <span id="peopleCount">正在接上雪国</span></p>
+    <p>第一辑 · 2027.01.01 · 5 个种子声部（3 个项目种子 + <a href="sources.html">2 个公开样本</a>） · <span id="peopleCount">正在接上雪国</span></p>
     <p>WINTER 不会听见这里。只有雪国，和来唱歌的人。</p>
   </footer>
 
   <div class="flash" id="flash" aria-hidden="true"></div>
-  <script type="module" src="snow-choir.js?v=1"></script>
+  <script type="module" src="snow-choir.js?v=3"></script>
 </body>
 </html>

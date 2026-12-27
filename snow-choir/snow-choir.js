@@ -2,6 +2,7 @@ const BRIDGE_URL = 'https://mid-monkey-d0ghm6an98f9767bf-1564774246.tcloudbaseap
 const SEED_URL = 'assets/seed-bed-5.mp3';
 const SEED_COUNT = 5;
 const PUBLIC_SAMPLE_COUNT = 2;
+const FIRST_EDITION_TARGET = 101;
 const SLOT_SECONDS = 2.7;
 const LEAD_SECONDS = 0.2;
 const MAX_RECORD_MS = 2550;
@@ -9,10 +10,15 @@ const MIN_RECORD_MS = 800;
 const RESULT_SR = 24000;
 const BRIDGE_ORIGIN = new URL(BRIDGE_URL).origin;
 const PART_CONFIG = {
-  bass: { baseHz: 110.0, label: '低音' },
-  harmony: { baseHz: 138.59, label: '和声' },
-  main: { baseHz: 164.81, label: '主旋律' }
+  bass: { baseHz: 110.0, label: '低音 A', color: '#e3b36e' },
+  harmony: { baseHz: 138.59, label: '和声 C#', color: '#8bd3df' },
+  main: { baseHz: 164.81, label: '主旋律 E', color: '#f1d9c2' }
 };
+const SEED_LIGHTS = [
+  { x: 28, y: 18, color: '#e3b36e', size: 5 }, { x: 37, y: 12, color: '#8bd3df', size: 4 },
+  { x: 50, y: 16, color: '#f1d9c2', size: 5 }, { x: 63, y: 11, color: '#9edbe2', size: 4 },
+  { x: 72, y: 18, color: '#f0cfa9', size: 4 }
+];
 const GATE_HINT = '请戴耳机。不用会唱，只需哼一个音；唱完会留在雪国，后来的人会听见。';
 const READY_HINT = '你只负责哼一个音。松手后，页面会立刻修音、对齐，把它叠进合唱。你的声音会留在雪国，后来的人会听见。';
 const $ = (s) => document.querySelector(s);
@@ -20,8 +26,9 @@ const el = {
   mic: $('#mic'), ring: $('#ring'), ringFill: $('#ringFill'), parts: $('#parts'),
   verse: $('#verse'), result: $('#result'), voiceNo: $('#voiceNo'), resultSub: $('#resultSub'),
   prompt: $('#prompt'), hint: $('#hint'), status: $('#status'), peopleCount: $('#peopleCount'),
-  listenNow: $('#listenNow'), replay: $('#replay'), singAgain: $('#singAgain'), deleteMine: $('#deleteMine'),
-  flash: $('#flash'), snow: $('#snow')
+  listenNow: $('#listenNow'), replay: $('#replay'), soloMine: $('#soloMine'), singAgain: $('#singAgain'),
+  shareCard: $('#shareCard'), deleteMine: $('#deleteMine'),
+  flash: $('#flash'), snow: $('#snow'), constellation: $('#constellation')
 };
 const app = {
   phase: 'gate',
@@ -48,6 +55,11 @@ const app = {
   serverMine: null,
   ownVoiceNo: null,
   lastBuilt: null,
+  lightsPrimed: false,
+  stateLoaded: false,
+  lightSeen: new Set(),
+  lightTimer: null,
+  shareBusy: false,
   ownBuffer: null,
   ownWav: null,
   ownSamples: null,
@@ -60,7 +72,7 @@ const app = {
   bridgeAttempts: 0,
   voiceCache: new Map(),
   ir: null,
-  mix: { runId: 0, sources: [], nodes: [], active: false },
+  mix: { runId: 0, sources: [], nodes: [], active: false, mode: '', count: 0 },
   guide: { nodes: [], timer: null },
   snowBoost: 0,
   keysDown: new Set()
@@ -186,7 +198,11 @@ function setPhase(phase) {
   el.listenNow.hidden = !(phase === 'gate' || phase === 'ready');
   el.replay.hidden = !joined;
   el.singAgain.hidden = !joined;
-  if (!joined) el.deleteMine.hidden = true;
+  if (!joined) {
+    el.deleteMine.hidden = true;
+    el.soloMine.hidden = true;
+    el.shareCard.hidden = true;
+  }
   el.mic.tabIndex = joined ? -1 : 0;
   if (phase === 'gate') {
     el.mic.setAttribute('aria-label', '轻触麦克风');
@@ -216,8 +232,11 @@ function applyState(state) {
   app.serverMine = s.mine || null;
   if (app.serverMine) app.ownVoiceNo = app.serverMine.voice_no;
   else if (!app.saving && !app.ownBuffer) app.ownVoiceNo = null;
-  el.peopleCount.textContent = `${total} 个来唱歌的人`;
+  el.peopleCount.textContent = total > FIRST_EDITION_TARGET
+    ? `${total} 个来唱歌的人`
+    : `${total} / ${FIRST_EDITION_TARGET} 个来唱歌的人`;
   document.body.style.setProperty('--voices', String(Math.min(total, 20)));
+  renderLights();
   if (app.phase === 'gate') {
     setHint(app.serverMine ? `你已经留下过第 ${fmtNo(app.serverMine.voice_no)} 个声音。轻触麦克风，听现在的合唱。` : GATE_HINT);
   } else if (app.phase === 'ready' && app.serverMine && !app.ownBuffer) {
@@ -231,8 +250,11 @@ function applyState(state) {
 function renderJoinedActions() {
   const joined = app.phase === 'joined';
   el.replay.hidden = !joined;
+  el.soloMine.hidden = !joined;
   el.singAgain.hidden = !joined;
   el.singAgain.disabled = !!app.saving;
+  el.shareCard.hidden = !(joined && app.ownVoiceNo && !app.saving);
+  el.shareCard.disabled = !!app.shareBusy;
   el.deleteMine.hidden = !(joined && app.serverMine && app.ownVoiceNo && !app.legacy);
 }
 function updateResult() {
@@ -257,6 +279,54 @@ function updateResult() {
     el.resultSub.textContent = `现在有 ${total} 个来唱歌的人，和 ${SEED_COUNT} 个种子声部。`;
   }
 }
+function makeLight(className, x, y, color, size, alpha, voiceNo = null) {
+  const node = document.createElement('span');
+  node.className = `voiceLight ${className}`;
+  node.style.left = `${x}%`;
+  node.style.top = `${y}%`;
+  node.style.setProperty('--c', color);
+  node.style.setProperty('--s', `${size}px`);
+  node.style.setProperty('--o', String(alpha));
+  if (voiceNo != null) node.dataset.voice = String(voiceNo);
+  return node;
+}
+function renderLights() {
+  if (!el.constellation) return;
+  if (!el.constellation.querySelector('.voiceLight--seed')) {
+    for (const s of SEED_LIGHTS) {
+      el.constellation.appendChild(makeLight('voiceLight--seed', s.x, s.y, s.color, s.size, 0.58));
+    }
+  }
+  el.constellation.querySelectorAll('.voiceLight--visitor').forEach((node) => node.remove());
+  const voices = Array.isArray(app.state?.voices) ? app.state.voices : [];
+  const seen = new Set();
+  for (const v of voices) {
+    const n = Number(v.voice_no);
+    if (!Number.isFinite(n) || n <= 0) continue;
+    const cfg = PART_CONFIG[v.part] || PART_CONFIG.main;
+    const x = 10 + ((n * 29 + 11) % 80);
+    const y = 7 + ((n * 17 + 5) % 29);
+    const node = makeLight('voiceLight--visitor', x, y, cfg.color, v.mine ? 6 : 4.5, v.mine ? 0.92 : 0.72, n);
+    if (v.mine) node.classList.add('is-mine');
+    if (app.stateLoaded && !app.lightSeen.has(n)) node.classList.add('is-new');
+    el.constellation.appendChild(node);
+    seen.add(n);
+  }
+  app.lightSeen = seen;
+  if (app.state) app.stateLoaded = true;
+}
+function pulseLights() {
+  if (!el.constellation) return;
+  el.constellation.classList.remove('is-singing');
+  void el.constellation.offsetWidth;
+  el.constellation.classList.add('is-singing');
+  if (app.lightTimer) window.clearTimeout(app.lightTimer);
+  app.lightTimer = window.setTimeout(() => el.constellation.classList.remove('is-singing'), 2900);
+}
+function stopPulseLights() {
+  if (app.lightTimer) { window.clearTimeout(app.lightTimer); app.lightTimer = null; }
+  el.constellation?.classList.remove('is-singing');
+}
 function flash() {
   el.flash.classList.remove('is-on');
   void el.flash.offsetWidth;
@@ -267,6 +337,151 @@ function resetDeleteArm() {
   app.deleteArmed = false;
   if (app.deleteTimer) { window.clearTimeout(app.deleteTimer); app.deleteTimer = null; }
   el.deleteMine.textContent = '收回我的声音';
+}
+function partLabel(part) {
+  return (PART_CONFIG[part] || PART_CONFIG.main).label;
+}
+function drawGlow(ctx, x, y, r, color, alpha) {
+  const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color);
+  g.addColorStop(0.22, color);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+function makeVoiceCard() {
+  const canvas = document.createElement('canvas');
+  canvas.width = 1080; canvas.height = 1350;
+  const ctx = canvas.getContext('2d');
+  const no = Number(app.ownVoiceNo || app.serverMine?.voice_no) || 0;
+  const partKey = app.serverMine?.part || app.part;
+  const serif = '"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif';
+  const mono = '"Cascadia Code", "SF Mono", Consolas, monospace';
+  const bg = ctx.createLinearGradient(0, 0, 0, 1350);
+  bg.addColorStop(0, '#0b2936'); bg.addColorStop(0.48, '#04131c'); bg.addColorStop(1, '#02080e');
+  ctx.fillStyle = bg; ctx.fillRect(0, 0, 1080, 1350);
+  const topGlow = ctx.createRadialGradient(540, 250, 10, 540, 250, 620);
+  topGlow.addColorStop(0, 'rgba(85, 151, 164, .34)');
+  topGlow.addColorStop(0.48, 'rgba(37, 82, 99, .14)');
+  topGlow.addColorStop(1, 'rgba(2, 8, 14, 0)');
+  ctx.fillStyle = topGlow; ctx.fillRect(0, 0, 1080, 1000);
+  let seed = 37 + no * 13;
+  const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 86; i++) {
+    const x = rand() * 1080; const y = rand() * 1350; const r = 0.7 + rand() * 1.8;
+    ctx.globalAlpha = 0.12 + rand() * 0.32;
+    ctx.fillStyle = '#dff1f5';
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  const lightXs = [330, 435, 540, 645, 750];
+  const lightYs = [118, 92, 112, 88, 120];
+  for (let i = 0; i < 5; i++) {
+    drawGlow(ctx, lightXs[i], lightYs[i], 48, SEED_LIGHTS[i].color, 0.6);
+    ctx.fillStyle = '#fff7e8';
+    ctx.beginPath(); ctx.arc(lightXs[i], lightYs[i], 3.5, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(232, 189, 131, .68)';
+  ctx.font = `400 22px ${mono}`;
+  ctx.fillText('WINTER BIRTHDAY · 0101', 540, 182);
+  ctx.fillStyle = '#f2f8f7';
+  ctx.font = `400 86px ${serif}`;
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '8px';
+  ctx.fillText('雪国合唱团', 540, 290);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+  ctx.fillStyle = 'rgba(232, 189, 131, .78)';
+  ctx.font = `400 28px ${mono}`;
+  ctx.fillText('第 一 辑', 540, 350);
+  ctx.strokeStyle = 'rgba(157, 205, 216, .2)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(410, 405); ctx.lineTo(670, 405); ctx.stroke();
+
+  const prefix = '第 '; const suffix = ' 个声音';
+  ctx.font = `400 52px ${serif}`; const preW = ctx.measureText(prefix).width;
+  const postW = ctx.measureText(suffix).width;
+  ctx.font = `400 158px ${serif}`; const numW = ctx.measureText(fmtNo(no)).width;
+  const totalW = preW + numW + postW;
+  let x = (1080 - totalW) / 2;
+  ctx.textAlign = 'left';
+  ctx.font = `400 52px ${serif}`; ctx.fillStyle = '#f2f8f7';
+  ctx.fillText(prefix, x, 635);
+  x += preW;
+  ctx.font = `400 158px ${serif}`; ctx.fillStyle = '#e8bd83';
+  ctx.fillText(fmtNo(no), x, 635);
+  x += numW;
+  ctx.font = `400 52px ${serif}`; ctx.fillStyle = '#f2f8f7';
+  ctx.fillText(suffix, x, 635);
+
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(174, 210, 219, .76)';
+  ctx.font = `400 30px ${mono}`;
+  ctx.fillText(partLabel(partKey), 540, 738);
+  ctx.fillStyle = 'rgba(232, 189, 131, .66)';
+  ctx.font = `400 25px ${mono}`;
+  ctx.fillText('2027.01.01', 540, 812);
+
+  const quoteGlow = ctx.createRadialGradient(540, 1025, 20, 540, 1025, 360);
+  quoteGlow.addColorStop(0, 'rgba(232, 189, 131, .08)');
+  quoteGlow.addColorStop(1, 'rgba(232, 189, 131, 0)');
+  ctx.fillStyle = quoteGlow; ctx.fillRect(160, 865, 760, 330);
+  ctx.fillStyle = 'rgba(228, 242, 243, .88)';
+  ctx.font = `400 33px ${serif}`;
+  ctx.fillText('唱一句，和陌生人一起唱给她听。', 540, 1012);
+  ctx.fillStyle = 'rgba(160, 197, 207, .56)';
+  ctx.font = `400 22px ${serif}`;
+  ctx.fillText('这一声留在雪国，成为第一辑的一层。', 540, 1070);
+
+  ctx.strokeStyle = 'rgba(157, 205, 216, .14)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(360, 1198); ctx.lineTo(720, 1198); ctx.stroke();
+  ctx.fillStyle = 'rgba(159, 197, 207, .42)';
+  ctx.font = `400 19px ${mono}`;
+  ctx.fillText('雪国合唱团 · 第一辑', 540, 1252);
+  ctx.fillStyle = 'rgba(159, 197, 207, .3)';
+  ctx.font = `400 16px ${mono}`;
+  ctx.fillText('v-nove.github.io/winter-intro/snow-choir', 540, 1296);
+  return canvas;
+}
+async function shareVoiceCard() {
+  const no = Number(app.ownVoiceNo || app.serverMine?.voice_no) || 0;
+  if (!no) { setStatus('编号还在路上。等它出现再保存。'); return; }
+  if (app.shareBusy) return;
+  app.shareBusy = true;
+  renderJoinedActions();
+  try {
+    const canvas = makeVoiceCard();
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+    if (!blob) throw new Error('card');
+    const filename = `雪国合唱团-第一辑-第${fmtNo(no)}个声音.png`;
+    let shared = false;
+    const coarsePointer = window.matchMedia?.('(pointer: coarse)')?.matches || false;
+    if (coarsePointer && typeof File !== 'undefined' && navigator.canShare) {
+      const file = new File([blob], filename, { type: 'image/png' });
+      if (navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({ files: [file], title: '雪国合唱团 · 第一辑', text: `我把第 ${fmtNo(no)} 个声音留在雪国了。` });
+          setStatus('声部卡已打开分享。', 'good');
+          shared = true;
+        } catch (e) {
+          if (e && e.name === 'AbortError') { setStatus(''); shared = true; }
+        }
+      }
+    }
+    if (!shared) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 8000);
+      setStatus('声部卡已经保存。', 'good');
+    }
+  } catch (e) {
+    setStatus('声部卡没有生成。再试一次。', 'error');
+  } finally {
+    app.shareBusy = false;
+    renderJoinedActions();
+  }
 }
 
 /* ---------- audio context / guide ---------- */
@@ -916,6 +1131,9 @@ function stopMix() {
   app.mix.sources = [];
   app.mix.nodes = [];
   app.mix.active = false;
+  app.mix.mode = '';
+  app.mix.count = 0;
+  stopPulseLights();
 }
 async function getVoiceBuffer(v) {
   if (!v || !v.data) return null;
@@ -927,22 +1145,26 @@ async function getVoiceBuffer(v) {
     return buffer;
   } catch (e) { return null; }
 }
-async function playMix({ ownBuffer = null, excludeNo = null } = {}) {
+async function playMix({ ownBuffer = null, excludeNo = null, onlyOwn = false } = {}) {
   try { await ensureAudio(); } catch (e) { return; }
   if (!app.ctx) return;
   if (!app.seedBuffer) { try { await decodeSeed(); } catch (e) {} }
   stopMix();
   const runId = app.mix.runId;
+  let own = ownBuffer;
+  if (!own && onlyOwn && app.serverMine) own = await getVoiceBuffer(app.serverMine);
   const voices = [];
-  const list = Array.isArray(app.state?.voices) ? app.state.voices : [];
-  for (const v of list) {
-    if (excludeNo != null && Number(v.voice_no) === Number(excludeNo)) continue;
-    const buffer = await getVoiceBuffer(v);
-    if (buffer) voices.push({ v, buffer });
+  if (!onlyOwn) {
+    const list = Array.isArray(app.state?.voices) ? app.state.voices : [];
+    for (const v of list) {
+      if (excludeNo != null && Number(v.voice_no) === Number(excludeNo)) continue;
+      const buffer = await getVoiceBuffer(v);
+      if (buffer) voices.push({ v, buffer });
+    }
   }
   if (runId !== app.mix.runId) return;
-  const n = voices.length + (ownBuffer ? 1 : 0);
-  const any = app.seedBuffer || ownBuffer || voices.length;
+  const n = voices.length + (own ? 1 : 0);
+  const any = (onlyOwn ? false : app.seedBuffer) || own || voices.length;
   if (!any) {
     setStatus('这里还没有声音。你哼一声，就会是第一层。');
     return;
@@ -979,16 +1201,20 @@ async function playMix({ ownBuffer = null, excludeNo = null } = {}) {
     src.start(start);
     register(src);
   };
-  if (app.seedBuffer) attach(app.seedBuffer, 0.36, 0);
+  if (!onlyOwn && app.seedBuffer) attach(app.seedBuffer, 0.36, 0);
   for (const { v, buffer } of voices) {
     const pan = ((Number(v.voice_no) % 9) / 8) * 0.94 - 0.47;
     attach(buffer, 0.48 / Math.sqrt(Math.max(1, n)), pan);
   }
-  if (ownBuffer) attach(ownBuffer, 0.74, 0);
+  if (own) attach(own, 0.74, 0);
   app.mix.sources = sources;
   app.mix.active = true;
+  app.mix.mode = onlyOwn ? 'own' : 'all';
+  app.mix.count = sources.length;
   app.hasMix = true;
-  if (app.phase === 'gate' || app.phase === 'ready') setStatus('先听听现在的雪国。你哼一声，就会多一层。');
+  pulseLights();
+  if (onlyOwn) setStatus('只听见你自己的那一声。');
+  else if (app.phase === 'gate' || app.phase === 'ready') setStatus('先听听现在的雪国。你哼一声，就会多一层。');
 }
 
 /* ---------- events ---------- */
@@ -1046,7 +1272,15 @@ function bindEvents() {
     if (app.ownBuffer) await playMix({ ownBuffer: app.ownBuffer, excludeNo: app.ownVoiceNo });
     else await playMix({});
   });
+  el.soloMine.addEventListener('click', async () => {
+    if (app.phase !== 'joined') return;
+    let buffer = app.ownBuffer;
+    if (!buffer && app.serverMine) buffer = await getVoiceBuffer(app.serverMine);
+    if (!buffer) { setStatus('还没有可单独听的声音。', 'error'); return; }
+    await playMix({ ownBuffer: buffer, onlyOwn: true });
+  });
   el.singAgain.addEventListener('click', () => { if (!app.saving) singAgain(); });
+  el.shareCard.addEventListener('click', () => { if (!app.saving) shareVoiceCard(); });
   el.deleteMine.addEventListener('click', deleteMine);
   window.addEventListener('pagehide', () => {
     stopMix();
@@ -1133,6 +1367,7 @@ function boot() {
   window.addEventListener('resize', resizeSnow);
   el.parts.querySelector('[data-part="main"]')?.classList.add('is-on');
   setPhase('gate');
+  renderLights();
   fetch(SEED_URL, { cache: 'force-cache' }).then((r) => r.ok ? r.arrayBuffer() : null).then((buf) => { if (buf) app.seedArray = buf; }).catch(() => {});
   loadState();
   window.__SNOW_CHOIR__ = {
@@ -1140,6 +1375,7 @@ function boot() {
       phase: app.phase, part: app.part, bridgeOnline: app.bridgeOnline, total: app.state?.total ?? null,
       shown: app.state?.shown ?? null, hasMine: !!(app.serverMine || app.ownVoiceNo), voiceNo: app.ownVoiceNo,
       ownWavSize: app.ownWav?.length || 0, seedReady: !!app.seedBuffer, mixActive: app.mix.active,
+      mixMode: app.mix.mode, mixCount: app.mix.count,
       saving: app.saving, legacy: app.legacy, lastBuilt: app.lastBuilt, lastAnalysis: app.lastAnalysis, lastError: app.lastError
     }),
     setPart: (part) => { if (app.phase === 'ready') selectPart(part); },
@@ -1153,6 +1389,7 @@ function boot() {
       skipSave: (v) => { app.skipSave = v !== false; },
       lastBlob: () => app.lastBlob,
       lastAnalysis: () => app.lastAnalysis,
+      makeVoiceCard,
       forceState: applyState
     }
   };
