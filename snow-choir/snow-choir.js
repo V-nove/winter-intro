@@ -11,8 +11,8 @@ const PART_CONFIG = {
   harmony: { baseHz: 138.59, label: '和声' },
   main: { baseHz: 164.81, label: '主旋律' }
 };
-const GATE_HINT = '请戴耳机。不用会唱，只需哼一个音。';
-const READY_HINT = '松手就算唱完。偏低偏高，雪国会把你放回和弦里。';
+const GATE_HINT = '请戴耳机。不用会唱，只需哼一个音；唱完会留在雪国，后来的人会听见。';
+const READY_HINT = '你只负责哼一个音。松手后，页面会立刻修音、对齐，把它叠进合唱。你的声音会留在雪国，后来的人会听见。';
 const $ = (s) => document.querySelector(s);
 const el = {
   mic: $('#mic'), ring: $('#ring'), ringFill: $('#ringFill'), parts: $('#parts'),
