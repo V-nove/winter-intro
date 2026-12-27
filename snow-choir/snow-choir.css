@@ -76,6 +76,23 @@ button:focus-visible, a:focus-visible { outline: 1px solid var(--amber); outline
 .voiceLight.is-mine { box-shadow: 0 0 10px #fff2d9, 0 0 28px var(--c), 0 0 62px rgba(232, 189, 131, .36); }
 .voiceLight.is-new { animation: lightBorn 2.2s ease-out both; }
 .constellation.is-singing .voiceLight { animation: lightSing 2.8s ease-in-out both; }
+.seatLight {
+  position: absolute; width: 3px; height: 3px; border-radius: 50%; transform: translate(-50%, -50%);
+  background: rgba(190, 224, 232, .22); box-shadow: 0 0 4px rgba(126, 187, 201, .07); opacity: .56;
+  transition: opacity .7s ease, background .7s ease, box-shadow .7s ease;
+}
+.seatLight.is-on {
+  width: 4.6px; height: 4.6px; background: #fff6e6; opacity: 1;
+  box-shadow: 0 0 8px var(--c), 0 0 22px var(--c), 0 0 40px rgba(168, 216, 226, .14);
+}
+.seatLight.is-on.is-mine { box-shadow: 0 0 9px #fff2d9, 0 0 26px var(--c), 0 0 54px rgba(232, 189, 131, .34); }
+.seatLight.is-new { animation: seatBorn 2.2s ease-out both; }
+.constellation.is-singing .seatLight.is-on { animation: lightSing 2.8s ease-in-out both; }
+@keyframes seatBorn {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
+  22% { opacity: 1; transform: translate(-50%, -50%) scale(2.1); }
+  100% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+}
 @keyframes lightBorn {
   0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); }
   18% { opacity: 1; transform: translate(-50%, -50%) scale(1.8); }
@@ -218,6 +235,8 @@ body[data-phase="joined"] .micWrap { margin-top: 6px; }
   .hint { max-width: 310px; font-size: 8px; padding: 0 6px; }
   .actions { gap: 4px 16px; margin-top: 10px; }
   .textBtn { font-size: 8px; }
+  .seatLight { width: 2.4px; height: 2.4px; opacity: .48; }
+  .seatLight.is-on { width: 3.8px; height: 3.8px; }
   .foot { flex-direction: column; align-items: center; gap: 2px; padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); text-align: center; }
   .foot p, .foot p:last-child { text-align: center; }
 }
@@ -240,4 +259,5 @@ body[data-phase="joined"] .micWrap { margin-top: 6px; }
   .mic, .micGlow, .ring { transition: none; }
   body[data-phase="analyzing"] .mic, body[data-phase="analyzing"] .micGlow { animation: none; }
   .voiceLight.is-new, .constellation.is-singing .voiceLight { animation: none; }
+  .seatLight.is-new, .constellation.is-singing .seatLight.is-on { animation: none; }
 }

@@ -19,7 +19,7 @@ const SEED_LIGHTS = [
   { x: 50, y: 16, color: '#f1d9c2', size: 5 }, { x: 63, y: 11, color: '#9edbe2', size: 4 },
   { x: 72, y: 18, color: '#f0cfa9', size: 4 }
 ];
-const GATE_HINT = '请戴耳机。不用会唱，只需哼一个音；唱完会留在雪国，后来的人会听见。';
+const GATE_HINT = '请戴耳机。101 张空椅，哼一声亮一席；声音会留在雪国，后来的人会听见。';
 const READY_HINT = '你只负责哼一个音。松手后，页面会立刻修音、对齐，把它叠进合唱。你的声音会留在雪国，后来的人会听见。';
 const $ = (s) => document.querySelector(s);
 const el = {
@@ -58,6 +58,8 @@ const app = {
   lightsPrimed: false,
   stateLoaded: false,
   lightSeen: new Set(),
+  seatsBuilt: false,
+  seatElements: [],
   lightTimer: null,
   shareBusy: false,
   ownBuffer: null,
@@ -290,6 +292,36 @@ function makeLight(className, x, y, color, size, alpha, voiceNo = null) {
   if (voiceNo != null) node.dataset.voice = String(voiceNo);
   return node;
 }
+function buildSeats() {
+  if (app.seatsBuilt || !el.constellation) return;
+  app.seatsBuilt = true;
+  const rows = [
+    { y: 83.8, outer: 49, aisle: 13.75, left: 10, right: 10 },
+    { y: 77.8, outer: 44.25, aisle: 13.9, left: 10, right: 9 },
+    { y: 72.4, outer: 40, aisle: 13.75, left: 9, right: 8 },
+    { y: 67.6, outer: 36.1, aisle: 13.6, left: 8, right: 8 },
+    { y: 63.2, outer: 32.75, aisle: 13.6, left: 8, right: 7 },
+    { y: 59.2, outer: 30, aisle: 13.6, left: 7, right: 7 }
+  ];
+  for (const row of rows) {
+    const positions = [];
+    const leftStart = 50 - row.outer;
+    const blockWidth = row.outer - row.aisle;
+    for (let i = 0; i < row.left; i++) positions.push(leftStart + ((i + 0.5) * blockWidth) / row.left);
+    const rightStart = 100 - (leftStart + blockWidth);
+    for (let i = 0; i < row.right; i++) positions.push(rightStart + ((i + 0.5) * blockWidth) / row.right);
+    positions.sort((a, b) => Math.abs(a - 50) - Math.abs(b - 50));
+    for (const x of positions) {
+      const node = document.createElement('span');
+      node.className = 'seatLight';
+      node.dataset.voice = String(app.seatElements.length + 1);
+      node.style.left = `${x}%`;
+      node.style.top = `${row.y}%`;
+      el.constellation.appendChild(node);
+      app.seatElements.push(node);
+    }
+  }
+}
 function renderLights() {
   if (!el.constellation) return;
   if (!el.constellation.querySelector('.voiceLight--seed')) {
@@ -297,19 +329,22 @@ function renderLights() {
       el.constellation.appendChild(makeLight('voiceLight--seed', s.x, s.y, s.color, s.size, 0.58));
     }
   }
+  buildSeats();
   el.constellation.querySelectorAll('.voiceLight--visitor').forEach((node) => node.remove());
   const voices = Array.isArray(app.state?.voices) ? app.state.voices : [];
   const seen = new Set();
+  for (const seat of app.seatElements) {
+    seat.classList.remove('is-on', 'is-mine', 'is-new');
+  }
   for (const v of voices) {
     const n = Number(v.voice_no);
-    if (!Number.isFinite(n) || n <= 0) continue;
+    if (!Number.isFinite(n) || n <= 0 || n > app.seatElements.length) continue;
+    const seat = app.seatElements[n - 1];
     const cfg = PART_CONFIG[v.part] || PART_CONFIG.main;
-    const x = 10 + ((n * 29 + 11) % 80);
-    const y = 7 + ((n * 17 + 5) % 29);
-    const node = makeLight('voiceLight--visitor', x, y, cfg.color, v.mine ? 6 : 4.5, v.mine ? 0.92 : 0.72, n);
-    if (v.mine) node.classList.add('is-mine');
-    if (app.stateLoaded && !app.lightSeen.has(n)) node.classList.add('is-new');
-    el.constellation.appendChild(node);
+    seat.style.setProperty('--c', cfg.color);
+    seat.classList.add('is-on');
+    if (v.mine) seat.classList.add('is-mine');
+    if (app.stateLoaded && !app.lightSeen.has(n)) seat.classList.add('is-new');
     seen.add(n);
   }
   app.lightSeen = seen;
