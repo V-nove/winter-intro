@@ -190,6 +190,9 @@ function setStatus(text, tone = '') {
 }
 function setPrompt(text) { el.prompt.textContent = text || ''; }
 function setHint(text) { el.hint.textContent = text || ''; }
+function editionFull() {
+  return !!(app.state && (Number(app.state.total) || 0) >= FIRST_EDITION_TARGET && !app.serverMine);
+}
 function setPhase(phase) {
   app.phase = phase;
   document.body.dataset.phase = phase;
@@ -209,7 +212,8 @@ function setPhase(phase) {
   if (phase === 'gate') {
     el.mic.setAttribute('aria-label', '轻触麦克风');
     setPrompt('轻触麦克风');
-    setHint(app.state?.mine ? `你已经留下过第 ${fmtNo(app.state.mine.voice_no)} 个声音。轻触麦克风，听现在的合唱。` : GATE_HINT);
+    if (editionFull()) setHint('第一辑的 101 席已经满了。你可以先听这一辑，等下一辑再唱。');
+    else setHint(app.state?.mine ? `你已经留下过第 ${fmtNo(app.state.mine.voice_no)} 个声音。轻触麦克风，听现在的合唱。` : GATE_HINT);
   } else if (phase === 'ready') {
     el.mic.setAttribute('aria-label', '按住麦克风，哼一个音');
   } else if (phase === 'recording') {
@@ -240,7 +244,12 @@ function applyState(state) {
   document.body.style.setProperty('--voices', String(Math.min(total, 20)));
   renderLights();
   if (app.phase === 'gate') {
-    setHint(app.serverMine ? `你已经留下过第 ${fmtNo(app.serverMine.voice_no)} 个声音。轻触麦克风，听现在的合唱。` : GATE_HINT);
+    if (editionFull()) setHint('第一辑的 101 席已经满了。你可以先听这一辑，等下一辑再唱。');
+    else setHint(app.serverMine ? `你已经留下过第 ${fmtNo(app.serverMine.voice_no)} 个声音。轻触麦克风，听现在的合唱。` : GATE_HINT);
+  } else if (app.phase === 'ready' && editionFull()) {
+    stopGuide();
+    setPrompt('第一辑的 101 席已经满了');
+    setHint('你可以先听这一辑，等下一辑再唱。');
   } else if (app.phase === 'ready' && app.serverMine && !app.ownBuffer) {
     setHint('你的声音还在雪国。可以先听，也可以重唱。');
   }
@@ -332,18 +341,25 @@ function renderLights() {
   buildSeats();
   el.constellation.querySelectorAll('.voiceLight--visitor').forEach((node) => node.remove());
   const voices = Array.isArray(app.state?.voices) ? app.state.voices : [];
-  const seen = new Set();
-  for (const seat of app.seatElements) {
-    seat.classList.remove('is-on', 'is-mine', 'is-new');
-  }
+  const byNo = new Map();
   for (const v of voices) {
     const n = Number(v.voice_no);
-    if (!Number.isFinite(n) || n <= 0 || n > app.seatElements.length) continue;
-    const seat = app.seatElements[n - 1];
-    const cfg = PART_CONFIG[v.part] || PART_CONFIG.main;
-    seat.style.setProperty('--c', cfg.color);
+    if (Number.isFinite(n) && n > 0) byNo.set(n, v);
+  }
+  if (app.serverMine) byNo.set(Number(app.serverMine.voice_no), app.serverMine);
+  const total = Math.max(0, Number(app.state?.total) || 0);
+  const lit = Math.min(total, app.seatElements.length);
+  const seen = new Set();
+  for (let i = 0; i < app.seatElements.length; i++) {
+    const seat = app.seatElements[i];
+    const n = i + 1;
+    seat.classList.remove('is-on', 'is-mine', 'is-new');
+    if (n > lit) continue;
+    const v = byNo.get(n);
+    const cfg = v && v.part ? (PART_CONFIG[v.part] || PART_CONFIG.main) : null;
+    seat.style.setProperty('--c', cfg ? cfg.color : '#d9c4a2');
     seat.classList.add('is-on');
-    if (v.mine) seat.classList.add('is-mine');
+    if (v && v.mine) seat.classList.add('is-mine');
     if (app.stateLoaded && !app.lightSeen.has(n)) seat.classList.add('is-new');
     seen.add(n);
   }
@@ -615,6 +631,12 @@ async function enter() {
   try {
     await ensureAudio();
     try { await decodeSeed(); } catch (e) {}
+    if (editionFull()) {
+      setPhase('gate');
+      setPrompt('第一辑的 101 席已经满了');
+      setHint('你可以先听这一辑，等下一辑再唱。');
+      return;
+    }
     if (!navigator.mediaDevices?.getUserMedia) throw new Error('NO_MIC');
     app.micStream = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false, channelCount: 1 }
@@ -659,6 +681,12 @@ function pickMime() {
 }
 function startRecording() {
   if (app.phase !== 'ready' || app.recording) return;
+  if (editionFull()) {
+    setStatus('第一辑的 101 席已经满了。你可以先听这一辑，等下一辑再唱。', 'good');
+    setPrompt('第一辑的 101 席已经满了');
+    setHint('你可以先听这一辑，等下一辑再唱。');
+    return;
+  }
   if (!window.MediaRecorder) {
     setStatus('这个浏览器没有直接录音接口。换一个浏览器再试。', 'error');
     return;
