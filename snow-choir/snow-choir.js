@@ -183,7 +183,7 @@ function setPhase(phase) {
   el.verse.hidden = joined;
   el.result.hidden = !joined;
   el.parts.hidden = !(phase === 'ready' || phase === 'recording' || phase === 'analyzing');
-  el.listenNow.hidden = phase !== 'ready';
+  el.listenNow.hidden = !(phase === 'gate' || phase === 'ready');
   el.replay.hidden = !joined;
   el.singAgain.hidden = !joined;
   if (!joined) el.deleteMine.hidden = true;
@@ -358,6 +358,8 @@ function selectPart(part, { silent = false } = {}) {
 async function enter() {
   if (app.entering || app.phase !== 'gate') return;
   app.entering = true;
+  stopMix();
+  stopGuide();
   setPrompt('正在接上雪国…');
   setHint('第一下只是接通耳朵，不会开始录音。');
   try {
@@ -926,8 +928,8 @@ async function getVoiceBuffer(v) {
   } catch (e) { return null; }
 }
 async function playMix({ ownBuffer = null, excludeNo = null } = {}) {
+  try { await ensureAudio(); } catch (e) { return; }
   if (!app.ctx) return;
-  await ensureAudio();
   if (!app.seedBuffer) { try { await decodeSeed(); } catch (e) {} }
   stopMix();
   const runId = app.mix.runId;
@@ -986,7 +988,7 @@ async function playMix({ ownBuffer = null, excludeNo = null } = {}) {
   app.mix.sources = sources;
   app.mix.active = true;
   app.hasMix = true;
-  if (app.phase === 'ready') setStatus('先听听现在的雪国。你哼一声，就会多一层。');
+  if (app.phase === 'gate' || app.phase === 'ready') setStatus('先听听现在的雪国。你哼一声，就会多一层。');
 }
 
 /* ---------- events ---------- */
@@ -1030,9 +1032,14 @@ function bindEvents() {
     });
   });
   el.listenNow.addEventListener('click', async () => {
-    if (app.phase !== 'ready') return;
-    stopGuide();
-    await playMix({});
+    if (app.phase !== 'gate' && app.phase !== 'ready') return;
+    try {
+      await ensureAudio();
+      stopGuide();
+      await playMix({});
+    } catch (err) {
+      setStatus('声音还没有接上。再试一次。', 'error');
+    }
   });
   el.replay.addEventListener('click', async () => {
     if (app.phase !== 'joined') return;
