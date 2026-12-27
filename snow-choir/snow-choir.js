@@ -124,7 +124,6 @@ function call(type, payload = {}) {
 }
 async function loadState() {
   try {
-    expectOnline();
     const ok = await initBridge();
     if (!ok) throw new Error('offline');
     let state;
@@ -146,9 +145,6 @@ async function loadState() {
       window.setTimeout(loadState, 12000);
     }
   }
-}
-function expectOnline() {
-  if (app.bridgeOnline) return;
 }
 function mapLegacyState(raw) {
   const total = Math.max(0, Number(raw?.total) || 0);
@@ -819,7 +815,7 @@ async function saveVoice(built) {
     app.bridgeOnline = true;
     applyState(state);
     app.saving = false;
-    setPhase('joined');
+    renderJoinedActions();
     updateResult();
     if (app.ownVoiceNo) {
       const no = fmtNo(app.ownVoiceNo);
@@ -830,7 +826,7 @@ async function saveVoice(built) {
   } catch (err) {
     app.saving = false;
     app.lastError = String(err?.message || err || 'save error');
-    setPhase('joined');
+    renderJoinedActions();
     updateResult();
     setStatus('这一段已经唱进了现在的合唱；编号还没有送到雪国。网络好后可以再唱一次。', 'error');
   }
@@ -1084,24 +1080,6 @@ function makeFlake(initial = false) {
     p: Math.random() * Math.PI * 2,
     sway: 4 + Math.random() * 13
   };
-}
-function drawSnowFrame(dt, t) {
-  const ctx = snow.ctx;
-  if (!ctx) return;
-  ctx.clearRect(0, 0, snow.w, snow.h);
-  for (const f of snow.flakes) {
-    f.y += f.vy * dt;
-    f.x += (f.vx + Math.sin(t * 0.7 + f.p) * f.sway) * dt;
-    if (f.y > snow.h + 12) { f.y = -12; f.x = Math.random() * snow.w; }
-    if (f.x < -14) f.x = snow.w + 10;
-    if (f.x > snow.w + 14) f.x = -10;
-    ctx.globalAlpha = f.a * (0.76 + 0.24 * Math.sin(t * 0.9 + f.p));
-    ctx.fillStyle = '#dff1f5';
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
 }
 function drawSnowOnce() {
   const ctx = snow.ctx;
